@@ -138,7 +138,8 @@ app.goMenu();
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 
 // Service worker para jugar sin conexión (solo en producción).
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Solo como página principal: dentro de un iframe (p. ej. un visor incrustado) no hay instalación ni service worker.
+if ('serviceWorker' in navigator && import.meta.env.PROD && window.self === window.top) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => undefined);
   });
