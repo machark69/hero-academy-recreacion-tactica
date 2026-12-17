@@ -4,7 +4,7 @@ import {
   H, healOptions, isLegal, isUnitTile, itemDef, itemOptions, moveOptions, other, previewAction, unitAt, unitById,
   unitDef, unitsRemaining, W,
 } from '../engine';
-import type { Action, GameState, PlayerId, Preview, UnitState } from '../engine';
+import type { Action, GameEvent, GameState, PlayerId, Preview, UnitState } from '../engine';
 import { AiClient } from '../ai/client';
 import { DIFFICULTIES } from '../ai/ai';
 import { audio } from './audio';
@@ -53,6 +53,7 @@ const ICON = {
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   undo: '<svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" transform="translate(0 -6)"/></svg>',
   bag: '<svg viewBox="0 0 40 40"><path d="M12 14 Q12 6 20 6 Q28 6 28 14" fill="none" stroke="#c9a46a" stroke-width="3"/><path d="M8 16 Q20 11 32 16 L30 34 Q20 37 10 34 Z" fill="#8a6235" stroke="#141018" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 18 Q20 16 26 18" stroke="#c9a46a" stroke-width="2" fill="none"/></svg>',
+  pawn: '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M5 21 Q5 12 12 12 Q19 12 19 21 Z" fill="currentColor"/></svg>',
   info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/></svg>',
 };
 
@@ -179,7 +180,10 @@ export class GameView implements Stage {
     parent.append(this.root);
     this.layout(true);
     this.syncAll();
-    requestAnimationFrame(() => this.startTurn(true));
+    requestAnimationFrame(() => {
+      if (this.app.settings.tutorialSeen) void this.startTurn(true);
+      else this.showTutorial();
+    });
   }
 
   dispose(): void {
@@ -220,9 +224,16 @@ export class GameView implements Stage {
 
   private layout(force = false): void {
     const portrait = window.innerHeight >= window.innerWidth * 0.95;
+    let reoriented = false;
     if (portrait !== this.portrait || force) {
+      reoriented = portrait !== this.portrait;
       this.portrait = portrait;
       this.root.classList.toggle('landscape', !portrait);
+    }
+    this.root.classList.toggle('short', !portrait && window.innerHeight < 560);
+    if (reoriented) {
+      this.renderBar();
+      this.renderInfo();
     }
     const rect = this.wrapEl.getBoundingClientRect();
     const cols = this.portrait ? H : W;
@@ -343,7 +354,7 @@ export class GameView implements Stage {
       for (const f of flags) st.append(h('i', { html: STATUS_ICONS[f] }));
     }
     const exp = u.ko && u.owner === this.s.current && u.koTurn < this.s.turn;
-    el.querySelector('.kotag')!.textContent = exp ? 'KO · último turno' : 'KO';
+    el.classList.toggle('exp', exp);
   }
 
   private setCrystalArt(el: HTMLElement, owner: PlayerId, frac: number): void {
@@ -542,6 +553,7 @@ export class GameView implements Stage {
     }
     const before = this.s;
     const res = applyAction(before, a);
+    this.addLog(before, a, res.events);
     if (a.type !== 'end') this.undoStack.push(before);
     else this.undoStack = [];
     this.s = res.state;
@@ -572,6 +584,7 @@ export class GameView implements Stage {
   private undo(): void {
     if (!this.isInteractive() || this.undoStack.length === 0) return;
     this.s = this.undoStack.pop()!;
+    if (this.log.length && this.log[0].p === this.s.current && !this.log[0].sep) this.log.shift();
     this.sel = { kind: 'none' };
     this.pending = null;
     this.hover = null;
@@ -678,6 +691,7 @@ export class GameView implements Stage {
       const act: Action = isLegal(this.s, a) ? a : { type: 'end' };
       await this.showAiIntent(act);
       const res = applyAction(this.s, act);
+      this.addLog(this.s, act, res.events);
       this.s = res.state;
       this.persist();
       this.renderBar(this.s.ap + (act.type === 'end' ? 0 : 1));
@@ -823,10 +837,10 @@ export class GameView implements Stage {
 
   // ───────────── Render: HUD ─────────────
 
-  private playerLabel(p: PlayerId): string {
-    if (this.save0.mode === 'local') return `Jugador ${TEAM_NAMES[p]}`;
-    if (this.save0.ai[p]) return `IA · ${DIFFICULTIES.find((d) => d.id === this.save0.difficulty)!.name}`;
-    return 'Tú';
+  private playerLabel(p: PlayerId): { short: string; long: string } {
+    if (this.save0.mode === 'local') return { short: TEAM_NAMES[p], long: `Jugador ${TEAM_NAMES[p]}` };
+    if (this.save0.ai[p]) return { short: 'IA', long: `IA ${DIFFICULTIES.find((d) => d.id === this.save0.difficulty)!.name}` };
+    return { short: 'Tú', long: 'Tú' };
   }
 
   private renderHud(): void {
@@ -839,13 +853,19 @@ export class GameView implements Stage {
       for (const c of crystals) {
         const b = h('b');
         b.style.width = `${(c.hp / c.maxHp) * 100}%`;
-        cbar.append(h('i', { title: `${c.hp}` }, b));
+        cbar.append(h('i', { title: `${c.hp}` }, b, h('em', null, c.hp > 0 ? String(c.hp) : 'roto')));
       }
+      const label = this.playerLabel(p);
       const el = h(
         'div',
-        { class: `plate p${p} ${this.s.current === p && this.s.winner === null ? 'active' : ''}` },
+        { class: `plate p${p} ${this.s.current === p && this.s.winner === null ? 'active' : ''}`, 'data-player': p },
         tk(unitSVG(f.units[4], p, { badge: false })),
-        h('div', { class: 'who' }, h('div', { class: 'name' }, this.playerLabel(p)), h('div', { class: 'meta' }, cbar, h('span', null, `${unitsRemaining(this.s, p)} u.`))),
+        h(
+          'div',
+          { class: 'who' },
+          h('div', { class: 'name' }, h('span', { class: 'short' }, label.short), h('span', { class: 'long' }, label.long), h('small', null, f.name)),
+          h('div', { class: 'meta' }, cbar, h('span', { class: 'units', title: 'Unidades restantes (tablero, mano y bolsa)', html: `${ICON.pawn}${unitsRemaining(this.s, p)}` })),
+        ),
       );
       el.style.setProperty('--team', TEAM_COLORS[p]);
       el.title = `${f.name}: ${crystals.map((c) => c.hp).join(' / ')} de vida en cristales`;
@@ -855,7 +875,8 @@ export class GameView implements Stage {
     if (this.s.turn >= EROSION_TURN - 10) {
       tb.append(h('span', { class: 'erosion' }, this.s.turn < EROSION_TURN ? `Erosión en ${EROSION_TURN - this.s.turn}` : `Erosión −${erosionAt(this.s.turn + 1)}`));
     }
-    this.hudEl.append(menuBtn, plate(0), tb, plate(1));
+    const me = this.viewer;
+    this.hudEl.append(menuBtn, plate(me), tb, plate(other(me)));
   }
 
   private renderBar(prevAp?: number): void {
@@ -921,9 +942,78 @@ export class GameView implements Stage {
     this.handEl.append(h('div', { class: 'bag', title: 'Fichas en la bolsa' }, tk(ICON.bag, 'ic'), h('b', null, String(bag)), 'bolsa'));
   }
 
+  // ───────────── Registro de jugadas ─────────────
+
+  private log: { p: PlayerId; html: string; sep?: boolean }[] = [];
+
+  private who(p: PlayerId): string {
+    return `<b style="color:${TEAM_COLORS[p]}">${this.playerLabel(p).short}</b>`;
+  }
+
+  private addLog(before: GameState, a: Action, events: GameEvent[]): void {
+    const p = before.current;
+    const name = (id: number) => {
+      const u = unitById(before, id);
+      return u ? unitDef(u.def).name : '';
+    };
+    const dmg = events.reduce((t, e) => t + (e.t === 'damage' && e.kind !== 'poison' ? e.amount : 0), 0);
+    const heal = events.reduce((t, e) => t + (e.t === 'heal' ? e.amount : 0), 0);
+    const kos = events.filter((e) => e.t === 'ko').length;
+    const breaks = events.filter((e) => e.t === 'crystalBreak').length;
+    const fx = [dmg ? `<span class="d">−${dmg}</span>` : '', heal ? `<span class="hh">+${heal}</span>` : '', kos ? `<span class="k">${kos > 1 ? `${kos} KO` : 'KO'}</span>` : '', breaks ? '<span class="k">¡cristal roto!</span>' : ''].filter(Boolean).join(' ');
+    const at = (x: number, y: number) => {
+      const u = unitAt(before, x, y);
+      const c = crystalAt(before, x, y);
+      return u ? unitDef(u.def).name : c ? `cristal ${TEAM_NAMES[c.owner]}` : 'casilla';
+    };
+    let txt = '';
+    switch (a.type) {
+      case 'deploy':
+        txt = `despliega ${unitDef(before.players[p].hand[a.hand]).name}`;
+        break;
+      case 'move': {
+        const st = events.find((e) => e.t === 'stomp');
+        txt = `mueve ${name(a.unit)}${st && st.t === 'stomp' ? ` y pisotea a ${name(st.victim)}` : ''}`;
+        break;
+      }
+      case 'attack':
+        txt = `${name(a.unit)} → ${at(a.x, a.y)}`;
+        break;
+      case 'heal':
+        txt = events.some((e) => e.t === 'revive') ? `${name(a.unit)} revive a ${at(a.x, a.y)}` : `${name(a.unit)} cura a ${at(a.x, a.y)}`;
+        break;
+      case 'item':
+        txt = `usa ${itemDef(before.players[p].hand[a.hand]).name}${itemDef(before.players[p].hand[a.hand]).kind === 'equip' ? ` en ${at(a.x, a.y)}` : ''}`;
+        break;
+      case 'discard':
+        txt = 'devuelve una ficha a la bolsa';
+        break;
+      case 'end': {
+        const ero = events.find((e) => e.t === 'erosion');
+        const next = events.find((e) => e.t === 'turn');
+        if (next && next.t === 'turn') this.log.unshift({ p: next.player, html: `Turno ${next.turn}${ero && ero.t === 'erosion' ? ` · erosión −${ero.amount}` : ''}`, sep: true });
+        break;
+      }
+    }
+    if (txt) this.log.unshift({ p, html: `${this.who(p)} ${txt}${fx ? ` ${fx}` : ''}` });
+    if (this.log.length > 60) this.log.length = 60;
+  }
+
+  private logBlock(): HTMLElement {
+    const box = h('div', { class: 'log' }, h('div', { class: 'lh' }, 'Registro'));
+    if (!this.log.length) box.append(h('div', { class: 'li sep' }, 'Aún no hay jugadas.'));
+    for (const l of this.log) box.append(h('div', { class: `li ${l.sep ? 'sep' : ''}`, html: l.html }));
+    return box;
+  }
+
   // ───────────── Render: info ─────────────
 
   private renderInfo(): void {
+    this.renderInfoMain();
+    if (!this.portrait && !this.root.classList.contains('short')) this.infoEl.append(this.logBlock());
+  }
+
+  private renderInfoMain(): void {
     clear(this.infoEl);
     this.infoEl.classList.toggle('expanded', this.infoExpanded);
     const s = this.s;
@@ -1043,7 +1133,7 @@ export class GameView implements Stage {
     if (heal) parts.push(`${heal} de curación`);
     if (kos) parts.push(`${kos} ${kos === 1 ? 'derribo' : 'derribos'}`);
     if (pv.preview.win) parts.push('¡VICTORIA!');
-    if (!parts.length) parts.push('Sin efecto inmediato');
+    if (!parts.length) parts.push(a.type === 'item' ? itemDef(s.players[s.current].hand[a.hand]).desc : 'Sin efecto inmediato');
     const what = h('div', { class: 'what' }, title, h('small', null, parts.join(' · ')));
     const wrap = h('div', { class: 'confirm' }, h('span', { style: { width: '40px', height: '40px', flex: 'none' }, html: icon }), what);
     if (pending) {
@@ -1090,6 +1180,39 @@ export class GameView implements Stage {
       this.persist();
       this.syncAll();
     });
+  }
+
+  private showTutorial(): void {
+    const step = (n: number, art: string, html: string) =>
+      h('div', { class: 'tstep' }, h('span', { class: 'tnum' }, String(n)), h('span', { class: 'tart', html: art }), h('div', { html }));
+    const p = this.handOwner();
+    const f = factionDef(this.s.players[p].faction);
+    const pips = '<svg viewBox="0 0 100 40">' + [0, 1, 2, 3, 4].map((i) => `<circle cx="${12 + i * 19}" cy="20" r="8" fill="${i < 3 ? '#ffcf5a' : '#262b4d'}" stroke="#7a4a00" stroke-width="1.5"/>`).join('') + '</svg>';
+    const close = () => {
+      this.app.settings.tutorialSeen = true;
+      this.app.saveSettings();
+      this.closeOverlay();
+      void this.startTurn(true);
+    };
+    this.openOverlay(
+      h(
+        'div',
+        { class: 'modal tutorial' },
+        h('h2', null, 'Cómo se juega'),
+        h('p', null, 'Cuatro ideas y a la batalla:'),
+        step(1, tileIcon('deploy', p), '<b>Despliega.</b> Toca una ficha de tu mano y después una casilla con flechas de tu color.'),
+        step(2, unitSVG(f.units[1], p), 'Toca una <b>unidad</b>: <b style="color:#9fd8ff">azul</b> para mover, <b style="color:#ff8a8a">rojo</b> para atacar, <b style="color:#8ff0b0">verde</b> para curar. Verás el daño antes de confirmar.'),
+        step(3, pips, 'Cada turno tienes <b>5 acciones</b> (puedes deshacer). Al terminar robas fichas hasta tener 6.'),
+        step(4, crystalSVG(other(p), 0.4), '<b>Gana</b> rompiendo los <b>2 cristales</b> rivales o dejando al rival sin unidades.'),
+        h(
+          'div',
+          { class: 'col', style: { marginTop: '14px' } },
+          h('button', { class: 'btn primary', 'data-act': 'tutorial-ok', onclick: close }, '¡A jugar!'),
+          h('button', { class: 'btn ghost', onclick: () => { this.app.settings.tutorialSeen = true; this.app.saveSettings(); this.app.openRules(); } }, 'Ver reglas completas'),
+        ),
+      ),
+      'tutorial',
+    );
   }
 
   private showPause(): void {

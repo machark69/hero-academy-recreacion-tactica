@@ -60,6 +60,7 @@ class Player {
   }
 
   async shot(label) {
+    await sleep(350);
     const file = `${OUT}/${this.name}-${String(++this.shots).padStart(2, '0')}-${label}.png`;
     await this.page.screenshot({ path: file });
     return file;
@@ -74,6 +75,16 @@ class Player {
         if (!c) return { ready: false, overlay: null };
         return { ready: c.ready(), overlay: c.overlay() };
       });
+      if (st.overlay === 'tutorial') {
+        if (!this.tutorialShot) {
+          this.tutorialShot = true;
+          await sleep(300);
+          await this.shot('introduccion');
+        }
+        await this.press('[data-act="tutorial-ok"]');
+        await sleep(200);
+        continue;
+      }
       if (st.overlay === 'result' || st.overlay === 'curtain' || st.ready) return st;
       await sleep(80);
     }
@@ -210,6 +221,24 @@ async function checkScreens({ name, viewport, touch }) {
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   const pl = new Player(page, touch, `${name}-pantallas`);
   await page.goto(`${BASE}?e2e`);
+  await page.waitForSelector('[data-screen="menu"]');
+  let offline = false;
+  if (!BASE.includes('5173')) {
+    // Build de producción: espera al service worker y sigue TODA la prueba sin red.
+    const ok = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      await navigator.serviceWorker.ready;
+      for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 100));
+      return true;
+    });
+    if (!ok) errors.push('No hay service worker');
+    await page.reload();
+    await page.waitForSelector('[data-screen="menu"]');
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.waitForSelector('[data-screen="menu"]', { timeout: 10_000 }).catch(() => errors.push('Sin conexión, la app no carga'));
+    offline = true;
+  }
   await pl.press('[data-act="rules"]');
   await page.waitForSelector('[data-screen="rules"]');
   await pl.shot('reglas');
@@ -246,7 +275,7 @@ async function checkScreens({ name, viewport, touch }) {
   await pl.shot('pausa');
   await pl.press('[data-act="resume"]');
   await browser.close();
-  return { name: `${name} (pantallas, guardado, deshacer)`, errors };
+  return { name: `${name} (pantallas, guardado, deshacer${offline ? ', sin conexión' : ''})`, errors };
 }
 
 let BASE = process.argv[2];

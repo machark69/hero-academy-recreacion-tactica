@@ -9,6 +9,8 @@ export interface Settings {
   showThreat: boolean;
   /** En pasar-y-jugar, gira el tablero para que cada jugador vea su lado abajo/izquierda. */
   flip: boolean;
+  /** Ya se mostró la introducción de la primera partida. */
+  tutorialSeen: boolean;
 }
 
 export type Mode = 'ai' | 'local';
@@ -30,7 +32,7 @@ export interface SavedGame {
 const SETTINGS_KEY = 'cristalia.settings.v1';
 const SAVE_KEY = 'cristalia.save.v1';
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, fast: false, firstTurnAp: 3, showThreat: true, flip: true };
+export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: false };
 
 function safeGet(key: string): string | null {
   try {

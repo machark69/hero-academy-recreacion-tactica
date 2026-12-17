@@ -131,7 +131,7 @@ export const UNITS: UnitDef[] = [
   }),
   u({
     id: 'espinas_cazadora', name: 'Cazadora', faction: 'espinas', role: 'ranged', count: 3,
-    hp: 800, power: 275, physRes: 0, magRes: 0, move: 3, range: 3, dmg: 'phys', style: 'arrow',
+    hp: 800, power: 285, physRes: 0, magRes: 0, move: 3, range: 3, dmg: 'phys', style: 'arrow',
     attack: { executeMult: 1.5 },
     ability: 'Rematadora: +50 % de daño contra unidades con la mitad de vida o menos. Mueve 3.',
     blurb: 'Huele la sangre a tres casillas.',

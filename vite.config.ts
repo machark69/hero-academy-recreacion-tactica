@@ -21,7 +21,7 @@ function offlineServiceWorker(): Plugin {
     generateBundle(_opts, bundle) {
       const built = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
       const pub = listFiles('public').map((f) => relative('public', f).split('\\').join('/'));
-      const assets = ['./', ...[...built, ...pub].filter((f) => f !== 'sw.js').map((f) => `./${f}`)];
+      const assets = [...new Set(['./', './index.html', ...[...built, ...pub].filter((f) => f !== 'sw.js').map((f) => `./${f}`)])];
       const hash = createHash('sha256');
       for (const f of built.sort()) hash.update(f);
       for (const f of pub.sort()) hash.update(readFileSync(join('public', f)));

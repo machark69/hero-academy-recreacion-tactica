@@ -113,6 +113,10 @@ if (!isMainThread) {
   const decided = results.filter((r) => r.winner !== null);
   const firstWins = decided.filter((r) => r.winner === r.first).length;
   lines.push(`Gana quien empieza: ${((100 * firstWins) / Math.max(1, decided.length)).toFixed(1)} %`);
+  if (diffs[0] !== diffs[1]) {
+    const p0 = decided.filter((r) => r.winner === 0).length;
+    lines.push(`Gana J1 (${diffs[0]}) contra J2 (${diffs[1]}): ${((100 * p0) / Math.max(1, decided.length)).toFixed(1)} %`);
+  }
   lines.push(`Máxima racha de turnos sin acciones: ${Math.max(0, ...results.map((r) => r.idleStreak))}`);
   lines.push('');
   lines.push('| Facción | Partidas (sin espejo) | Victorias | % victorias |');
