@@ -75,23 +75,7 @@ export function supercover(x1: number, y1: number, x2: number, y2: number): Pos[
   return out;
 }
 
-/** Casillas que impiden a `owner` ver de `from` a `to` (vacío si hay línea de visión). */
-export function losBlockers(s: GameState, owner: PlayerId, from: Pos, to: Pos): Pos[] {
-  const d = dist(from, to);
-  if (d <= 1 || (d === 2 && from.x !== to.x && from.y !== to.y)) return [];
-  const out: Pos[] = [];
-  for (const p of supercover(from.x, from.y, to.x, to.y)) {
-    const u = unitAt(s, p.x, p.y);
-    if (u) {
-      if (u.owner !== owner && !u.ko) out.push(p);
-      continue;
-    }
-    const c = crystalAt(s, p.x, p.y);
-    if (c && c.owner !== owner && c.hp > 0) out.push(p);
-  }
-  return out;
-}
-
+/** ¿Ve `owner` desde `from` hasta `to`? (Solo para ataques a distancia que no sean en parábola.) */
 export function lineOfSight(s: GameState, owner: PlayerId, from: Pos, to: Pos): boolean {
   const d = dist(from, to);
   if (d <= 1 || (d === 2 && from.x !== to.x && from.y !== to.y)) return true;

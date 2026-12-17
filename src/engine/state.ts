@@ -58,8 +58,6 @@ export function occupied(s: GameState, x: number, y: number): boolean {
   return unitAt(s, x, y) !== undefined || crystalAt(s, x, y) !== undefined;
 }
 
-export const alive = (u: UnitState): boolean => !u.ko;
-export const crystalAlive = (c: CrystalState): boolean => c.hp > 0;
 
 // ───────────── Estadísticas derivadas ─────────────
 

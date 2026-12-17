@@ -33,7 +33,7 @@ export const UNITS: UnitDef[] = [
   }),
   u({
     id: 'alba_heraldo', name: 'Heraldo', faction: 'alba', role: 'mage', count: 3,
-    hp: 800, power: 220, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'chain',
+    hp: 800, power: 200, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'chain',
     attack: { chain: [0.8, 0.6] },
     ability: 'Rayo en cadena: salta a 2 enemigos o cristales adyacentes, también en diagonal (80 % y 60 %).',
     blurb: 'El trueno obedece a su trompeta.',
@@ -131,7 +131,7 @@ export const UNITS: UnitDef[] = [
   }),
   u({
     id: 'espinas_cazadora', name: 'Cazadora', faction: 'espinas', role: 'ranged', count: 3,
-    hp: 800, power: 285, physRes: 0, magRes: 0, move: 3, range: 3, dmg: 'phys', style: 'arrow',
+    hp: 800, power: 240, physRes: 0, magRes: 0, move: 3, range: 3, dmg: 'phys', style: 'arrow',
     attack: { executeMult: 1.5 },
     ability: 'Rematadora: +50 % de daño contra unidades con la mitad de vida o menos. Mueve 3.',
     blurb: 'Huele la sangre a tres casillas.',

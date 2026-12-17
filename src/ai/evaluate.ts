@@ -1,5 +1,6 @@
 import {
-  AP_PER_TURN, cellAt, HAND_SIZE, occupied, parseMap, W, dist, effMove, effPower, effRes, isUnitTile, itemDef, other, unitDef, unitsRemaining,
+  AP_PER_TURN, assaultBonus, cellAt, deployOptions, HAND_SIZE, dist, effMove, effPower, effRes, isUnitTile, itemDef, other, unitDef,
+  unitsRemaining,
 } from '../engine';
 import type { GameState, PlayerId, Role, UnitState } from '../engine';
 
@@ -50,7 +51,8 @@ function positional(s: GameState, u: UnitState, w: Weights): number {
     const r = dist(u, c);
     if (r < nearestCrystal) nearestCrystal = r;
   }
-  if (cell.kind === 'assault' && nearestCrystal <= d.range) b += 140;
+  // Asedio: cada unidad sobre la casilla suma +300 a todos los ataques del bando contra cristales.
+  if (cell.kind === 'assault') b += nearestCrystal <= d.range + 1 ? 150 : 110;
   if (d.heal) {
     let nearestAlly = 99;
     for (const v of s.units) {
@@ -100,9 +102,7 @@ export function sideValue(s: GameState, p: PlayerId, w: Weights, seeHand: boolea
   const pl = s.players[p];
   if (seeHand) {
     // Las unidades de la mano valen menos si no hay casillas de despliegue libres.
-    let free = 0;
-    for (const i of parseMap(s.mapId).deploy[p]) if (!occupied(s, i % W, Math.floor(i / W))) free++;
-    let deployable = free;
+    let deployable = deployOptions(s, p).length;
     for (const t of pl.hand) {
       if (isUnitTile(t)) {
         v += deployable > 0 ? tileValue(t) : tileValue(t) * 0.45;
@@ -164,6 +164,7 @@ export function strike(s: GameState, a: PlayerId, ap: number, w: Weights): numbe
     const value = worth * (healthy(v) - 0.25);
     opts.push({ cost: bestCost, value, perAp: value / bestCost, partial: (bestHit / v.maxHp) * worth * 0.6, need: bestNeedU });
   }
+  const assault = assaultBonus(s, a);
   for (const c of s.crystals) {
     if (c.owner !== d || c.hp <= 0) continue;
     let bestHit = 0;
@@ -176,7 +177,7 @@ export function strike(s: GameState, a: PlayerId, ap: number, w: Weights): numbe
       if (r <= ed.range && r >= min) need = 0;
       else if (r <= effMove(e) + ed.range) need = 1;
       else continue;
-      const hit = effPower(s, e) * (ed.attack.crystalMult ?? 1);
+      const hit = effPower(s, e) * (ed.attack.crystalMult ?? 1) + assault;
       if (hit - need * 150 > bestHit - bestNeed * 150) {
         bestHit = hit;
         bestNeed = need;
