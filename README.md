@@ -10,6 +10,18 @@ Recrea las **mecánicas** de *Hero Academy* (Robot Entertainment, 2012): tablero
 acciones, mano y bolsa, casillas especiales, KO/revivir/pisotear y roles de unidad. Nombres,
 facciones, arte, sonidos, textos y mapas son originales (arte SVG y sonido generados por código).
 
+<p align="center">
+  <img src="docs/screenshots/movil-partida.webp" width="230" alt="Partida en el móvil">
+  <img src="docs/screenshots/movil-vista-previa.webp" width="230" alt="Vista previa de una curación antes de confirmar">
+  <img src="docs/screenshots/movil-resultado.webp" width="230" alt="Pantalla de resultado">
+</p>
+<p align="center">
+  <img src="docs/screenshots/escritorio-partida.webp" width="700" alt="Partida a dos jugadores en escritorio, con registro de jugadas">
+</p>
+
+Más capturas (menú, preparación, introducción, enciclopedia, tableta, móvil en horizontal) en
+[`docs/screenshots/`](docs/screenshots/).
+
 ## Jugar
 
 ```bash
