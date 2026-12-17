@@ -134,7 +134,7 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
   };
 
   const chips = <T extends string | number>(items: { id: T; name: string; desc?: string }[], get: () => T, set: (v: T) => void, attr: string) => {
-    const wrap = h('div', { class: 'chips' });
+    const wrap = h('div', { class: `chips ${items.some((it) => it.desc) ? 'rich' : ''}` });
     const render = () => {
       wrap.replaceChildren(
         ...items.map((it) =>
@@ -174,7 +174,7 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
               renderMaps();
             },
           },
-          m.id === 'random' ? h('div', { class: 'minimap', style: { opacity: '0.4' } }, ...Array.from({ length: 45 }, () => h('i'))) : minimap(m.id),
+          m.id === 'random' ? h('div', { class: 'minimap random' }, ...Array.from({ length: 45 }, () => h('i'))) : minimap(m.id),
           h('b', null, m.name),
           h('small', null, m.desc),
         ),
@@ -316,7 +316,7 @@ function factionTab(fid: string): HTMLElement {
         'div',
         { class: 'unitrow' },
         h('span', { class: 'tk', html: unitSVG(u, 0) }),
-        h('div', null, h('b', null, d.name), h('small', { style: { color: 'var(--muted)', marginLeft: '8px', fontWeight: '700' } }, `${ROLE_NAMES[d.role]} · ×${d.count} en la bolsa`)),
+        h('div', { class: 'uhead' }, h('b', null, d.name), h('small', null, `${ROLE_NAMES[d.role]} · ×${d.count} en la bolsa`)),
         unitStatsGrid(d),
         h('div', null, abilityBlock(d), h('div', { class: 'ability', style: { color: 'var(--muted)', fontStyle: 'italic', marginTop: '2px' } }, d.blurb)),
       ),
@@ -330,7 +330,7 @@ function factionTab(fid: string): HTMLElement {
         'div',
         { class: 'unitrow' },
         h('span', { class: 'itm', html: itemSVG(i) }),
-        h('div', null, h('b', null, it.name), h('small', { style: { color: 'var(--muted)', marginLeft: '8px', fontWeight: '700' } }, `${itemKindName(it)} · ×${it.count}`)),
+        h('div', { class: 'uhead' }, h('b', null, it.name), h('small', null, `${itemKindName(it)} · ×${it.count}`)),
         h('div', { class: 'ability' }, it.desc),
       ),
     );

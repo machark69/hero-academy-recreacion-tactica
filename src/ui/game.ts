@@ -231,6 +231,7 @@ export class GameView implements Stage {
       this.root.classList.toggle('landscape', !portrait);
     }
     this.root.classList.toggle('short', !portrait && window.innerHeight < 560);
+    this.root.classList.toggle('roomy', portrait && window.innerWidth >= 700);
     if (reoriented) {
       this.renderBar();
       this.renderInfo();
@@ -934,7 +935,7 @@ export class GameView implements Stage {
           onclick: () => this.onHand(i),
         },
         tk(unit ? unitSVG(tile, p) : itemSVG(tile), 'ic'),
-        h('span', { class: 'nm' }, name),
+        h('span', { class: `nm ${name.length > 13 ? 'long' : ''}` }, name),
       );
       this.handEl.append(b);
     }
@@ -1247,7 +1248,7 @@ export class GameView implements Stage {
         'div',
         { class: 'modal' },
         h('h2', null, 'Pausa'),
-        h('p', null, `${factionDef(this.s.players[0].faction).name} contra ${factionDef(this.s.players[1].faction).name} · turno ${this.s.turn}`),
+        h('p', null, `${factionDef(this.s.players[0].faction).name} contra ${factionDef(this.s.players[1].faction).name}`, h('br'), `Turno ${this.s.turn}`),
         h(
           'div',
           { class: 'col' },
@@ -1285,7 +1286,11 @@ export class GameView implements Stage {
     const title = local ? `¡Gana ${TEAM_NAMES[w]}!` : humanWon ? '¡Victoria!' : 'Derrota';
     const reason =
       s.winReason === 'crystals'
-        ? `${local ? `${TEAM_NAMES[w]} ha destruido` : humanWon ? 'Has destruido' : 'La IA ha destruido'} los dos cristales rivales.`
+        ? local
+          ? `${TEAM_NAMES[w]} ha destruido los dos cristales de ${TEAM_NAMES[other(w)]}.`
+          : humanWon
+            ? 'Has destruido los dos cristales de la IA.'
+            : 'La IA ha destruido tus dos cristales.'
         : s.winReason === 'units'
           ? `${local ? `${TEAM_NAMES[other(w)]} se ha quedado` : humanWon ? 'El rival se ha quedado' : 'Te has quedado'} sin unidades.`
           : `${local ? TEAM_NAMES[other(w)] : humanWon ? 'La IA' : 'Te'} ${local || humanWon ? 'se ha rendido' : 'has rendido'}.`;

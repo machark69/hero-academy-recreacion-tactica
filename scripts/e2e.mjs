@@ -23,7 +23,8 @@ mkdirSync(OUT, { recursive: true });
 const MAX_MS = Number(process.env.E2E_MAX_MS ?? 15 * 60_000);
 
 async function startPreview() {
-  const proc = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  // Se lanza el binario de Vite directamente (sin `npx`) para que kill() detenga el servidor y no solo un envoltorio.
+  const proc = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4173', '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] });
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('vite preview no arrancó')), 20_000);
     proc.stdout.on('data', (d) => {
@@ -293,6 +294,7 @@ const runs = [
   () => playGame({ name: 'movil-vs-ia', viewport: PHONE, touch: true, mode: 'ai', factions: ['alba', 'forja'], map: 'vado', difficulty: 'medium' }),
   () => playGame({ name: 'escritorio-2j', viewport: DESK, touch: false, mode: 'local', factions: ['marea', 'espinas'], map: 'faro', difficulty: 'medium' }),
 ];
+const REASON = { crystals: 'cristales', units: 'eliminación', surrender: 'rendición' };
 let failed = 0;
 try {
   for (const run of runs) {
@@ -300,7 +302,7 @@ try {
       const r = await run();
       const ok = r.errors.length === 0;
       if (!ok) failed++;
-      console.log(`${ok ? 'OK ' : 'ERR'} ${r.name}${r.result ? ` · gana J${r.result.winner + 1} por ${r.result.reason} en el turno ${r.result.turn} · ${r.actions} acciones humanas · ${r.seconds} s` : ''}`);
+      console.log(`${ok ? 'OK ' : 'ERR'} ${r.name}${r.result ? ` · gana J${r.result.winner + 1} por ${REASON[r.result.reason] ?? r.result.reason} en el turno ${r.result.turn} · ${r.actions} acciones humanas · ${r.seconds} s` : ''}`);
       for (const e of r.errors) console.log('    ', e);
     } catch (e) {
       failed++;

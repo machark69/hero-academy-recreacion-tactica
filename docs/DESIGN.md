@@ -185,10 +185,10 @@ lateral) y **horizontal compacto** para móviles tumbados.
 
 ## 9. Criterios de "terminado"
 
-- [ ] `npm run build` sin errores ni avisos de TypeScript.
-- [ ] Tests del motor en verde, cobertura del motor ≥ 95 % de líneas.
-- [ ] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 %.
-- [ ] Partidas completas jugadas con Playwright y clics reales, en móvil (390 × 844) y escritorio (1440 × 900).
-- [ ] Capturas revisadas: legibilidad, alineación, contraste.
-- [ ] Funciona sin conexión tras la primera carga (service worker) y es instalable (manifest + iconos).
-- [ ] Guardado automático: recargar la página permite continuar la partida.
+- [x] `npm run build` sin errores ni avisos de TypeScript.
+- [x] Tests del motor en verde, cobertura del motor ≥ 95 % de líneas (98 tests; motor: 100 % de líneas, 97,6 % de ramas).
+- [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (512 partidas, 46–53 %; ver `BALANCE.md`).
+- [x] Partidas completas jugadas con Playwright y clics reales, en móvil (390 × 844) y escritorio (1440 × 900) (`npm run e2e`).
+- [x] Capturas revisadas: legibilidad, alineación, contraste (también tableta 820 × 1180 y móvil horizontal 844 × 390).
+- [x] Funciona sin conexión tras la primera carga (service worker, comprobado en la prueba E2E) y es instalable (manifest + iconos).
+- [x] Guardado automático: recargar la página permite continuar la partida (comprobado en la prueba E2E).
