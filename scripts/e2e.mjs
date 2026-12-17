@@ -257,6 +257,13 @@ async function checkScreens({ name, viewport, touch }) {
   await page.waitForSelector('[data-screen="settings"]');
   await pl.press('[data-setting="fast"]');
   await pl.shot('ajustes');
+  // Acerca de: las licencias se leen también sin conexión (están precacheadas).
+  await pl.press('[data-act="licenses"]');
+  await page
+    .waitForFunction(() => document.querySelector('pre.licenses')?.textContent?.includes('SIL OPEN FONT LICENSE'), null, { timeout: 5000 })
+    .catch(() => errors.push('Las licencias no se cargaron'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('pre.licenses', { state: 'detached', timeout: 3000 }).catch(() => errors.push('Escape no cerró las licencias'));
   await pl.press('[data-act="back"]');
   await page.waitForSelector('[data-screen="menu"]');
   // Autoguardado: empieza una partida, recarga y continúa.
@@ -282,6 +289,22 @@ async function checkScreens({ name, viewport, touch }) {
   await pl.press('[data-act="menu"]');
   await pl.shot('pausa');
   await pl.press('[data-act="resume"]');
+  // Botón «atrás» del sistema: en la partida abre la pausa y la vuelve a cerrar; nunca sale del juego.
+  await page.goBack();
+  await page.waitForSelector('.overlay[data-kind="pause"]', { timeout: 5000 }).catch(() => errors.push('Atrás no abrió la pausa'));
+  await page.goBack();
+  await page.waitForSelector('.overlay[data-kind="pause"]', { state: 'detached', timeout: 5000 }).catch(() => errors.push('Atrás no cerró la pausa'));
+  // Con una partida guardada, empezar otra pide confirmación; cancelar la conserva.
+  await pl.press('[data-act="menu"]');
+  await pl.press('[data-act="quit"]');
+  await pl.press('[data-act="vs-ai"]');
+  await pl.press('[data-act="start"]');
+  await page.waitForSelector('[data-act="dlg-cancel"]', { timeout: 5000 }).catch(() => errors.push('No avisó antes de sobrescribir la partida'));
+  await pl.press('[data-act="dlg-cancel"]');
+  if (!(await page.$('[data-screen="setup"]'))) errors.push('Cancelar no volvió a la preparación');
+  await page.goBack();
+  await page.waitForSelector('[data-screen="menu"]', { timeout: 5000 }).catch(() => errors.push('Atrás no volvió al menú'));
+  if (!(await page.$('[data-act="continue"]'))) errors.push('La partida guardada se perdió');
   await browser.close();
   return { name: `${name} (pantallas, guardado, deshacer${offline ? ', sin conexión' : ''})`, errors };
 }

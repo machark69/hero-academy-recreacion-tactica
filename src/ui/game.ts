@@ -664,8 +664,10 @@ export class GameView implements Stage {
       }
       return;
     }
+    // Intro sobre un botón con el foco (Cancelar, Terminar turno, una ficha…) es un clic en ese botón: no confirma.
+    const onControl = e.target instanceof Element && e.target.closest('button, a, input, select, textarea') !== null;
     if (e.key === 'Escape') this.select({ kind: 'none' });
-    else if (e.key === 'Enter' && this.pending) void this.commit(this.pending.target.action);
+    else if (e.key === 'Enter' && this.pending && !onControl) void this.commit(this.pending.target.action);
     else if ((e.key === 'z' || e.key === 'Z') && !e.altKey) this.undo();
   };
 
@@ -770,6 +772,8 @@ export class GameView implements Stage {
     const p = this.s.current;
     if (this.save0.ai[p]) {
       if (!initial) await this.banner(`Turno de la IA`, p);
+      // Si durante el rótulo se rindió o se salió de la partida, la IA ya no juega.
+      if (this.disposed || ep !== this.epoch || this.s.winner !== null) return;
       await this.runAi();
       return;
     }
@@ -802,7 +806,40 @@ export class GameView implements Stage {
     b.remove();
   }
 
+  /** Turno de la IA. Si algo falla (p. ej. no se pudo cargar la IA), lo dice y ofrece salidas en vez de quedarse colgada. */
   private async runAi(): Promise<void> {
+    const ep = this.epoch;
+    try {
+      await this.runAiTurn();
+    } catch (e) {
+      console.error(e);
+      this.thinkEl?.remove();
+      this.thinkEl = null;
+      this.aiThinking = false;
+      if (!this.disposed && ep === this.epoch && this.s.winner === null) this.showAiError();
+    }
+  }
+
+  private showAiError(): void {
+    this.openOverlay(
+      h(
+        'div',
+        { class: 'modal' },
+        h('h2', null, 'La IA no ha podido jugar'),
+        h('p', null, 'La partida está guardada. Puedes reintentarlo o recargar el juego y seguir donde estabas.'),
+        h(
+          'div',
+          { class: 'col' },
+          h('button', { class: 'btn primary', 'data-act': 'ai-retry', onclick: () => { this.closeOverlay(); void this.runAi(); } }, 'Reintentar'),
+          h('button', { class: 'btn ghost', 'data-act': 'reload', onclick: () => location.reload() }, 'Recargar el juego'),
+          h('button', { class: 'btn ghost', onclick: () => this.app.goMenu() }, 'Salir al menú'),
+        ),
+      ),
+      'ai-error',
+    );
+  }
+
+  private async runAiTurn(): Promise<void> {
     const ep = this.epoch;
     const live = () => !this.disposed && ep === this.epoch;
     this.busy = true;
@@ -1456,7 +1493,7 @@ export class GameView implements Stage {
     const soundBtn = h('button', { class: 'btn ghost', 'data-act': 'sound' }, `Sonido: ${st.sound ? 'Sí' : 'No'}`);
     soundBtn.onclick = () => {
       st.sound = !st.sound;
-      audio.enabled = st.sound;
+      audio.setEnabled(st.sound);
       this.app.saveSettings();
       soundBtn.textContent = `Sonido: ${st.sound ? 'Sí' : 'No'}`;
     };
@@ -1495,6 +1532,29 @@ export class GameView implements Stage {
       ),
       'pause',
     );
+  }
+
+  /**
+   * Botón «atrás» del sistema (Android, gesto de volver o navegador): cierra lo que esté abierto y, si no hay nada,
+   * muestra la pausa. Nunca saca de la partida sin pasar por ella.
+   */
+  back(): void {
+    if (this.overlayEl) {
+      const kind = this.overlayEl.dataset.kind;
+      if (kind === 'pause') this.closeOverlay();
+      else if (kind === 'result') this.app.goMenu();
+      return;
+    }
+    if (this.infoExpanded) {
+      this.infoExpanded = false;
+      this.renderInfo();
+      return;
+    }
+    if (this.sel.kind !== 'none' && !this.busy) {
+      this.select({ kind: 'none' });
+      return;
+    }
+    this.showPause();
   }
 
   private surrender(): void {

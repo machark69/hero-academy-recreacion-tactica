@@ -29,9 +29,87 @@ function topbar(title: string, onBack: () => void): HTMLElement {
   );
 }
 
+// ───────────── Diálogos ─────────────
+
+/**
+ * Ventana modal sobre la pantalla actual: el resto queda inerte, Escape cierra, el foco no sale de ella y vuelve
+ * adonde estaba al cerrarla. Devuelve una función para cerrarla.
+ */
+function modal(host: HTMLElement, content: HTMLElement, onEscape: () => void): () => void {
+  const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const others = [...host.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
+  for (const el of others) el.inert = true;
+  const title = content.querySelector('h2');
+  if (title) title.id = 'dlg-title';
+  const ov = h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': title ? 'dlg-title' : null, tabindex: -1 }, content);
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onEscape();
+    }
+  };
+  ov.addEventListener('keydown', onKey);
+  host.append(ov);
+  requestAnimationFrame(() => (ov.querySelector<HTMLElement>('[data-autofocus]') ?? ov.querySelector<HTMLElement>('button') ?? ov).focus({ preventScroll: true }));
+  return () => {
+    ov.remove();
+    for (const el of others) el.inert = false;
+    if (back?.isConnected) back.focus({ preventScroll: true });
+  };
+}
+
+/** Pregunta de sí o no. El foco empieza en «cancelar», la opción segura. */
+export function confirmDialog(host: HTMLElement, o: { title: string; text: string; ok: string; cancel?: string; danger?: boolean }): Promise<boolean> {
+  return new Promise((resolve) => {
+    let close = () => {};
+    const done = (v: boolean) => {
+      close();
+      resolve(v);
+    };
+    close = modal(
+      host,
+      h(
+        'div',
+        { class: 'modal' },
+        h('h2', null, o.title),
+        h('p', null, o.text),
+        h(
+          'div',
+          { class: 'col' },
+          h('button', { class: `btn ${o.danger ? 'danger' : 'primary'}`, 'data-act': 'dlg-ok', onclick: () => done(true) }, o.ok),
+          h('button', { class: 'btn ghost', 'data-act': 'dlg-cancel', 'data-autofocus': '', onclick: () => done(false) }, o.cancel ?? 'Cancelar'),
+        ),
+      ),
+      () => done(false),
+    );
+  });
+}
+
+/** Ventana informativa con un botón para cerrarla. */
+function infoDialog(host: HTMLElement, title: string, body: HTMLElement): void {
+  let close = () => {};
+  close = modal(
+    host,
+    h('div', { class: 'modal wide' }, h('h2', null, title), body, h('button', { class: 'btn primary', 'data-act': 'dlg-ok', onclick: () => close() }, 'Cerrar')),
+    () => close(),
+  );
+}
+
 // ───────────── Menú ─────────────
 
-export function menuScreen(o: { hasSave: boolean; onContinue: () => void; onAi: () => void; onLocal: () => void; onRules: () => void; onSettings: () => void }): HTMLElement {
+export function menuScreen(o: {
+  hasSave: boolean;
+  onContinue: () => void;
+  onAi: () => void;
+  onLocal: () => void;
+  onRules: () => void;
+  onSettings: () => void;
+  /** Hay una versión nueva descargada: al aceptarla se recarga el juego. */
+  onUpdate?: () => void;
+  /** Aviso de una sola vez (p. ej. una partida guardada que no se pudo abrir). */
+  notice?: string;
+}): HTMLElement {
   const parade = h('div', { class: 'parade' });
   FACTIONS.forEach((f, i) => parade.append(h('span', { class: 'tk', html: unitSVG(f.units[4], (i % 2) as 0 | 1, { badge: false }) })));
   const click = (fn: () => void) => () => {
@@ -42,6 +120,10 @@ export function menuScreen(o: { hasSave: boolean; onContinue: () => void; onAi: 
   return h(
     'div',
     { class: 'screen menu', 'data-screen': 'menu' },
+    o.onUpdate
+      ? h('div', { class: 'notice update', role: 'status' }, h('span', null, 'Hay una versión nueva de Cristalia.'), h('button', { class: 'btn primary small', 'data-act': 'update', onclick: click(o.onUpdate) }, 'Actualizar'))
+      : null,
+    o.notice ? h('div', { class: 'notice', role: 'status' }, o.notice) : null,
     h('div', { class: 'logo' }, svgEl(logoSVG()), h('h1', null, 'CRISTALIA'), h('div', { class: 'tag' }, 'Duelo táctico por turnos · 5 acciones · 2 cristales')),
     h(
       'div',
@@ -459,7 +541,7 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
       h(
         'div',
         { class: 'card' },
-        row('Sonido', 'Efectos sintetizados en el navegador.', toggle(() => st.sound, (v) => { st.sound = v; audio.enabled = v; }, 'sound')),
+        row('Sonido', 'Efectos sintetizados en el navegador.', toggle(() => st.sound, (v) => { st.sound = v; audio.setEnabled(v); }, 'sound')),
         row('Volumen', '', vol),
         row('Animaciones rápidas', 'Reduce a la mitad la duración de los efectos.', toggle(() => st.fast, (v) => (st.fast = v), 'fast')),
         row('Acciones del primer turno', 'Quien empieza juega su primer turno con 3 acciones (regla original) o con 5. Se aplica a partidas nuevas.', seg),
@@ -467,8 +549,29 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
         row('Girar tablero (2 jugadores)', 'Cada jugador ve su lado del tablero más cerca en su turno.', toggle(() => st.flip, (v) => (st.flip = v), 'flip')),
         clearBtn ? row('Partida guardada', 'Elimina la partida en curso.', clearBtn) : null,
       ),
-      h('p', { class: 'foot', style: { textAlign: 'center' } }, 'Cristalia guarda la partida en curso y los ajustes en este dispositivo.'),
+      h(
+        'div',
+        { class: 'card about' },
+        h('h3', null, 'Acerca de'),
+        h('p', null, `Cristalia ${__APP_VERSION__} · juego original: código, arte, textos y sonido propios.`),
+        h('p', null, 'No recoge datos: la partida en curso y los ajustes se guardan solo en este dispositivo.'),
+        h(
+          'div',
+          { class: 'links' },
+          h('a', { class: 'btn ghost small', href: './privacidad.html', target: '_blank', rel: 'noopener' }, 'Privacidad'),
+          h('button', { class: 'btn ghost small', 'data-act': 'licenses', onclick: () => showLicenses(document.getElementById('app') ?? root) }, 'Licencias'),
+        ),
+      ),
     ),
   );
   return root;
+}
+
+function showLicenses(host: HTMLElement): void {
+  const pre = h('pre', { class: 'licenses', tabindex: 0 }, 'Cargando…');
+  infoDialog(host, 'Licencias', pre);
+  fetch('./licencias.txt')
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then((t) => (pre.textContent = t))
+    .catch(() => (pre.textContent = 'Tipografías Cinzel y Nunito, con licencia SIL Open Font License 1.1.'));
 }

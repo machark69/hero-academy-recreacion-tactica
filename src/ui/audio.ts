@@ -12,14 +12,22 @@ class AudioEngine {
   enabled = true;
   volume = 0.7;
 
-  /** Debe llamarse tras un gesto del usuario (requisito de los navegadores). */
+  /**
+   * Debe llamarse tras un gesto del usuario (requisito de los navegadores). Se llama en cada toque: además de crear
+   * el contexto la primera vez, lo reanuda si el sistema lo pausó (en iOS queda «interrumpido» tras una llamada,
+   * Siri o volver de segundo plano). Con el sonido apagado no crea nada, para no quitarle el audio a otra app.
+   */
   unlock(): void {
+    if (!this.enabled) return;
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
       return;
     }
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
+    // Sonido «ambiente»: se mezcla con la música del jugador y respeta el interruptor de silencio (Safari 16.4+).
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'ambient';
     this.ctx = new Ctor();
     this.master = this.ctx.createGain();
     this.master.gain.value = this.volume;
@@ -29,6 +37,13 @@ class AudioEngine {
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const data = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  }
+
+  /** Activa o apaga el sonido. Al apagarlo se suspende el contexto y se libera la sesión de audio del sistema. */
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+    if (on) this.unlock();
+    else if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend().catch(() => undefined);
   }
 
   setVolume(v: number): void {
@@ -73,7 +88,7 @@ class AudioEngine {
 
   play(name: Sfx): void {
     if (!this.enabled || !this.ctx || !this.master || this.volume <= 0) return;
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
     switch (name) {
       case 'click': this.tone(660, 0.05, 'triangle', 0.18); break;
       case 'select': this.tone(520, 0.06, 'triangle', 0.18); this.tone(780, 0.08, 'triangle', 0.16, 0.05); break;

@@ -17,7 +17,7 @@ export interface Settings {
 export type Mode = 'ai' | 'local';
 
 export interface SavedGame {
-  version: 1;
+  version: typeof SAVE_VERSION;
   mode: Mode;
   /** Qué jugadores controla la IA. */
   ai: [boolean, boolean];
@@ -147,30 +147,74 @@ export function validState(s: unknown): s is GameState {
 export function validSave(g: unknown): g is SavedGame {
   if (!g || typeof g !== 'object') return false;
   const v = g as SavedGame;
-  if (v.version !== 1 || (v.mode !== 'ai' && v.mode !== 'local') || !DIFFICULTIES.includes(v.difficulty)) return false;
+  if (v.version !== SAVE_VERSION || (v.mode !== 'ai' && v.mode !== 'local') || !DIFFICULTIES.includes(v.difficulty)) return false;
   if (!Array.isArray(v.ai) || v.ai.length !== 2 || !v.ai.every(isBool) || (v.ai[0] && v.ai[1])) return false;
   if (!isBool(v.revealed) || !Array.isArray(v.undo)) return false;
   return validState(v.state) && v.undo.every(validState);
 }
 
+/**
+ * Migraciones del guardado entre versiones del juego: MIGRATIONS[n] convierte un guardado de la versión n a la n+1.
+ * Cuando una actualización cambie el formato (o renombre unidades, objetos o mapas), se sube SAVE_VERSION y se añade
+ * aquí el paso correspondiente, para que las partidas en curso sobrevivan a la actualización.
+ */
+export const SAVE_VERSION = 1;
+const MIGRATIONS: Record<number, (g: Record<string, unknown>) => Record<string, unknown>> = {};
+
+export function migrateSave(raw: unknown): unknown {
+  let g = raw as Record<string, unknown> | null;
+  while (g && typeof g === 'object' && typeof g.version === 'number' && g.version < SAVE_VERSION && MIGRATIONS[g.version]) {
+    g = MIGRATIONS[g.version](g);
+  }
+  return g;
+}
+
+/** Copia de una partida que no se pudo abrir: no se borra sin más, por si una versión posterior puede rescatarla. */
+const RESCUE_KEY = 'cristalia.save.rescue';
+let unreadable = false;
+
+/** Indica (una sola vez) si al cargar se apartó una partida que no se podía abrir. */
+export function takeUnreadableNotice(): boolean {
+  const u = unreadable;
+  unreadable = false;
+  return u;
+}
+
 export function loadGame(): SavedGame | null {
   const raw = safeGet(SAVE_KEY);
   if (!raw) return null;
+  let g: unknown;
   try {
-    const g = JSON.parse(raw) as unknown;
-    if (!validSave(g) || g.state.winner !== null) {
-      safeSet(SAVE_KEY, null);
-      return null;
-    }
-    return g;
+    g = migrateSave(JSON.parse(raw));
   } catch {
+    g = null;
+  }
+  if (!validSave(g)) {
+    safeSet(RESCUE_KEY, raw);
+    safeSet(SAVE_KEY, null);
+    unreadable = true;
+    return null;
+  }
+  if (g.state.winner !== null) {
     safeSet(SAVE_KEY, null);
     return null;
   }
+  return g;
 }
+
+let persistAsked = false;
 
 export function saveGame(g: SavedGame): void {
   safeSet(SAVE_KEY, JSON.stringify(g));
+  // Pide al navegador que no borre los datos por falta de espacio o inactividad (una vez por sesión).
+  if (!persistAsked) {
+    persistAsked = true;
+    try {
+      void navigator.storage?.persist?.().catch(() => undefined);
+    } catch {
+      /* sin API de almacenamiento persistente */
+    }
+  }
 }
 
 export function clearGame(): void {

@@ -70,7 +70,14 @@ const parsed = new Map<string, ParsedMap>();
 export function parseMap(id: string): ParsedMap {
   const cached = parsed.get(id);
   if (cached) return cached;
-  const m = mapDef(id);
+  const p = parseMapDef(mapDef(id));
+  parsed.set(id, p);
+  return p;
+}
+
+/** Interpreta las filas de un mapa (D/d despliegue, C/c cristal, F fuerza, B bastión, E égida, S asedio, . llano). */
+export function parseMapDef(m: MapDef): ParsedMap {
+  const id = m.id;
   if (m.rows.length !== H || m.rows.some((r) => r.length !== W)) throw new Error(`Mapa mal formado: ${id}`);
   const cells: CellInfo[] = [];
   const crystals: ParsedMap['crystals'] = [];
@@ -94,9 +101,7 @@ export function parseMap(id: string): ParsedMap {
       cells.push(cell);
     }
   }
-  const p: ParsedMap = { cells, crystals, deploy };
-  parsed.set(id, p);
-  return p;
+  return { cells, crystals, deploy };
 }
 
 export function cellAt(mapId: string, x: number, y: number): CellInfo {

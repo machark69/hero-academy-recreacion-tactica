@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import pkg from './package.json' with { type: 'json' };
 import { defineConfig, type Plugin } from 'vite';
 
 function listFiles(dir: string): string[] {
@@ -19,18 +20,29 @@ function offlineServiceWorker(): Plugin {
     name: 'cristalia-offline-sw',
     apply: 'build',
     generateBundle(_opts, bundle) {
-      const built = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
-      const pub = listFiles('public').map((f) => relative('public', f).split('\\').join('/'));
-      const assets = [...new Set(['./', './index.html', ...[...built, ...pub].filter((f) => f !== 'sw.js').map((f) => `./${f}`)])];
+      // Orden estable: dos builds del mismo código generan el mismo sw.js (si no, se ofrecería una «versión nueva» falsa).
+      const built = Object.keys(bundle).filter((f) => !f.endsWith('.map')).sort();
+      // Los archivos de configuración del alojamiento (_headers, _redirects) no se sirven: no se precachean.
+      const pub = listFiles('public')
+        .map((f) => relative('public', f).split('\\').join('/'))
+        .filter((f) => !f.split('/').pop()!.startsWith('_'))
+        .sort();
+      // Las fuentes .woff solo son respaldo de .woff2, que usan todos los navegadores con service worker.
+      const assets = [...new Set(['./', './index.html', ...[...built, ...pub].filter((f) => f !== 'sw.js' && !f.endsWith('.woff')).map((f) => `./${f}`)])];
       const hash = createHash('sha256');
-      for (const f of built.sort()) hash.update(f);
-      for (const f of pub.sort()) hash.update(readFileSync(join('public', f)));
+      for (const f of built) hash.update(f);
+      for (const f of pub) hash.update(readFileSync(join('public', f)));
       const version = hash.digest('hex').slice(0, 12);
       const source = `// Generado en el build. Precachea el juego completo para funcionar sin conexión.
+// Una versión nueva se instala en segundo plano y ESPERA: la página abierta sigue con la suya (y sus archivos)
+// hasta que el jugador acepta actualizar o cierra el juego. Así nunca pide archivos que el servidor ya no tiene.
 const CACHE = 'cristalia-${version}';
 const ASSETS = ${JSON.stringify(assets, null, 0)};
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+});
+self.addEventListener('message', (e) => {
+  if (e.data === 'skip-waiting') self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
@@ -65,6 +77,7 @@ self.addEventListener('fetch', (e) => {
 
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: {
     target: 'es2020',
     assetsInlineLimit: 0,

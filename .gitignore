@@ -4,3 +4,4 @@ coverage
 /screenshots
 *.log
 .artifact
+/store
