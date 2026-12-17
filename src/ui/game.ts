@@ -1,6 +1,6 @@
 // Vista y controlador de la partida: tablero, mano, HUD, selección, vista previa, deshacer, IA y turnos.
 import {
-  applyAction, attackOptions, area3, cellAt, crystalAt, deployOptions, dist, EROSION_TURN, erosionAt, factionDef,
+  applyAction, attackOptions, attackRange, area3, cellAt, crystalAt, deployOptions, dist, EROSION_TURN, erosionAt, factionDef,
   H, healOptions, isLegal, isUnitTile, itemDef, itemOptions, moveOptions, other, previewAction, unitAt, unitById,
   unitDef, unitsRemaining, W,
 } from '../engine';
@@ -64,6 +64,8 @@ export class GameView implements Stage {
   private revealed: boolean;
   private sel: Sel = { kind: 'none' };
   private targets = new Map<string, Target>();
+  /** Enemigos al alcance de la unidad elegida pero tapados (sin línea de visión). */
+  private noSight: { x: number; y: number }[] = [];
   private pending: Pending | null = null;
   private hover: Pending | null = null;
   private busy = false;
@@ -427,6 +429,7 @@ export class GameView implements Stage {
 
   private computeTargets(): void {
     this.targets.clear();
+    this.noSight = [];
     if (!this.isInteractive() || this.s.ap <= 0) return;
     const s = this.s;
     const p = s.current;
@@ -438,6 +441,13 @@ export class GameView implements Stage {
         this.targets.set(key(m.x, m.y), { kind: 'move', action: { type: 'move', unit: u.id, x: m.x, y: m.y }, stomp: !!v });
       }
       for (const t of attackOptions(s, u)) this.targets.set(key(t.x, t.y), { kind: 'attack', action: { type: 'attack', unit: u.id, x: t.x, y: t.y } });
+      const [min, max] = attackRange(u);
+      const inRange = (x: number, y: number) => {
+        const r = dist(u, { x, y });
+        return r >= min && r <= max && !this.targets.has(key(x, y));
+      };
+      for (const v of s.units) if (v.owner !== p && !v.ko && inRange(v.x, v.y)) this.noSight.push({ x: v.x, y: v.y });
+      for (const c of s.crystals) if (c.owner !== p && c.hp > 0 && inRange(c.x, c.y)) this.noSight.push({ x: c.x, y: c.y });
       for (const t of healOptions(s, u)) this.targets.set(key(t.x, t.y), { kind: 'heal', action: { type: 'heal', unit: u.id, x: t.x, y: t.y } });
     } else if (this.sel.kind === 'hand') {
       const tile = s.players[p].hand[this.sel.index];
@@ -805,6 +815,7 @@ export class GameView implements Stage {
       const [x, y] = k.split(',').map(Number);
       add(x, y, `${t.kind}${t.stomp ? ' stomp' : ''}`);
     }
+    for (const c of this.noSight) add(c.x, c.y, 'nolos');
     const pv = this.pending ?? this.hover;
     if (pv) {
       const [x, y] = pv.key.split(',').map(Number);
@@ -972,16 +983,20 @@ export class GameView implements Stage {
     };
     let txt = '';
     switch (a.type) {
-      case 'deploy':
-        txt = `despliega ${unitDef(before.players[p].hand[a.hand]).name}`;
+      case 'deploy': {
+        const rm = events.find((e) => e.t === 'remove');
+        txt = `despliega ${unitDef(before.players[p].hand[a.hand]).name}${rm && rm.t === 'remove' ? ` y pisotea a ${name(rm.unit)}` : ''}`;
         break;
+      }
       case 'move': {
         const st = events.find((e) => e.t === 'stomp');
         txt = `mueve ${name(a.unit)}${st && st.t === 'stomp' ? ` y pisotea a ${name(st.victim)}` : ''}`;
         break;
       }
       case 'attack':
-        txt = `${name(a.unit)} → ${at(a.x, a.y)}`;
+        txt = events.some((e) => e.t === 'remove' && e.reason === 'smash')
+          ? `${name(a.unit)} destroza el cuerpo de ${at(a.x, a.y)}`
+          : `${name(a.unit)} → ${at(a.x, a.y)}`;
         break;
       case 'heal':
         txt = events.some((e) => e.t === 'revive') ? `${name(a.unit)} revive a ${at(a.x, a.y)}` : `${name(a.unit)} cura a ${at(a.x, a.y)}`;
@@ -1113,8 +1128,11 @@ export class GameView implements Stage {
     if (kinds.has('move')) parts.push('<b style="color:#9fd8ff">mover</b>');
     if (kinds.has('attack')) parts.push('<b style="color:#ff8a8a">atacar</b>');
     if (kinds.has('heal')) parts.push('<b style="color:#8ff0b0">curar</b>');
-    if (parts.length === 0) return 'Esta unidad no tiene acciones posibles ahora.';
-    return `Puedes ${parts.join(', ').replace(/, ([^,]*)$/, ' o $1')}.`;
+    const tapados = this.noSight.length
+      ? ` <span class="nolos-key"></span> ${this.noSight.length === 1 ? 'Un objetivo está' : `${this.noSight.length} objetivos están`} tapados: sin línea de visión.`
+      : '';
+    if (parts.length === 0) return `Esta unidad no tiene acciones posibles ahora.${tapados}`;
+    return `Puedes ${parts.join(', ').replace(/, ([^,]*)$/, ' o $1')}.${tapados}`;
   }
 
   private idleHint(): string {
@@ -1218,8 +1236,8 @@ export class GameView implements Stage {
         { class: 'modal tutorial' },
         h('h2', null, 'Cómo se juega'),
         h('p', null, 'Cuatro ideas y a la batalla:'),
-        step(1, tileIcon('deploy', p), '<b>Despliega.</b> Toca una ficha de tu mano y después una casilla con flechas de tu color.'),
-        step(2, unitSVG(f.units[1], p), 'Toca una <b>unidad</b>: <b style="color:#9fd8ff">azul</b> para mover, <b style="color:#ff8a8a">rojo</b> para atacar, <b style="color:#8ff0b0">verde</b> para curar. Verás el daño antes de confirmar.'),
+        step(1, tileIcon('deploy', p), '<b>Despliega.</b> Toca una ficha de tu mano y después una de tus dos casillas con flechas.'),
+        step(2, unitSVG(f.units[1], p), 'Toca una <b>unidad</b>: <b style="color:#9fd8ff">azul</b> para mover (salta por encima de todo), <b style="color:#ff8a8a">rojo</b> para atacar (los enemigos tapan los disparos), <b style="color:#8ff0b0">verde</b> para curar. Verás el daño antes de confirmar.'),
         step(3, pips, 'Cada turno tienes <b>5 acciones</b> (puedes deshacer). Al terminar robas fichas hasta tener 6.'),
         step(4, crystalSVG(other(p), 0.4), '<b>Gana</b> rompiendo los <b>2 cristales</b> rivales o dejando al rival sin unidades.'),
         h(

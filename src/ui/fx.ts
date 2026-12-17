@@ -122,19 +122,34 @@ export class Fx {
     );
   }
 
+  /** Recorre el camino casilla a casilla; un tramo de más de una casilla es un salto por encima de lo que haya. */
   private async moveAlong(el: HTMLElement, path: { x: number; y: number }[]): Promise<void> {
     let from = this.posFromTransform(el);
-    for (const p of path) {
-      const to = this.translateFor(p.x, p.y);
+    const half = this.st.cell / 2;
+    for (let i = 1; i < path.length; i++) {
+      const a0 = path[i - 1];
+      const b0 = path[i];
+      const span = Math.abs(b0.x - a0.x) + Math.abs(b0.y - a0.y);
+      const to = this.translateFor(b0.x, b0.y);
       this.sfx('step');
-      const a = el.animate(
-        [
+      let frames: Keyframe[];
+      if (span > 1) {
+        const ca = this.st.center(a0.x, a0.y);
+        const cb = this.st.center(b0.x, b0.y);
+        const lift = this.st.cell * (0.45 + span * 0.12);
+        frames = [
+          { transform: from },
+          { transform: `translate(${(ca.x + cb.x) / 2 - half}px, ${(ca.y + cb.y) / 2 - half - lift}px) scale(1.08)`, offset: 0.5 },
+          { transform: to },
+        ];
+      } else {
+        frames = [
           { transform: from },
           { transform: `${from} translateY(-${this.st.cell * 0.12}px)`, offset: 0.4 },
           { transform: to },
-        ],
-        { duration: this.ms(130), easing: 'ease-in-out' },
-      );
+        ];
+      }
+      const a = el.animate(frames, { duration: this.ms(span > 1 ? 150 + span * 70 : 130), easing: 'ease-in-out' });
       el.style.transform = to;
       await a.finished.catch(() => undefined);
       from = to;
@@ -410,6 +425,11 @@ export class Fx {
       }
       case 'remove': {
         const el = st.unitEl(e.unit);
+        if (e.reason === 'smash' || e.reason === 'stomp') {
+          this.sfx('stomp');
+          this.burst(e.x, e.y, '#ffb347', 1.4);
+          this.float(e.x, e.y, e.reason === 'smash' ? '¡Destrozado!' : '¡Pisotón!', 'info');
+        }
         el?.querySelector<HTMLElement>('.body')?.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.4) rotate(30deg)' }], { duration: this.ms(320), fill: 'forwards' });
         await this.wait(e.reason === 'expired' ? 200 : 260);
         st.removeUnitEl(e.unit);

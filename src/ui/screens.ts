@@ -1,7 +1,6 @@
 // Pantallas fuera de la partida: menú, preparación, reglas/enciclopedia y ajustes.
 import {
-  AP_PER_TURN, CRYSTAL_HP, EROSION_STEP, EROSION_TURN, FACTIONS, HAND_SIZE, itemDef, MAPS, parseMap, TILE_ARMOR,
-  TILE_ASSAULT, TILE_POWER, TILE_WARD, unitDef,
+  AP_PER_TURN, CRYSTAL_HP, EROSION_STEP, EROSION_TURN, FACTIONS, HAND_SIZE, itemDef, MAPS, parseMap, TILE_ASSAULT, unitDef,
 } from '../engine';
 import type { PlayerId } from '../engine';
 import { DIFFICULTIES, type Difficulty } from '../ai/ai';
@@ -236,15 +235,15 @@ function rulesTab(): HTMLElement {
     card(
       'Objetivo',
       h('div', { class: 'ill' }, tk(crystalSVG(0, 1)), tk(crystalSVG(1, 0.5)), tk(crystalSVG(1, 0))),
-      p(`Cada jugador protege <b>dos cristales</b> de ${CRYSTAL_HP} de vida. Ganas si <b>destruyes los dos cristales rivales</b> o si el rival <b>se queda sin unidades</b> (en el tablero, en su mano y en su bolsa).`),
+      p(`Cada jugador protege <b>dos cristales</b> de ${CRYSTAL_HP} de vida. Ganas si <b>destruyes los dos cristales rivales</b> o si el rival <b>se queda sin unidades</b> en pie en el tablero, en su mano y en su bolsa.`),
     ),
     card(
       `Tu turno: ${AP_PER_TURN} acciones`,
       p(`Cada turno tienes <b>${AP_PER_TURN} acciones</b>. Cada una de estas cuesta 1 y puedes repetirlas y combinarlas como quieras (la misma unidad puede actuar varias veces):`),
       ul(
-        '<b>Desplegar</b> una unidad de tu mano en una casilla de despliegue libre.',
-        '<b>Mover</b> una unidad hasta su movimiento (en línea recta o en esquina, sin diagonales). Puedes atravesar aliados, no enemigos.',
-        '<b>Atacar</b> a un enemigo o cristal dentro del alcance (distancia en casillas, sin línea de visión).',
+        '<b>Desplegar</b> una unidad de tu mano en una de tus casillas de despliegue.',
+        '<b>Mover</b> una unidad a cualquier casilla libre a su distancia de movimiento (contando en horizontal y vertical, sin diagonales). Salta por encima de lo que haya en medio.',
+        '<b>Atacar</b> a un enemigo o cristal dentro del alcance. Los ataques a distancia necesitan <b>línea de visión</b>.',
         '<b>Curar o revivir</b> a un aliado (solo sanadores).',
         '<b>Usar un objeto</b> de la mano: equipo, poción o hechizo.',
         '<b>Devolver una ficha a la bolsa</b> para cambiarla por otra en el próximo robo.',
@@ -253,16 +252,21 @@ function rulesTab(): HTMLElement {
     ),
     card(
       'Mano y bolsa',
-      p(`Tienes una mano de <b>${HAND_SIZE} fichas</b> (unidades y objetos) sacadas de la bolsa de tu facción. Al terminar el turno robas hasta volver a tener ${HAND_SIZE}. Cuando la bolsa se vacía, juegas con lo que te quede.`),
+      p(`Tienes una mano de <b>${HAND_SIZE} fichas</b> (unidades y objetos) sacadas de la bolsa de tu facción; la primera trae al menos 3 unidades. Al terminar el turno robas hasta volver a tener ${HAND_SIZE}. Cuando la bolsa se vacía, juegas con lo que te quede.`),
     ),
     card(
       'Casillas especiales',
-      tileRow('deploy', ' Solo puedes desplegar en las de tu color.'),
-      tileRow('power', ` (+${TILE_POWER}).`),
-      tileRow('armor', ` (+${Math.round(TILE_ARMOR * 100)} %).`),
-      tileRow('ward', ` (+${Math.round(TILE_WARD * 100)} %).`),
-      tileRow('assault', ` (+${TILE_ASSAULT}).`),
-      p('Las bonificaciones se aplican mientras la unidad esté encima de la casilla.'),
+      tileRow('deploy', ' Cada bando tiene dos, en su columna trasera; solo despliegas en las de tu color.'),
+      tileRow('power', ''),
+      tileRow('armor', ''),
+      tileRow('ward', ''),
+      tileRow('assault', ''),
+      p(`Fuerza, Bastión y Égida benefician a la unidad mientras esté encima. El Asedio (+${TILE_ASSAULT} por unidad) beneficia a todo tu bando.`),
+    ),
+    card(
+      'Línea de visión',
+      p('Un ataque a distancia no puede atravesar <b>unidades enemigas en pie</b> ni <b>cristales enemigos</b>: tus aliados, los cuerpos derribados y los cristales rotos no estorban. La línea va del centro de una casilla al del objetivo y basta con que roce una casilla ocupada para cortarse.'),
+      p('A distancia 1 y en la diagonal inmediata siempre hay visión. Curar y usar objetos no la necesitan, y el tiro en parábola de la Morterista tampoco.'),
     ),
     card(
       'Combate',
@@ -274,20 +278,22 @@ function rulesTab(): HTMLElement {
       'Derribos, revivir y pisotear',
       h('div', { class: 'ill' }, tk(unitSVG('alba_guardian', 0)), h('span', { style: { fontSize: '1.6rem' } }, '→'), h('span', { class: 'tk', style: { filter: 'grayscale(1) brightness(.65)', transform: 'rotate(-14deg)' }, html: unitSVG('alba_guardian', 0) })),
       ul(
-        'Una unidad a 0 de vida queda <b>derribada (KO)</b>: no actúa ni bloquea el paso de su equipo, pero ocupa la casilla.',
-        'Un <b>sanador</b> o una <b>poción</b> puede revivirla. Conserva su equipo.',
-        'Si un enemigo <b>se mueve encima</b> del cuerpo, lo <b>pisotea</b> y la elimina para siempre.',
+        'Una unidad a 0 de vida queda <b>derribada (KO)</b>: no actúa ni tapa la visión, pero ocupa la casilla.',
+        'Un <b>sanador</b> o una <b>poción</b> (desde cualquier parte) puede revivirla. Conserva su equipo.',
+        'Si cualquier unidad <b>se mueve encima</b> del cuerpo, lo <b>pisotea</b> y la elimina para siempre. Los sanadores no pisotean a los suyos: los reviven.',
+        'Nadie puede entrar en una casilla de despliegue rival, ni para pisotear: un cuerpo enemigo que esté ahí se destruye <b>atacándolo desde una casilla vecina</b>. Si despliegas en una casilla propia con un cuerpo encima, lo pisoteas.',
         'Si nadie la revive, desaparece <b>al final del siguiente turno de su dueño</b>.',
-        'Los hechizos de área destruyen los cuerpos enemigos que alcancen.',
+        'Los hechizos de área destruyen los cuerpos enemigos que ya estaban en el suelo.',
+        'Las unidades derribadas <b>no cuentan</b> para seguir en la partida: si un jugador no tiene unidades en pie ni en su mano o su bolsa, pierde.',
       ),
     ),
     card(
       'Objetos',
       ul(
         '<b>Equipo</b>: arma (+poder), armadura (+res. física), talismán (+res. mágica y vida) y otros. Se aplica a un aliado vivo, una pieza de cada tipo, para toda la partida.',
-        '<b>Pociones</b>: curan mucho o reviven.',
+        '<b>Pociones</b>: curan 1000 o reviven con 100, a cualquier distancia.',
         '<b>Hechizos de área</b>: afectan a las 9 casillas alrededor del objetivo.',
-        '<b>Pergamino</b>: el siguiente ataque de la unidad se multiplica.',
+        '<b>Pergamino</b>: el siguiente ataque o curación de la unidad se triplica.',
       ),
     ),
     card(
@@ -297,7 +303,8 @@ function rulesTab(): HTMLElement {
     card(
       'Consejos',
       ul(
-        'Usa las casillas de fuerza y asedio para golpear cristales; protege los tuyos con tanques.',
+        'Pon una unidad en una casilla de Asedio antes de atacar cristales; protege los tuyos con tanques.',
+        'Tus tanques tapan la línea de visión de los tiradores rivales: úsalos de escudo.',
         'Un sanador detrás de la línea vale oro: revivir cuesta 1 acción y devuelve una unidad entera.',
         'Pisotea los cuerpos enemigos antes de que los revivan.',
         'Toca una unidad rival para ver su alcance de amenaza (casillas rojas tenues).',

@@ -254,11 +254,11 @@ export function tileSVG(defId: string): string {
 // ───────────── Casillas especiales ─────────────
 
 export const TILE_INFO: Record<Exclude<TileKind, 'plain'>, { name: string; desc: string; color: string }> = {
-  deploy: { name: 'Despliegue', desc: 'Aquí entran tus unidades desde la mano.', color: '#e8e2d0' },
-  power: { name: 'Fuerza', desc: '+100 de poder a la unidad que esté encima.', color: '#ff6b5e' },
+  deploy: { name: 'Despliegue', desc: 'Aquí entran tus unidades desde la mano. Las unidades rivales no pueden pisarla.', color: '#e8e2d0' },
+  power: { name: 'Fuerza', desc: '+100 de poder a la unidad que esté encima (antes de los porcentajes).', color: '#ff6b5e' },
   armor: { name: 'Bastión', desc: '+20 % de resistencia física.', color: '#5aa9ff' },
   ward: { name: 'Égida', desc: '+20 % de resistencia mágica.', color: '#b78bff' },
-  assault: { name: 'Asedio', desc: '+300 de daño contra cristales.', color: '#ffb347' },
+  assault: { name: 'Asedio', desc: 'Mientras una unidad tuya esté encima, todos tus ataques contra cristales hacen +300 (se acumula).', color: '#ffb347' },
 };
 
 export function tileIcon(kind: TileKind, team: 0 | 1 | null): string {

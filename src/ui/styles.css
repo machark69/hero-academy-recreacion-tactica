@@ -934,6 +934,22 @@ h3.section {
   box-shadow: inset 0 0 0 2px rgba(255, 170, 80, 0.7);
 }
 
+.hlc.nolos::after {
+  background: repeating-linear-gradient(135deg, rgba(255, 90, 90, 0.2) 0 4px, transparent 4px 9px);
+  box-shadow: inset 0 0 0 2px rgba(255, 110, 110, 0.5);
+  border: 1.5px dashed rgba(255, 140, 140, 0.8);
+}
+
+.nolos-key {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: -0.12em;
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, rgba(255, 90, 90, 0.55) 0 3px, transparent 3px 6px);
+  border: 1.5px dashed rgba(255, 140, 140, 0.9);
+}
+
 .hlc.threat::after {
   background: rgba(255, 60, 60, 0.14);
   box-shadow: inset 0 0 0 1.5px rgba(255, 90, 90, 0.4);
