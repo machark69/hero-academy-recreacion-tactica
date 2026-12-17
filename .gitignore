@@ -1,5 +1,5 @@
 node_modules
 dist
 coverage
-screenshots/tmp
+screenshots
 *.log

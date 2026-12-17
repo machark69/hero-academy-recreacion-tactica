@@ -1,5 +1,5 @@
-import { area3, resolveAttack, resolveHeal, resolveItem, damageUnit, healUnit, removeUnit, type Ctx } from './combat';
-import { AP_PER_TURN, H, HAND_SIZE, isUnitTile, itemDef, parseMap, unitDef, W } from './data';
+import { area3, resolveAttack, resolveHeal, resolveItem, damageCrystal, damageUnit, healUnit, removeUnit, type Ctx } from './combat';
+import { AP_PER_TURN, EROSION_STEP, EROSION_TURN, H, HAND_SIZE, isUnitTile, itemDef, parseMap, unitDef, W } from './data';
 import {
   cloneState, crystalAt, crystalsRemaining, DIRS, dist, effMove, hasSlot, inBounds, occupied, other, random,
   regenOf, unitAt, unitById, unitsRemaining,
@@ -255,6 +255,12 @@ export function applyAction(state: GameState, a: Action, check = true): ActionRe
   return { state: s, events: ctx.ev };
 }
 
+/** Daño de erosión que sufren los cristales del jugador que empieza el turno `turn`. */
+export function erosionAt(turn: number): number {
+  if (turn < EROSION_TURN) return 0;
+  return EROSION_STEP * (Math.floor((turn - EROSION_TURN) / 2) + 1);
+}
+
 export function drawTile(s: GameState, p: PlayerId): string | undefined {
   const bag = s.players[p].bag;
   if (bag.length === 0) return undefined;
@@ -303,6 +309,14 @@ export function endTurn(state: GameState): ActionResult {
   s.refundUsed = false;
   s.repairUsed = false;
   ctx.ev.push({ t: 'turn', player: q, turn: s.turn });
+  // Erosión: a partir de EROSION_TURN los cristales del jugador que empieza pierden vida (creciente).
+  const erosion = erosionAt(s.turn);
+  if (erosion > 0) {
+    ctx.ev.push({ t: 'erosion', player: q, amount: erosion });
+    for (const c of s.crystals) if (c.owner === q && c.hp > 0) damageCrystal(ctx, c, erosion, 'true');
+    checkWinner(ctx, p);
+    if (s.winner !== null) return { state: s, events: ctx.ev };
+  }
   // Efectos de inicio de turno del nuevo jugador.
   for (const u of s.units) {
     if (u.owner !== q || u.ko || u.poison <= 0) continue;

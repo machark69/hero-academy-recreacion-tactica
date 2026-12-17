@@ -1,0 +1,77 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+
+function listFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...listFiles(p));
+    else out.push(p);
+  }
+  return out;
+}
+
+/** Genera un service worker que precachea todo el build para jugar sin conexión. */
+function offlineServiceWorker(): Plugin {
+  return {
+    name: 'cristalia-offline-sw',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      const built = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
+      const pub = listFiles('public').map((f) => relative('public', f).split('\\').join('/'));
+      const assets = ['./', ...[...built, ...pub].filter((f) => f !== 'sw.js').map((f) => `./${f}`)];
+      const hash = createHash('sha256');
+      for (const f of built.sort()) hash.update(f);
+      for (const f of pub.sort()) hash.update(readFileSync(join('public', f)));
+      const version = hash.digest('hex').slice(0, 12);
+      const source = `// Generado en el build. Precachea el juego completo para funcionar sin conexión.
+const CACHE = 'cristalia-${version}';
+const ASSETS = ${JSON.stringify(assets, null, 0)};
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('cristalia-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(
+    caches.match(req, { ignoreSearch: true }).then((hit) => {
+      if (hit) return hit;
+      return fetch(req)
+        .then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => (req.mode === 'navigate' ? caches.match('./') : Response.error()));
+    }),
+  );
+});
+`;
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  build: {
+    target: 'es2020',
+    assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 800,
+  },
+  worker: { format: 'es' },
+  plugins: [offlineServiceWorker()],
+  server: { host: true },
+  preview: { host: true },
+});

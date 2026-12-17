@@ -351,6 +351,37 @@ describe('fin de turno', () => {
     expect(U(endTurn(s).state, g.id).weak).toBe(false);
   });
 
+  it('erosión: desde el turno límite los cristales del jugador que empieza pierden vida creciente', async () => {
+    const { erosionAt, EROSION_TURN, EROSION_STEP } = await import('../src/engine');
+    expect(erosionAt(EROSION_TURN - 1)).toBe(0);
+    expect(erosionAt(EROSION_TURN)).toBe(EROSION_STEP);
+    expect(erosionAt(EROSION_TURN + 1)).toBe(EROSION_STEP);
+    expect(erosionAt(EROSION_TURN + 2)).toBe(EROSION_STEP * 2);
+    const s = blank();
+    s.turn = EROSION_TURN - 1;
+    place(s, 'alba_guardian', 0, 2, 0);
+    place(s, 'alba_guardian', 1, 6, 0);
+    const r = endTurn(s);
+    expect(r.events.some((e) => e.t === 'erosion' && e.player === 1 && e.amount === EROSION_STEP)).toBe(true);
+    expect(r.state.crystals.filter((c) => c.owner === 1).map((c) => c.hp)).toEqual([4500 - EROSION_STEP, 4500 - EROSION_STEP]);
+    expect(r.state.crystals.filter((c) => c.owner === 0).every((c) => c.hp === 4500)).toBe(true);
+  });
+
+  it('la erosión puede romper el último cristal y dar la victoria al rival', async () => {
+    const { EROSION_TURN } = await import('../src/engine');
+    const s = blank();
+    s.turn = EROSION_TURN + 10;
+    place(s, 'alba_guardian', 0, 2, 0);
+    place(s, 'alba_guardian', 1, 6, 0);
+    crystal(s, 7, 1).hp = 0;
+    crystal(s, 7, 3).hp = 50;
+    const r = endTurn(s);
+    expect(r.state.winner).toBe(0);
+    expect(r.state.winReason).toBe('crystals');
+    expect(r.events.some((e) => e.t === 'crystalBreak')).toBe(true);
+    expect(r.state.ap).toBe(0);
+  });
+
   it('el primer turno usa las acciones configuradas', async () => {
     const { newGame } = await import('../src/engine');
     const s = newGame({ factions: ['alba', 'marea'], mapId: 'vado', seed: 5, first: 1 });

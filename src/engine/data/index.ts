@@ -15,6 +15,10 @@ export const TILE_WARD = 0.2;
 export const TILE_ASSAULT = 300;
 export const MIN_OPENING_UNITS = 2;
 export const MAX_RES = 0.9;
+/** Turno global desde el que los cristales sufren erosión al inicio del turno de su dueño (regla anti-bloqueo). */
+export const EROSION_TURN = 80;
+/** Daño de erosión por ronda transcurrida desde EROSION_TURN (100, 100, 200, 200, 300…). */
+export const EROSION_STEP = 100;
 
 const unitById = new Map<string, UnitDef>(UNITS.map((d) => [d.id, d]));
 const itemById = new Map<string, ItemDef>(ITEMS.map((d) => [d.id, d]));

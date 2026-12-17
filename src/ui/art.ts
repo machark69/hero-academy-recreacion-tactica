@@ -179,19 +179,22 @@ const ROLE_BADGE: Record<Role, string> = {
 
 export const ROLE_NAMES: Record<Role, string> = { tank: 'Tanque', ranged: 'Tirador', healer: 'Sanador', mage: 'Mago', elite: 'Élite' };
 
+let uid = 0;
+
 /** Ficha circular de unidad. `team` decide el aro (azul/rojo). */
 export function unitSVG(defId: string, team: 0 | 1 | null, opts: { badge?: boolean } = {}): string {
   const d = unitDef(defId);
   const p = PALETTES[d.faction];
   const ring = team === null ? '#e8e2d0' : TEAM_COLORS[team];
-  const gid = `g-${d.faction}`;
+  const gid = `g-${d.faction}-${++uid}`;
+  const cid = `c-${uid}`;
   const badge = opts.badge === false ? '' : `<g transform="translate(70 70)"><circle cx="12" cy="12" r="13" fill="#141018" stroke="${ring}" stroke-width="2.5"/>${ROLE_BADGE[d.role]}</g>`;
   return (
     `<svg viewBox="0 0 100 100" class="tok" aria-hidden="true">` +
     `<defs><radialGradient id="${gid}" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="${p.bg1}"/><stop offset="1" stop-color="${p.bg2}"/></radialGradient>` +
-    `<clipPath id="clip-tok"><circle cx="50" cy="50" r="44"/></clipPath></defs>` +
+    `<clipPath id="${cid}"><circle cx="50" cy="50" r="44"/></clipPath></defs>` +
     `<circle cx="50" cy="50" r="46" fill="url(#${gid})"/>` +
-    `<g clip-path="url(#clip-tok)">${FIGURES[defId](p)}</g>` +
+    `<g clip-path="url(#${cid})">${FIGURES[defId](p)}</g>` +
     `<circle cx="50" cy="50" r="45" fill="none" stroke="${ring}" stroke-width="6"/>` +
     `<circle cx="50" cy="50" r="48.5" fill="none" stroke="#141018" stroke-width="2.5"/>` +
     badge +

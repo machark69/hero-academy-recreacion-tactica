@@ -43,7 +43,7 @@ export function damageUnit(ctx: Ctx, u: UnitState, raw: number, kind: 'phys' | '
   return dealt;
 }
 
-export function damageCrystal(ctx: Ctx, c: CrystalState, raw: number, kind: 'phys' | 'mag'): number {
+export function damageCrystal(ctx: Ctx, c: CrystalState, raw: number, kind: 'phys' | 'mag' | 'true'): number {
   if (c.hp <= 0) return 0;
   const amount = Math.max(0, Math.round(raw));
   const dealt = Math.min(amount, c.hp);

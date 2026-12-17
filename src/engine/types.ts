@@ -192,7 +192,7 @@ export interface GameState {
   rng: number;
   nextId: number;
   winner: PlayerId | null;
-  winReason: 'crystals' | 'units' | null;
+  winReason: 'crystals' | 'units' | 'surrender' | null;
   refundUsed: boolean;
   /** Reparación de cristal ya usada este turno (máximo una por turno). */
   repairUsed: boolean;
@@ -230,7 +230,8 @@ export type GameEvent =
   | { t: 'draw'; player: PlayerId; count: number }
   | { t: 'refund'; unit: number; x: number; y: number }
   | { t: 'turn'; player: PlayerId; turn: number }
-  | { t: 'win'; player: PlayerId; reason: 'crystals' | 'units' };
+  | { t: 'erosion'; player: PlayerId; amount: number }
+  | { t: 'win'; player: PlayerId; reason: 'crystals' | 'units' | 'surrender' };
 
 export interface ActionResult {
   state: GameState;

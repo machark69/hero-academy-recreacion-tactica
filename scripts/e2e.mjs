@@ -1,0 +1,285 @@
+// Prueba de interfaz de extremo a extremo con Playwright (Chromium sin cabeza).
+// Juega partidas COMPLETAS con clics/toques reales en tamaño móvil y escritorio y guarda capturas.
+//
+//   npm run build && npm run e2e            (lanza `vite preview` automáticamente)
+//   node scripts/e2e.mjs http://localhost:5173/   (contra un servidor ya arrancado)
+//
+// Requiere el paquete `playwright` con Chromium instalado (npx playwright install chromium).
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  console.error('Falta Playwright: npm i -D playwright && npx playwright install chromium');
+  process.exit(2);
+}
+
+const OUT = 'screenshots';
+mkdirSync(OUT, { recursive: true });
+const MAX_MS = Number(process.env.E2E_MAX_MS ?? 15 * 60_000);
+
+async function startPreview() {
+  const proc = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('vite preview no arrancó')), 20_000);
+    proc.stdout.on('data', (d) => {
+      if (String(d).includes('4173')) {
+        clearTimeout(t);
+        resolve();
+      }
+    });
+    proc.on('exit', (c) => reject(new Error(`vite preview terminó (${c})`)));
+  });
+  return proc;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class Player {
+  constructor(page, touch, name) {
+    this.page = page;
+    this.touch = touch;
+    this.name = name;
+    this.actions = 0;
+    this.shots = 0;
+  }
+
+  async press(selector) {
+    const el = this.page.locator(selector).first();
+    await el.waitFor({ state: 'visible', timeout: 10_000 });
+    if (this.touch) await el.tap();
+    else await el.click();
+  }
+
+  async cell(x, y) {
+    await this.press(`.cell[data-x="${x}"][data-y="${y}"]`);
+  }
+
+  async shot(label) {
+    const file = `${OUT}/${this.name}-${String(++this.shots).padStart(2, '0')}-${label}.png`;
+    await this.page.screenshot({ path: file });
+    return file;
+  }
+
+  /** Espera a que la interfaz acepte una acción humana o muestre una superposición. */
+  async waitTurn(timeout = 120_000) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < timeout) {
+      const st = await this.page.evaluate(() => {
+        const c = window.__cristalia;
+        if (!c) return { ready: false, overlay: null };
+        return { ready: c.ready(), overlay: c.overlay() };
+      });
+      if (st.overlay === 'result' || st.overlay === 'curtain' || st.ready) return st;
+      await sleep(80);
+    }
+    throw new Error(`${this.name}: la interfaz no respondió en ${timeout} ms`);
+  }
+
+  async perform(a) {
+    const p = this.page;
+    const state = await p.evaluate(() => window.__cristalia.state());
+    const sel = await p.evaluate(() => window.__cristalia.sel());
+    const ensureUnit = async (id) => {
+      if (sel.kind === 'unit' && sel.id === id) return;
+      const u = state.units.find((k) => k.id === id);
+      if (sel.kind !== 'none') await p.keyboard.press('Escape');
+      await this.cell(u.x, u.y);
+    };
+    const ensureHand = async (i) => {
+      if (sel.kind === 'hand' && sel.index === i) return;
+      await this.press(`[data-hand="${i}"]`);
+    };
+    const confirmIfAsked = async () => {
+      const c = p.locator('[data-act="confirm"]');
+      if (await c.isVisible().catch(() => false)) {
+        if (this.actions % 9 === 3 && this.shots < 12) await this.shot('vista-previa');
+        await this.press('[data-act="confirm"]');
+      }
+    };
+    switch (a.type) {
+      case 'deploy':
+        await ensureHand(a.hand);
+        await this.cell(a.x, a.y);
+        break;
+      case 'move':
+        await ensureUnit(a.unit);
+        await this.cell(a.x, a.y);
+        break;
+      case 'attack':
+      case 'heal':
+        await ensureUnit(a.unit);
+        await this.cell(a.x, a.y);
+        await confirmIfAsked();
+        break;
+      case 'item':
+        await ensureHand(a.hand);
+        await this.cell(a.x, a.y);
+        await confirmIfAsked();
+        break;
+      case 'discard':
+        await ensureHand(a.hand);
+        await this.press('[data-act="discard"]');
+        break;
+      case 'end':
+        await this.press('[data-act="end"]');
+        if (state.ap > 0) await this.press('[data-act="end"]');
+        break;
+    }
+    this.actions++;
+  }
+}
+
+async function playGame({ name, viewport, touch, mode, factions, map, difficulty }) {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('cristalia.settings.v1')) {
+      localStorage.setItem('cristalia.settings.v1', JSON.stringify({ sound: true, volume: 0.5, fast: true, firstTurnAp: 3, showThreat: true, flip: true }));
+    }
+  });
+  const pl = new Player(page, touch, name);
+  const t0 = Date.now();
+  await page.goto(`${BASE}?e2e`);
+  await page.waitForSelector('[data-screen="menu"]');
+  await pl.shot('menu');
+  await pl.press(mode === 'ai' ? '[data-act="vs-ai"]' : '[data-act="local"]');
+  await page.waitForSelector('[data-screen="setup"]');
+  await pl.press(`[data-faction="0:${factions[0]}"]`);
+  await pl.press(`[data-faction="1:${factions[1]}"]`);
+  await pl.press(`[data-map="${map}"]`);
+  if (mode === 'ai') await pl.press(`[data-diff="${difficulty}"]`);
+  await pl.press('[data-first="0"]');
+  await pl.shot('preparacion');
+  await pl.press('[data-act="start"]');
+  await page.waitForSelector('.game');
+
+  let turnsSeen = 0;
+  let lastTurn = -1;
+  let result = null;
+  let curtainShots = 0;
+  for (;;) {
+    if (Date.now() - t0 > MAX_MS) throw new Error(`${name}: partida demasiado larga`);
+    const st = await pl.waitTurn();
+    if (st.overlay === 'result') {
+      await sleep(600);
+      await pl.shot('resultado');
+      result = await page.evaluate(() => {
+        const s = window.__cristalia.state();
+        return { winner: s.winner, reason: s.winReason, turn: s.turn };
+      });
+      break;
+    }
+    if (st.overlay === 'curtain') {
+      if (curtainShots++ === 1) await pl.shot('cortina');
+      await pl.press('[data-act="reveal"]');
+      await sleep(250);
+      continue;
+    }
+    const s = await page.evaluate(() => window.__cristalia.state());
+    if (s.turn !== lastTurn) {
+      lastTurn = s.turn;
+      turnsSeen++;
+      if ([1, 5, 12, 22, 34].includes(turnsSeen)) await pl.shot(`turno-${s.turn}`);
+    }
+    const plan = await page.evaluate(() => window.__cristalia.plan());
+    await pl.perform(plan[0]);
+  }
+  // Vuelve al menú desde el resultado.
+  await pl.press('[data-act="to-menu"]');
+  await page.waitForSelector('[data-screen="menu"]');
+  await browser.close();
+  return { name, result, actions: pl.actions, seconds: Math.round((Date.now() - t0) / 1000), errors };
+}
+
+async function checkScreens({ name, viewport, touch }) {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  const pl = new Player(page, touch, `${name}-pantallas`);
+  await page.goto(`${BASE}?e2e`);
+  await pl.press('[data-act="rules"]');
+  await page.waitForSelector('[data-screen="rules"]');
+  await pl.shot('reglas');
+  await pl.press('[data-tab="forja"]');
+  await pl.shot('enciclopedia');
+  await pl.press('[data-act="back"]');
+  await pl.press('[data-act="settings"]');
+  await page.waitForSelector('[data-screen="settings"]');
+  await pl.press('[data-setting="fast"]');
+  await pl.shot('ajustes');
+  await pl.press('[data-act="back"]');
+  await page.waitForSelector('[data-screen="menu"]');
+  // Autoguardado: empieza una partida, recarga y continúa.
+  await pl.press('[data-act="vs-ai"]');
+  await pl.press('[data-first="0"]');
+  await pl.press('[data-act="start"]');
+  await page.waitForSelector('.game');
+  await pl.waitTurn();
+  const plan = await page.evaluate(() => window.__cristalia.plan());
+  await pl.perform(plan[0]);
+  await pl.waitTurn();
+  const before = await page.evaluate(() => JSON.stringify(window.__cristalia.state()));
+  await page.reload();
+  await pl.press('[data-act="continue"]');
+  await pl.waitTurn();
+  const after = await page.evaluate(() => JSON.stringify(window.__cristalia.state()));
+  if (before !== after) errors.push('El autoguardado no restauró el mismo estado');
+  // Deshacer.
+  await pl.press('[data-act="undo"]');
+  const undone = await page.evaluate(() => window.__cristalia.state().ap);
+  if (undone !== JSON.parse(before).ap + 1) errors.push('Deshacer no devolvió la acción');
+  // Menú de pausa.
+  await pl.press('[data-act="menu"]');
+  await pl.shot('pausa');
+  await pl.press('[data-act="resume"]');
+  await browser.close();
+  return { name: `${name} (pantallas, guardado, deshacer)`, errors };
+}
+
+let BASE = process.argv[2];
+let preview = null;
+if (!BASE) {
+  preview = await startPreview();
+  BASE = 'http://localhost:4173/';
+}
+
+const PHONE = { width: 390, height: 844 };
+const DESK = { width: 1440, height: 900 };
+const runs = [
+  () => checkScreens({ name: 'movil', viewport: PHONE, touch: true }),
+  () => checkScreens({ name: 'escritorio', viewport: DESK, touch: false }),
+  () => playGame({ name: 'movil-vs-ia', viewport: PHONE, touch: true, mode: 'ai', factions: ['alba', 'forja'], map: 'vado', difficulty: 'medium' }),
+  () => playGame({ name: 'escritorio-2j', viewport: DESK, touch: false, mode: 'local', factions: ['marea', 'espinas'], map: 'faro', difficulty: 'medium' }),
+];
+let failed = 0;
+try {
+  for (const run of runs) {
+    try {
+      const r = await run();
+      const ok = r.errors.length === 0;
+      if (!ok) failed++;
+      console.log(`${ok ? 'OK ' : 'ERR'} ${r.name}${r.result ? ` · gana J${r.result.winner + 1} por ${r.result.reason} en el turno ${r.result.turn} · ${r.actions} acciones humanas · ${r.seconds} s` : ''}`);
+      for (const e of r.errors) console.log('    ', e);
+    } catch (e) {
+      failed++;
+      console.log('ERR', e.message);
+    }
+  }
+} finally {
+  preview?.kill();
+}
+console.log(failed ? `${failed} prueba(s) con errores` : 'Todas las pruebas de interfaz pasaron');
+process.exit(failed ? 1 : 0);
