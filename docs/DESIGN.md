@@ -32,7 +32,8 @@ src/
     worker.ts      Web Worker: la IA piensa sin bloquear la interfaz.
     client.ts      Cliente del worker: tiempo límite de 12 s y, si el worker falla, la IA se
                    carga aparte y piensa en el hilo principal.
-  main.ts          Arranque y enrutado entre pantallas; registro del service worker.
+  main.ts          Arranque y enrutado entre pantallas, botón Atrás del sistema (historial) y
+                   registro del service worker con aviso de versión nueva.
   ui/              DOM + SVG + Web Animations API (sin framework).
     game.ts        Vista y controlador de la partida: tablero, mano, HUD, selección, vista
                    previa, deshacer, turnos de la IA, cortina, pausa, resultado y registro.
@@ -41,8 +42,10 @@ src/
     art.ts         Arte SVG procedural de unidades, ítems, casillas, cristales y logotipo.
     text.ts        Bloques de información (estadísticas, habilidades, casillas).
     audio.ts       Efectos sintetizados con Web Audio API.
-    storage.ts     Guardado automático y ajustes (localStorage, con memoria de respaldo);
-                   valida cada partida guardada antes de abrirla.
+    storage.ts     Guardado automático y ajustes (localStorage, con memoria de respaldo).
+                   Cada partida guardada lleva `SAVE_VERSION`; al abrirla se migra
+                   (`MIGRATIONS`) y se valida. Si es ilegible se aparta en
+                   `cristalia.save.rescue` y el menú lo avisa.
     styles.css     Estilos y diseños: vertical (normal, compacto y apretado), tableta y
                    horizontal (normal y bajo).
 scripts/
@@ -50,8 +53,14 @@ scripts/
   gen-docs.ts      Genera docs/FACTIONS.md desde los datos.
   gen-icons.ts     Genera los iconos PNG de la PWA desde el emblema SVG.
   e2e.mjs          Partidas completas con Playwright (móvil y escritorio), offline y capturas.
-vite.config.ts     Build con `base: './'` y plugin que genera `sw.js` con todo precacheado.
-tests/             Vitest: reglas, ítems, KO, victoria, IA.
+  store-assets.mjs Iconos, gráfico destacado y capturas para las tiendas (`npm run store`).
+public/            privacidad.html, licencias.txt (fuentes OFL), _headers (CSP y caché para
+                   Netlify/Cloudflare Pages), manifest e iconos.
+vite.config.ts     Build con `base: './'` y plugin que genera `sw.js` con todo precacheado
+                   (lista ordenada: el mismo código da el mismo `sw.js`). `--mode native`
+                   (`npm run build:native`) genera `dist-native/` sin service worker para
+                   empaquetar con Capacitor.
+tests/             Vitest: reglas, ítems, KO, victoria, IA y ramas defensivas del motor.
 ```
 
 El motor no conoce la interfaz. La interfaz solo llama a `legalActions`, `applyAction`,
@@ -200,7 +209,19 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
 6. **Victoria/derrota**: ganador, motivo, estadísticas de ambos bandos, revancha, menú.
 7. **Reglas/tutorial**: guía ilustrada y enciclopedia de las 4 facciones (unidades e ítems).
 8. **Ajustes**: sonido, volumen, animaciones rápidas, acciones del primer turno, amenaza rival,
-   girar tablero, borrar partida guardada.
+   girar tablero, borrar partida guardada. *Acerca de*: versión, política de privacidad y
+   licencias.
+
+Diálogos: empezar una partida nueva con otra guardada pide confirmación; si la IA no se puede
+cargar aparece «La IA no ha podido jugar» con *Reintentar*, *Recargar* y *Salir al menú*.
+
+Botón Atrás del sistema (Android, gesto o navegador): cada pantalla deja una entrada en el
+historial. Atrás cierra la hoja de detalles, deselecciona, abre o cierra la pausa, vuelve de
+reglas, ajustes y preparación al menú, y desde el menú sale de la app.
+
+Actualizaciones (web): el service worker nuevo se instala y **espera**; la página abierta sigue
+con sus archivos (también los de la IA) y el menú ofrece «Actualizar». Al aceptar, el worker
+nuevo se activa, borra la caché anterior y la página se recarga; la partida guardada continúa.
 
 Diseños: **vertical** (tablero 5 × 9 con el jugador abajo), **horizontal** (9 × 5 con panel
 lateral) y **horizontal compacto** para móviles tumbados. En vertical el panel de información
@@ -215,10 +236,12 @@ contraste AA y respeto a «reducir movimiento» (sin sacudidas ni partículas).
 ## 9. Criterios de "terminado"
 
 - [x] `npm run build` sin errores ni avisos de TypeScript.
-- [x] Tests del motor en verde, cobertura del motor ≥ 95 % de líneas (112 tests; motor: 100 % de líneas y funciones).
+- [x] Tests del motor en verde, cobertura del motor ≥ 95 % de líneas (129 tests; motor: 100 % de líneas, ramas, funciones y sentencias con Vitest 5).
 - [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (1024 partidas, 47,7–52,1 %; ver `BALANCE.md`).
 - [x] Partidas completas jugadas con Playwright y clics reales, en móvil (390 × 844) y escritorio (1440 × 900) (`npm run e2e`).
 - [x] Capturas revisadas: legibilidad, alineación, contraste (también tableta 820 × 1180 y móvil horizontal 844 × 390).
 - [x] Funciona sin conexión tras la primera carga (service worker, comprobado en la prueba E2E) y es instalable (manifest + iconos).
 - [x] Guardado automático: recargar la página permite continuar la partida (comprobado en la prueba E2E).
-- [x] Accesibilidad: axe-core sin infracciones en 33 pantallas y estados (móvil y escritorio); Lighthouse 100 en rendimiento, accesibilidad, buenas prácticas y SEO.
+- [x] Accesibilidad: axe-core sin infracciones en 41 pantallas, diálogos y estados (móvil y escritorio); Lighthouse 100 en rendimiento, accesibilidad, buenas prácticas y SEO (también con la CSP de `_headers`).
+- [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión.
+- [x] Preparado para publicar: política de privacidad, licencias, cabeceras de seguridad, build nativo y recursos de tienda (ver `LANZAMIENTO.md`).

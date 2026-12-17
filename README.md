@@ -36,7 +36,11 @@ npm run build        # genera dist/
 npm run preview      # sirve dist/ en http://localhost:4173
 ```
 
-`dist/` es estático y funciona en cualquier subcarpeta (`base: './'`).
+`dist/` es estático y funciona en cualquier subcarpeta (`base: './'`). En Netlify y Cloudflare
+Pages, `dist/_headers` añade cabeceras de seguridad (CSP) y de caché.
+
+**Publicar en la web, Google Play o el App Store:** guía completa, con textos de la ficha y
+recursos, en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md).
 
 ### Instalarlo en el móvil
 
@@ -84,6 +88,8 @@ Reglas completas y enciclopedia dentro del juego (*Cómo se juega · Facciones*)
 | `npm run simulate -- --games 1024 --diff medium` | Partidas IA contra IA en paralelo e informe de equilibrio (`--diff hard,medium` enfrenta niveles; `--report fichero.md` guarda el informe) |
 | `npm run e2e` | Prueba de interfaz con Playwright: pantallas, guardado, deshacer, modo sin conexión y partidas completas con toques/clics reales en móvil (390 × 844) y escritorio (1440 × 900). Guarda capturas en `screenshots/`. Necesita `npm run build` antes y Playwright con Chromium (`npm i -D playwright && npx playwright install chromium`). `E2E_ONLY=movil-vs-ia npm run e2e` ejecuta solo una prueba; `node scripts/e2e.mjs http://localhost:5173/` la lanza contra el servidor de desarrollo |
 | `npm run docs` | Regenera `docs/FACTIONS.md` desde los datos |
+| `npm run build:native` | Build para empaquetar con Capacitor (`dist-native/`, sin service worker) |
+| `npm run store` | Iconos, gráfico destacado y capturas para las tiendas en `store/` (con `vite preview` en marcha; necesita Playwright) |
 
 Documentación:
 
@@ -93,6 +99,12 @@ Documentación:
   pantallas, IA y criterios de terminado.
 - [`docs/FACTIONS.md`](docs/FACTIONS.md): todas las unidades, objetos y mapas con sus cifras.
 - [`docs/BALANCE.md`](docs/BALANCE.md): resultados de las simulaciones de equilibrio.
+- [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md): veredicto, pasos para la web, Google Play y el
+  App Store, textos de la ficha y lista de comprobación.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md): próximas versiones para que la gente siga jugando.
+
+Privacidad: el juego no recoge datos ([`public/privacidad.html`](public/privacidad.html)).
+Fuentes Cinzel y Nunito bajo SIL Open Font License ([`public/licencias.txt`](public/licencias.txt)).
 
 Estructura: `src/engine` (motor puro, determinista y serializable), `src/ai` (evaluación,
 búsqueda y Web Worker), `src/ui` (DOM + SVG + Web Animations API, sin framework).
