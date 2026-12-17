@@ -1,0 +1,311 @@
+import { cellAt, TILE_ASSAULT, unitDef } from './data';
+import { crystalAt, DIRS, dist, effPower, effRes, inBounds, occupied, other, unitAt } from './state';
+import type { CrystalState, GameEvent, GameState, ItemDef, PlayerId, Pos, UnitState } from './types';
+
+/** Contexto mutable de resolución: estado ya clonado + lista de eventos. */
+export interface Ctx {
+  s: GameState;
+  ev: GameEvent[];
+}
+
+export function dirTo(from: Pos, to: Pos): Pos {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return { x: Math.sign(dx), y: 0 };
+  return { x: 0, y: Math.sign(dy) };
+}
+
+export function knockOut(ctx: Ctx, u: UnitState): void {
+  u.ko = true;
+  u.hp = 0;
+  u.koTurn = ctx.s.turn;
+  u.scroll = 0;
+  u.shell = false;
+  u.weak = false;
+  u.poison = 0;
+  u.poisonDmg = 0;
+  ctx.s.stats.kos[other(u.owner)]++;
+  ctx.ev.push({ t: 'ko', unit: u.id, x: u.x, y: u.y });
+}
+
+export function damageUnit(ctx: Ctx, u: UnitState, raw: number, kind: 'phys' | 'mag' | 'true' | 'poison'): number {
+  if (u.ko) return 0;
+  let amount = Math.max(0, Math.round(raw));
+  if (u.shell && amount > 0 && kind !== 'poison') {
+    amount = Math.round(amount / 2);
+    u.shell = false;
+  }
+  const dealt = Math.min(amount, u.hp);
+  u.hp -= dealt;
+  ctx.s.stats.damage[other(u.owner)] += dealt;
+  ctx.ev.push({ t: 'damage', target: { kind: 'unit', id: u.id }, x: u.x, y: u.y, amount, hp: u.hp, maxHp: u.maxHp, kind });
+  if (u.hp <= 0) knockOut(ctx, u);
+  return dealt;
+}
+
+export function damageCrystal(ctx: Ctx, c: CrystalState, raw: number, kind: 'phys' | 'mag'): number {
+  if (c.hp <= 0) return 0;
+  const amount = Math.max(0, Math.round(raw));
+  const dealt = Math.min(amount, c.hp);
+  c.hp -= dealt;
+  ctx.s.stats.crystalDmg[other(c.owner)] += dealt;
+  ctx.ev.push({ t: 'damage', target: { kind: 'crystal', id: c.id }, x: c.x, y: c.y, amount, hp: c.hp, maxHp: c.maxHp, kind });
+  if (c.hp <= 0) ctx.ev.push({ t: 'crystalBreak', crystal: c.id, owner: c.owner, x: c.x, y: c.y });
+  return dealt;
+}
+
+export function healUnit(ctx: Ctx, u: UnitState, raw: number): number {
+  if (u.ko) return 0;
+  const add = Math.max(0, Math.min(Math.round(raw), u.maxHp - u.hp));
+  if (add <= 0) return 0;
+  u.hp += add;
+  ctx.s.stats.healing[u.owner] += add;
+  ctx.ev.push({ t: 'heal', target: { kind: 'unit', id: u.id }, x: u.x, y: u.y, amount: add, hp: u.hp, maxHp: u.maxHp });
+  return add;
+}
+
+export function healCrystal(ctx: Ctx, c: CrystalState, raw: number): number {
+  const add = Math.max(0, Math.min(Math.round(raw), c.maxHp - c.hp));
+  if (c.hp <= 0 || add <= 0) return 0;
+  c.hp += add;
+  ctx.s.stats.healing[c.owner] += add;
+  ctx.ev.push({ t: 'heal', target: { kind: 'crystal', id: c.id }, x: c.x, y: c.y, amount: add, hp: c.hp, maxHp: c.maxHp });
+  return add;
+}
+
+export function reviveUnit(ctx: Ctx, u: UnitState, raw: number): void {
+  u.ko = false;
+  u.hp = Math.max(1, Math.min(u.maxHp, Math.round(raw)));
+  ctx.s.stats.healing[u.owner] += u.hp;
+  ctx.ev.push({ t: 'revive', unit: u.id, x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp });
+}
+
+export function pushUnit(ctx: Ctx, u: UnitState, d: Pos): void {
+  if (u.ko) return;
+  const nx = u.x + d.x;
+  const ny = u.y + d.y;
+  if (!inBounds(nx, ny) || occupied(ctx.s, nx, ny)) return;
+  const from = { x: u.x, y: u.y };
+  u.x = nx;
+  u.y = ny;
+  ctx.ev.push({ t: 'push', unit: u.id, from, to: { x: nx, y: ny } });
+}
+
+export function removeUnit(ctx: Ctx, u: UnitState, reason: 'expired' | 'stomp' | 'aoe'): void {
+  ctx.s.units = ctx.s.units.filter((v) => v.id !== u.id);
+  ctx.ev.push({ t: 'remove', unit: u.id, x: u.x, y: u.y, reason });
+}
+
+const enemyUnitAt = (s: GameState, owner: PlayerId, x: number, y: number): UnitState | undefined => {
+  if (!inBounds(x, y)) return undefined;
+  const u = unitAt(s, x, y);
+  return u && u.owner !== owner && !u.ko ? u : undefined;
+};
+
+const enemyCrystalAt = (s: GameState, owner: PlayerId, x: number, y: number): CrystalState | undefined => {
+  if (!inBounds(x, y)) return undefined;
+  const c = crystalAt(s, x, y);
+  return c && c.owner !== owner && c.hp > 0 ? c : undefined;
+};
+
+/** Resuelve el ataque de `a` contra la casilla (tx, ty). Asume que es legal. */
+export function resolveAttack(ctx: Ctx, a: UnitState, tx: number, ty: number): void {
+  const s = ctx.s;
+  const d = unitDef(a.def);
+  const atk = d.attack;
+  const from = { x: a.x, y: a.y };
+  const range = dist(from, { x: tx, y: ty });
+  let mult = 1;
+  if (a.scroll) {
+    mult *= a.scroll;
+    a.scroll = 0;
+  }
+  if (a.weak) {
+    mult *= 0.5;
+    a.weak = false;
+  }
+  if (range === 1 && atk.adjacentMult) mult *= atk.adjacentMult;
+  const power = effPower(s, a) * mult;
+  const onAssault = cellAt(s.mapId, a.x, a.y).kind === 'assault';
+  const kosBefore = s.stats.kos[a.owner];
+  const meleeHits: UnitState[] = [];
+  let dealt = 0;
+
+  const hitUnit = (u: UnitState, factor: number): void => {
+    let m = power * factor;
+    if (atk.executeMult && u.hp * 2 <= u.maxHp) m *= atk.executeMult;
+    dealt += damageUnit(ctx, u, m * (1 - effRes(s, u, d.dmg)), d.dmg);
+    if (dist(from, u) === 1) meleeHits.push(u);
+  };
+  const hitCrystal = (c: CrystalState, factor: number): void => {
+    let m = power * factor * (atk.crystalMult ?? 1);
+    if (onAssault) m += TILE_ASSAULT * factor;
+    dealt += damageCrystal(ctx, c, m, d.dmg);
+  };
+  const hitAny = (x: number, y: number, factor: number): void => {
+    const u = enemyUnitAt(s, a.owner, x, y);
+    if (u) return hitUnit(u, factor);
+    const c = enemyCrystalAt(s, a.owner, x, y);
+    if (c) hitCrystal(c, factor);
+  };
+
+  ctx.ev.push({ t: 'attack', unit: a.id, from, to: { x: tx, y: ty }, style: d.style });
+
+  if (atk.quake) {
+    const targets = DIRS.map((dd) => ({ dd, u: enemyUnitAt(s, a.owner, a.x + dd.x, a.y + dd.y), c: enemyCrystalAt(s, a.owner, a.x + dd.x, a.y + dd.y) }));
+    for (const t of targets) {
+      if (t.u) hitUnit(t.u, 1);
+      else if (t.c) hitCrystal(t.c, 1);
+    }
+    for (const t of targets) if (t.u) pushUnit(ctx, t.u, t.dd);
+  } else {
+    const dir = dirTo(from, { x: tx, y: ty });
+    const tu = enemyUnitAt(s, a.owner, tx, ty);
+    if (tu) {
+      hitUnit(tu, 1);
+      if (atk.chain) {
+        const hit = new Set<number>([tu.id]);
+        let cur: Pos = { x: tx, y: ty };
+        for (const f of atk.chain) {
+          let best: UnitState | undefined;
+          for (const n of DIRS) {
+            const v = enemyUnitAt(s, a.owner, cur.x + n.x, cur.y + n.y);
+            if (!v || hit.has(v.id)) continue;
+            if (!best || v.hp < best.hp || (v.hp === best.hp && v.id < best.id)) best = v;
+          }
+          if (!best) break;
+          ctx.ev.push({ t: 'chain', from: cur, to: { x: best.x, y: best.y } });
+          hit.add(best.id);
+          cur = { x: best.x, y: best.y };
+          hitUnit(best, f);
+        }
+      }
+    } else {
+      const tc = enemyCrystalAt(s, a.owner, tx, ty);
+      if (tc) hitCrystal(tc, 1);
+    }
+    if (atk.splash) {
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          if (ox === 0 && oy === 0) continue;
+          hitAny(tx + ox, ty + oy, atk.splash);
+        }
+      }
+    }
+    if (atk.pierce) hitAny(tx + dir.x, ty + dir.y, atk.pierce);
+    if (tu && !tu.ko) {
+      if (atk.weaken) {
+        tu.weak = true;
+        ctx.ev.push({ t: 'status', unit: tu.id, status: 'weak', x: tu.x, y: tu.y });
+      }
+      if (atk.poison) {
+        tu.poison = atk.poison.turns;
+        tu.poisonDmg = atk.poison.dmg;
+        ctx.ev.push({ t: 'status', unit: tu.id, status: 'poison', x: tu.x, y: tu.y });
+      }
+      if (atk.knockback) pushUnit(ctx, tu, dir);
+      if (atk.pull && range > 1) pushUnit(ctx, tu, { x: -dir.x, y: -dir.y });
+    }
+  }
+
+  if (atk.lifesteal && dealt > 0 && !a.ko) healUnit(ctx, a, dealt * atk.lifesteal);
+  for (const v of meleeHits) {
+    const thorns = unitDef(v.def).passive.thorns;
+    if (thorns && !a.ko) damageUnit(ctx, a, thorns, 'true');
+  }
+  if (d.passive.refundOnKo && !s.refundUsed && s.stats.kos[a.owner] > kosBefore) {
+    s.refundUsed = true;
+    s.ap += 1;
+    ctx.ev.push({ t: 'refund', unit: a.id, x: a.x, y: a.y });
+  }
+}
+
+/** Curación, reanimación o reparación de cristal. Asume que es legal. */
+export function resolveHeal(ctx: Ctx, h: UnitState, tx: number, ty: number): void {
+  const s = ctx.s;
+  const hp = unitDef(h.def).heal!;
+  const power = effPower(s, h);
+  ctx.ev.push({ t: 'attack', unit: h.id, from: { x: h.x, y: h.y }, to: { x: tx, y: ty }, style: 'wave' });
+  const c = crystalAt(s, tx, ty);
+  if (c) {
+    healCrystal(ctx, c, power * (hp.crystalMult ?? 0));
+    return;
+  }
+  const u = unitAt(s, tx, ty)!;
+  if (u.ko) reviveUnit(ctx, u, power * hp.reviveMult);
+  else healUnit(ctx, u, power * hp.mult);
+  if (hp.splashMult) {
+    for (const n of DIRS) {
+      const x = tx + n.x;
+      const y = ty + n.y;
+      if (!inBounds(x, y)) continue;
+      const v = unitAt(s, x, y);
+      if (v && v.owner === h.owner && !v.ko) healUnit(ctx, v, power * hp.splashMult);
+    }
+  }
+}
+
+/** Celdas del área 3×3 centrada en (x, y) dentro del tablero. */
+export function area3(x: number, y: number): Pos[] {
+  const out: Pos[] = [];
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) if (inBounds(x + ox, y + oy)) out.push({ x: x + ox, y: y + oy });
+  return out;
+}
+
+export function resolveItem(ctx: Ctx, owner: PlayerId, item: ItemDef, x: number, y: number): void {
+  const s = ctx.s;
+  if (item.kind === 'aoe') {
+    const aoe = item.aoe!;
+    ctx.ev.push({ t: 'aoe', item: item.id, owner, x, y });
+    const corpses: UnitState[] = [];
+    for (const p of area3(x, y)) {
+      const u = unitAt(s, p.x, p.y);
+      if (u) {
+        if (u.owner !== owner) {
+          if (u.ko) corpses.push(u);
+          else {
+            damageUnit(ctx, u, aoe.dmg * (1 - effRes(s, u, aoe.dmgType)), aoe.dmgType);
+            if (aoe.poison && !u.ko) {
+              u.poison = aoe.poison.turns;
+              u.poisonDmg = aoe.poison.dmg;
+              ctx.ev.push({ t: 'status', unit: u.id, status: 'poison', x: u.x, y: u.y });
+            }
+          }
+        } else if (aoe.allyHeal && !u.ko) {
+          healUnit(ctx, u, aoe.allyHeal);
+        }
+        continue;
+      }
+      const c = crystalAt(s, p.x, p.y);
+      if (c && c.owner !== owner && c.hp > 0) damageCrystal(ctx, c, aoe.dmg * (aoe.crystalMult ?? 1), aoe.dmgType);
+    }
+    for (const u of corpses) removeUnit(ctx, u, 'aoe');
+    return;
+  }
+  const u = unitAt(s, x, y)!;
+  switch (item.kind) {
+    case 'equip': {
+      u.items.push(item.id);
+      if (item.hpPct) {
+        const inc = Math.round(unitDef(u.def).hp * item.hpPct);
+        u.maxHp += inc;
+        u.hp += inc;
+      }
+      ctx.ev.push({ t: 'equip', unit: u.id, item: item.id, x, y });
+      break;
+    }
+    case 'potion':
+      ctx.ev.push({ t: 'equip', unit: u.id, item: item.id, x, y });
+      if (u.ko) reviveUnit(ctx, u, item.revive ?? 0);
+      else healUnit(ctx, u, item.heal ?? 0);
+      break;
+    case 'scroll':
+      u.scroll = item.scrollMult ?? 1;
+      ctx.ev.push({ t: 'status', unit: u.id, status: 'scroll', x, y });
+      break;
+    case 'shell':
+      u.shell = true;
+      ctx.ev.push({ t: 'status', unit: u.id, status: 'shell', x, y });
+      break;
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "cristalia",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Cristalia: duelo táctico por turnos (PWA)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "simulate": "tsx scripts/simulate.ts",
+    "docs": "tsx scripts/gen-docs.ts",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^3.2.7",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1"
+  }
+}
