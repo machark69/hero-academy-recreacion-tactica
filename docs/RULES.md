@@ -135,6 +135,15 @@ cadena; jefe que atrae a enemigos cercanos o carga contra lejanos.
 Todo lo demás (nombres, personajes, habilidades concretas de cada facción, mapas, cifras
 marcadas [SUPUESTO] y arte) es diseño propio de Cristalia.
 
+### Reglas añadidas por Cristalia (no existen en el original)
+
+- **Erosión** [PROPIO]: desde el turno global 80 los cristales del jugador que empieza turno
+  pierden vida creciente (100, 100, 200, 200, 300…). El original no tenía límite de turnos
+  (las partidas asíncronas podían abandonarse); aquí evita asedios mutuos infinitos.
+- **Reparar cristales una vez por turno** [PROPIO]: la Mecánica de la Forja de Bronce es una
+  unidad nueva; el límite evita bucles de curación infinita.
+- **Rendirse** desde el menú de pausa.
+
 ## Fuentes consultadas (vía buscador)
 
 - Destructoid — *A starter's guide to Robot Entertainment's Hero Academy*: https://www.destructoid.com/a-starters-guide-to-robot-entertainments-hero-academy/

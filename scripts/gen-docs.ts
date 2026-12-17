@@ -6,6 +6,8 @@ import type { ItemDef, UnitDef } from '../src/engine';
 const ROLE = { tank: 'Tanque', ranged: 'Tirador', healer: 'Sanador', mage: 'Mago', elite: 'Élite' } as const;
 const DMG = { phys: 'físico', mag: 'mágico' } as const;
 const pct = (v: number) => `${Math.round(v * 100)} %`;
+const SLOT = { armor: 'armadura', weapon: 'arma', ward: 'talismán', boots: 'calzado', charm: 'amuleto' } as const;
+const KIND = { equip: 'equipo', potion: 'poción', aoe: 'área 3×3', scroll: 'potenciador', shell: 'protección' } as const;
 
 function unitRow(d: UnitDef): string {
   const range = d.attack.quake ? '1 (área)' : d.minRange ? `${d.minRange}–${d.range}` : String(d.range);
@@ -13,7 +15,7 @@ function unitRow(d: UnitDef): string {
 }
 
 function itemRow(it: ItemDef): string {
-  return `| ${it.name} | ${it.kind === 'equip' ? `equipo (${it.slot})` : it.kind} | ${it.count} | ${it.desc} |`;
+  return `| ${it.name} | ${it.kind === 'equip' ? `equipo (${SLOT[it.slot!]})` : KIND[it.kind]} | ${it.count} | ${it.desc} |`;
 }
 
 const lines: string[] = [];

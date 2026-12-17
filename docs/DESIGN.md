@@ -26,20 +26,26 @@ src/
     preview.ts     Vista previa de una acción (aplica sobre una copia).
   ai/
     evaluate.ts    Función de evaluación del tablero.
-    ai.ts          Búsqueda de jugadas por dificultad (fácil, normal, difícil).
+    ai.ts          Búsqueda de jugadas por dificultad (Aprendiz, Veterano, Maestro).
     worker.ts      Web Worker: la IA piensa sin bloquear la interfaz.
-  ui/              DOM + SVG + Web Animations API.
-    app.ts         Enrutador de pantallas.
-    screens/       Menú, selección de equipo, partida, resultado, reglas, ajustes.
-    board.ts       Tablero, fichas, resaltados, entrada táctil.
-    art.ts         Arte SVG procedural de unidades, ítems, casillas y cristales.
-    fx.ts          Animaciones: movimiento, golpe, proyectiles, KO, cristal roto, números.
+    client.ts      Cliente del worker (con alternativa síncrona).
+  main.ts          Arranque y enrutado entre pantallas; registro del service worker.
+  ui/              DOM + SVG + Web Animations API (sin framework).
+    game.ts        Vista y controlador de la partida: tablero, mano, HUD, selección, vista
+                   previa, deshacer, turnos de la IA, cortina, pausa, resultado y registro.
+    screens.ts     Menú, preparación, reglas + enciclopedia y ajustes.
+    fx.ts          Animaciones a partir de los eventos del motor.
+    art.ts         Arte SVG procedural de unidades, ítems, casillas, cristales y logotipo.
+    text.ts        Bloques de información (estadísticas, habilidades, casillas).
     audio.ts       Efectos sintetizados con Web Audio API.
     storage.ts     Guardado automático y ajustes (localStorage).
+    styles.css     Estilos y diseños vertical / horizontal / horizontal compacto.
 scripts/
-  simulate.ts      Partidas IA vs IA en paralelo, informe de balance.
+  simulate.ts      Partidas IA vs IA en paralelo (worker_threads), informe de balance.
   gen-docs.ts      Genera docs/FACTIONS.md desde los datos.
-  e2e.mjs          Partidas completas con Playwright (móvil y escritorio) y capturas.
+  gen-icons.ts     Genera los iconos PNG de la PWA desde el emblema SVG.
+  e2e.mjs          Partidas completas con Playwright (móvil y escritorio), offline y capturas.
+vite.config.ts     Build con `base: './'` y plugin que genera `sw.js` con todo precacheado.
 tests/             Vitest: reglas, ítems, KO, victoria, IA.
 ```
 
@@ -54,17 +60,20 @@ GameState {
   players: [{ faction, hand: TileId[], bag: TileId[] }, …],
   units: UnitState[], crystals: CrystalState[],
   rng: number,            // estado del PRNG: mismo estado + misma acción = mismo resultado
-  nextId, winner: 0|1|null, refundUsed, stats
+  nextId, winner: 0|1|null, winReason: 'crystals'|'units'|'surrender'|null,
+  refundUsed, repairUsed, // límites "una vez por turno"
+  stats: { kos, crystalDmg, damage, healing, actions }
 }
 UnitState {
   id, def, owner, x, y, hp, maxHp, ko, koTurn,
   items: string[],         // ranuras ocupadas: armor, weapon, ward, boots, charm
-  scroll, shell, weakTurn, poison, bonusMove, regen
+  scroll, shell, weak, poison, poisonDmg
 }
 CrystalState { id, owner, x, y, hp, maxHp }
 Action = deploy | move | attack | heal | item | discard | end
 GameEvent = deploy | move | stomp | attack | damage | heal | revive | ko | push | chain
-          | equip | aoe | remove | crystalBreak | turn | regen | poison | refund | win
+          | crystalBreak | equip | aoe | remove | status | discard | draw | refund
+          | turn | erosion | win
 ```
 
 Las fichas de la mano son identificadores de definición (unidad o ítem). La bolsa es una
@@ -79,7 +88,8 @@ Setup ──► TurnoActivo(jugador, acciones)
 TurnoActivo ──acción legal (coste 1)──► TurnoActivo(acciones−1)   [comprueba victoria]
 TurnoActivo ──fin de turno (o acciones = 0 y el jugador confirma)──► FinDeTurno
 FinDeTurno: retirar cadáveres propios caducados → rellenar mano a 6 → cambiar jugador
-          → efectos de inicio (regeneración, aura, veneno) → TurnoActivo(rival, 5)
+          → erosión (desde el turno 80) → efectos de inicio (veneno, regeneración, aura)
+          → TurnoActivo(rival, 5)
 Cualquier estado ──victoria──► Terminada(ganador)
 ```
 
@@ -115,6 +125,12 @@ roba al terminar.
 - Victoria: todos los cristales rivales destruidos o el rival sin unidades (tablero, mano y bolsa).
 - Primer turno del jugador inicial: 3 acciones (ajustable a 5).
 - Mano inicial con al menos 2 unidades.
+- Reparar un cristal propio (Mecánica): como máximo una vez por turno.
+- **Erosión** (regla anti-bloqueo propia): desde el turno global 80, al empezar cada turno los
+  cristales del jugador activo pierden 100 × (rondas transcurridas + 1): 100, 100, 200, 200,
+  300… Si así cae su último cristal, gana el rival. Garantiza que ninguna partida se eternice
+  (sin ella, en simulación aparecían asedios mutuos infinitos entre facciones con mucha curación).
+- Rendirse: disponible en el menú de pausa.
 
 ## 6. Facciones (originales)
 
@@ -136,21 +152,36 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
   próximo turno, unidades KO rescatables o pisoteables, casillas especiales y avance.
 - **Fácil (Aprendiz)**: voraz con ruido; a veces elige jugadas peores y no mira amenazas.
 - **Normal (Veterano)**: voraz completa, acción a acción, con amenazas y oportunidades.
-- **Difícil (Maestro)**: búsqueda en haz sobre secuencias de hasta 5 acciones y respuesta
-  simulada del rival para los mejores finales de turno.
-- La IA solo ve lo que vería un jugador: el tablero, su mano y la composición de la bolsa
-  rival; no la mano rival.
+- **Difícil (Maestro)**: búsqueda en haz (anchura 6) sobre secuencias de hasta 8 acciones y
+  respuesta simulada del rival (voraz, sin ver su mano) para los 4 mejores finales de turno.
+  Unos 0,2–0,3 s por turno en un portátil.
+- Urgencia: con los turnos la IA arriesga más (menos peso a la amenaza, más al avance y a los
+  cristales) para que las partidas avancen.
+- La IA solo ve lo que vería un jugador: el tablero, su mano y el tamaño de la mano rival; no
+  el contenido de la mano rival.
+- Resultados medidos (128 partidas cada uno): Maestro gana a Veterano el 86,7 %; Veterano gana
+  a Aprendiz el 92,2 %.
 
 ## 8. Pantallas
 
-1. **Menú**: Continuar (si hay partida guardada), Contra la IA, Pasar y jugar, Reglas, Ajustes.
-2. **Selección**: facción de cada jugador (con su plantel), mapa, dificultad de la IA, quién empieza.
-3. **Partida**: tablero, mano, contador de acciones, deshacer, terminar turno, ficha de unidad,
-   vista previa de daño, registro.
-4. **Transición**: banner de turno; en pasar-y-jugar, pantalla que oculta la mano.
-5. **Victoria/derrota**: ganador, estadísticas, revancha, menú.
-6. **Reglas/tutorial**: guía ilustrada por páginas y enciclopedia de facciones.
-7. **Ajustes**: sonido, volumen, velocidad de animación, acciones del primer turno.
+1. **Menú**: Continuar (si hay partida guardada), Contra la IA, Dos jugadores, Cómo se juega,
+   Ajustes.
+2. **Preparación**: facción de cada jugador (con su plantel), mapa (con minimapa), dificultad de
+   la IA, quién empieza.
+3. **Partida**: HUD (facción, vida de cada cristal, unidades restantes, turno, erosión),
+   tablero, panel de información (ficha de unidad/ítem/casilla, vista previa con confirmar),
+   contador de acciones, deshacer, terminar turno (pide confirmación si sobran acciones), mano y
+   bolsa. En escritorio, registro de jugadas. Introducción de 4 pasos la primera vez.
+4. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
+   tablero hacia el jugador activo.
+5. **Pausa**: continuar, reglas, sonido, velocidad, guardar y salir, rendirse.
+6. **Victoria/derrota**: ganador, motivo, estadísticas de ambos bandos, revancha, menú.
+7. **Reglas/tutorial**: guía ilustrada y enciclopedia de las 4 facciones (unidades e ítems).
+8. **Ajustes**: sonido, volumen, animaciones rápidas, acciones del primer turno, amenaza rival,
+   girar tablero, borrar partida guardada.
+
+Diseños: **vertical** (tablero 5 × 9 con el jugador abajo), **horizontal** (9 × 5 con panel
+lateral) y **horizontal compacto** para móviles tumbados.
 
 ## 9. Criterios de "terminado"
 

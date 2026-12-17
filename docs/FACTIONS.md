@@ -18,12 +18,12 @@ Cristales: 4500 de vida cada uno (2 por jugador). Erosión desde el turno 80: 10
 
 | Objeto | Tipo | Nº | Efecto |
 |---|---|---|---|
-| Coraza | equipo (armor) | 3 | +20 % de resistencia física. |
-| Hoja bendita | equipo (weapon) | 3 | +50 % de poder. |
-| Yelmo solar | equipo (ward) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
-| Elixir | potion | 2 | Cura 1000 PV o revive con 500. |
-| Llamarada | aoe | 2 | 350 de daño mágico en 3×3 a enemigos. Destruye cadáveres enemigos. |
-| Pergamino | scroll | 2 | El siguiente ataque de la unidad hace el triple. |
+| Coraza | equipo (armadura) | 3 | +20 % de resistencia física. |
+| Hoja bendita | equipo (arma) | 3 | +50 % de poder. |
+| Yelmo solar | equipo (talismán) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
+| Elixir | poción | 2 | Cura 1000 PV o revive con 500. |
+| Llamarada | área 3×3 | 2 | 350 de daño mágico en 3×3 a enemigos. Destruye cadáveres enemigos. |
+| Pergamino | potenciador | 2 | El siguiente ataque de la unidad hace el triple. |
 
 ## Marea Abisal
 
@@ -39,12 +39,12 @@ Cristales: 4500 de vida cada uno (2 por jugador). Erosión desde el turno 80: 10
 
 | Objeto | Tipo | Nº | Efecto |
 |---|---|---|---|
-| Escamas | equipo (armor) | 3 | +20 % de resistencia física. |
-| Tridente | equipo (weapon) | 3 | +50 % de poder. |
-| Perla negra | equipo (ward) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
-| Agua viva | potion | 2 | Cura 1000 PV o revive con 500. |
-| Remolino | aoe | 2 | 250 de daño mágico en 3×3 a enemigos y cura 250 a aliados. Destruye cadáveres enemigos. |
-| Concha | shell | 2 | El próximo golpe que reciba la unidad se reduce a la mitad. |
+| Escamas | equipo (armadura) | 3 | +20 % de resistencia física. |
+| Tridente | equipo (arma) | 3 | +50 % de poder. |
+| Perla negra | equipo (talismán) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
+| Agua viva | poción | 2 | Cura 1000 PV o revive con 500. |
+| Remolino | área 3×3 | 2 | 250 de daño mágico en 3×3 a enemigos y cura 250 a aliados. Destruye cadáveres enemigos. |
+| Concha | protección | 2 | El próximo golpe que reciba la unidad se reduce a la mitad. |
 
 ## Forja de Bronce
 
@@ -60,12 +60,12 @@ Cristales: 4500 de vida cada uno (2 por jugador). Erosión desde el turno 80: 10
 
 | Objeto | Tipo | Nº | Efecto |
 |---|---|---|---|
-| Placas | equipo (armor) | 3 | +20 % de resistencia física. |
-| Martillo | equipo (weapon) | 3 | +50 % de poder. |
-| Casco de cobre | equipo (ward) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
-| Aceite | potion | 2 | Cura 1000 PV o revive con 500. |
-| Bomba de brea | aoe | 2 | 300 de daño físico en 3×3 a enemigos (+50 % a cristales). Destruye cadáveres enemigos. |
-| Engranaje veloz | equipo (boots) | 2 | +1 de movimiento. |
+| Placas | equipo (armadura) | 3 | +20 % de resistencia física. |
+| Martillo | equipo (arma) | 3 | +50 % de poder. |
+| Casco de cobre | equipo (talismán) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
+| Aceite | poción | 2 | Cura 1000 PV o revive con 500. |
+| Bomba de brea | área 3×3 | 2 | 300 de daño físico en 3×3 a enemigos (+50 % a cristales). Destruye cadáveres enemigos. |
+| Engranaje veloz | equipo (calzado) | 2 | +1 de movimiento. |
 
 ## Círculo de Espinas
 
@@ -74,19 +74,19 @@ Cristales: 4500 de vida cada uno (2 por jugador). Erosión desde el turno 80: 10
 | Unidad | Rol | Nº | Vida | Poder | Res. fís / mág | Mov | Alcance | Habilidad |
 |---|---|---|---|---|---|---|---|---|
 | Bestia de zarzas | Tanque | 3 | 1050 | 200 físico | 10 % / 10 % | 2 | 1 | Espinas: quien la ataque cuerpo a cuerpo recibe 150 de daño. |
-| Cazadora | Tirador | 3 | 800 | 275 físico | 0 % / 0 % | 3 | 3 | Rematadora: +50 % de daño contra unidades con la mitad de vida o menos. Mueve 3. |
+| Cazadora | Tirador | 3 | 800 | 285 físico | 0 % / 0 % | 3 | 3 | Rematadora: +50 % de daño contra unidades con la mitad de vida o menos. Mueve 3. |
 | Druida | Sanador | 3 | 800 | 200 mágico | 0 % / 0 % | 2 | 2 | Cura 2,5× al objetivo y 1× a los aliados que lo rodean. Revive 2×. |
 | Micomante | Mago | 3 | 800 | 220 mágico | 0 % / 0 % | 2 | 2 | Esporas: envenena (150 por turno durante 2 turnos; no noquea). |
 | Fiera alfa | Élite | 1 | 900 | 250 físico | 0 % / 0 % | 4 | 1 | Cacería: si noquea a un enemigo recuperas 1 acción (una vez por turno). Mueve 4. |
 
 | Objeto | Tipo | Nº | Efecto |
 |---|---|---|---|
-| Corteza | equipo (armor) | 3 | +20 % de resistencia física. |
-| Colmillo | equipo (weapon) | 3 | +50 % de poder. |
-| Amuleto de musgo | equipo (ward) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
-| Savia | potion | 2 | Cura 1000 PV o revive con 500. |
-| Nube de esporas | aoe | 2 | 200 de daño mágico en 3×3 a enemigos y los envenena. Destruye cadáveres enemigos. |
-| Semilla vital | equipo (charm) | 2 | La unidad regenera 100 PV al empezar tu turno. |
+| Corteza | equipo (armadura) | 3 | +20 % de resistencia física. |
+| Colmillo | equipo (arma) | 3 | +50 % de poder. |
+| Amuleto de musgo | equipo (talismán) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
+| Savia | poción | 2 | Cura 1000 PV o revive con 500. |
+| Nube de esporas | área 3×3 | 2 | 200 de daño mágico en 3×3 a enemigos y los envenena. Destruye cadáveres enemigos. |
+| Semilla vital | equipo (amuleto) | 2 | La unidad regenera 100 PV al empezar tu turno. |
 
 ## Mapas
 
