@@ -3,7 +3,7 @@ import {
   AP_PER_TURN, CRYSTAL_HP, EROSION_STEP, EROSION_TURN, FACTIONS, HAND_SIZE, itemDef, MAPS, parseMap, TILE_ASSAULT, unitDef,
 } from '../engine';
 import type { PlayerId } from '../engine';
-import { DIFFICULTIES, type Difficulty } from '../ai/ai';
+import { DIFFICULTIES, type Difficulty } from '../ai/levels';
 import { audio } from './audio';
 import { crystalSVG, itemSVG, logoSVG, ROLE_NAMES, TEAM_COLORS, TILE_INFO, tileIcon, unitSVG } from './art';
 import { h, svgEl, tk } from './dom';
@@ -135,12 +135,14 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
   const chips = <T extends string | number>(items: { id: T; name: string; desc?: string }[], get: () => T, set: (v: T) => void, attr: string) => {
     const wrap = h('div', { class: `chips ${items.some((it) => it.desc) ? 'rich' : ''}` });
     const render = () => {
+      const hadFocus = wrap.contains(document.activeElement);
       wrap.replaceChildren(
         ...items.map((it) =>
           h(
             'button',
             {
               class: `chip ${get() === it.id ? 'sel' : ''}`,
+              'aria-pressed': String(get() === it.id),
               [`data-${attr}`]: String(it.id),
               onclick: () => {
                 audio.play('select');
@@ -153,6 +155,7 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
           ),
         ),
       );
+      if (hadFocus) wrap.querySelector<HTMLElement>('.sel')?.focus();
     };
     render();
     return wrap;
@@ -362,12 +365,14 @@ export function rulesScreen(onBack: () => void): HTMLElement {
   const ids = ['rules', ...FACTIONS.map((f) => f.id)];
   let cur = 'rules';
   const render = () => {
+    const hadFocus = tabs.contains(document.activeElement);
     tabs.replaceChildren(
       ...ids.map((id) =>
         h(
           'button',
           {
             class: `chip ${cur === id ? 'sel' : ''}`,
+            'aria-pressed': String(cur === id),
             'data-tab': id,
             onclick: () => {
               audio.play('click');
@@ -381,6 +386,7 @@ export function rulesScreen(onBack: () => void): HTMLElement {
       ),
     );
     body.replaceChildren(cur === 'rules' ? rulesTab() : factionTab(cur));
+    if (hadFocus) tabs.querySelector<HTMLElement>('.sel')?.focus();
   };
   render();
   inner.append(topbar('Cómo se juega', onBack), tabs, body);
@@ -411,13 +417,16 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
   };
   vol.onchange = () => audio.play('hit');
   const seg = h('div', { class: 'seg' });
-  const renderSeg = () =>
+  const renderSeg = () => {
+    const hadFocus = seg.contains(document.activeElement);
     seg.replaceChildren(
       ...[3, 5].map((n) =>
         h(
           'button',
           {
             class: st.firstTurnAp === n ? 'on' : '',
+            'aria-pressed': String(st.firstTurnAp === n),
+            'aria-label': `${n} acciones`,
             onclick: () => {
               st.firstTurnAp = n;
               save();
@@ -429,6 +438,8 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
         ),
       ),
     );
+    if (hadFocus) seg.querySelector<HTMLElement>('.on')?.focus();
+  };
   renderSeg();
   const clearBtn = onClearSave ? h('button', { class: 'btn danger small', onclick: () => { onClearSave(); clearBtn!.remove(); } }, 'Borrar') : null;
   const root = h('div', { class: 'screen', 'data-screen': 'settings' });
@@ -443,7 +454,7 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
         row('Sonido', 'Efectos sintetizados en el navegador.', toggle(() => st.sound, (v) => { st.sound = v; audio.enabled = v; }, 'sound')),
         row('Volumen', '', vol),
         row('Animaciones rápidas', 'Reduce a la mitad la duración de los efectos.', toggle(() => st.fast, (v) => (st.fast = v), 'fast')),
-        row('Acciones del primer turno', 'Quien empieza juega su primer turno con 3 (regla de torneo) o con 5 acciones. Se aplica a partidas nuevas.', seg),
+        row('Acciones del primer turno', 'Quien empieza juega su primer turno con 3 acciones (regla original) o con 5. Se aplica a partidas nuevas.', seg),
         row('Mostrar amenaza rival', 'Al tocar una unidad enemiga, sombrea las casillas que podría atacar.', toggle(() => st.showThreat, (v) => (st.showThreat = v), 'threat')),
         row('Girar tablero (2 jugadores)', 'Cada jugador ve su lado del tablero más cerca en su turno.', toggle(() => st.flip, (v) => (st.flip = v), 'flip')),
         clearBtn ? row('Partida guardada', 'Elimina la partida en curso.', clearBtn) : null,

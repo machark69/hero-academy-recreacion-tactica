@@ -6,9 +6,9 @@ import {
 } from '../engine';
 import type { Action, GameEvent, GameState, PlayerId, Preview, UnitState } from '../engine';
 import { AiClient } from '../ai/client';
-import { DIFFICULTIES } from '../ai/ai';
+import { DIFFICULTIES } from '../ai/levels';
 import { audio } from './audio';
-import { crystalSVG, itemSVG, TEAM_COLORS, TEAM_NAMES, tileIcon, unitSVG } from './art';
+import { TILE_INFO, crystalSVG, itemSVG, TEAM_COLORS, TEAM_NAMES, tileIcon, unitSVG } from './art';
 import { clear, h, sleep, tk } from './dom';
 import { Fx, type Stage } from './fx';
 import { clearGame, saveGame, type SavedGame, type Settings } from './storage';
@@ -76,6 +76,16 @@ export class GameView implements Stage {
   private infoExpanded = false;
   private aiThinking = false;
   private ai = new AiClient();
+  /** Cambia al cerrar la partida o rendirse: las tareas asíncronas de una época anterior se abandonan. */
+  private epoch = 0;
+  private resultShown = false;
+  private endArmedAt = 0;
+  private thinkEl: HTMLElement | null = null;
+  private overlayReturn: HTMLElement | null = null;
+  /** Último control con foco (para devolverlo tras redibujar). */
+  private focusKey: string | null = null;
+  /** Casilla con foco de teclado en el tablero (tabulación itinerante). */
+  private focusCell = { x: 0, y: 2 };
   private fx: Fx;
   private ro: ResizeObserver;
 
@@ -154,7 +164,7 @@ export class GameView implements Stage {
         if (x <= 2) cls.push('side0');
         if (x >= 6) cls.push('side1');
         if (crystalAt(this.s, x, y)) cls.push('crystal-cell');
-        const el = h('div', { class: cls.join(' '), 'data-x': x, 'data-y': y });
+        const el = h('div', { class: cls.join(' '), 'data-x': x, 'data-y': y, role: 'button', tabindex: -1 });
         if (c.kind !== 'plain') el.append(h('span', { class: 'ticon', html: tileIcon(c.kind, c.owner) }));
         this.cellsEl.append(el);
         this.cellEls.set(key(x, y), el);
@@ -176,6 +186,97 @@ export class GameView implements Stage {
       if (cell) this.onHover(Number(cell.dataset.x), Number(cell.dataset.y));
     });
     this.boardEl.addEventListener('pointerleave', () => this.onHover(-1, -1));
+    this.boardEl.setAttribute('role', 'group');
+    this.boardEl.setAttribute('aria-label', 'Tablero. Usa las flechas para moverte por las casillas e Intro para elegir.');
+    this.boardEl.addEventListener('keydown', this.onBoardKey);
+    this.boardEl.addEventListener('focusin', (e) => {
+      const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
+      if (!cell) return;
+      this.focusCell = { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
+      this.updateRoving();
+      if (this.lastPointer === 'keyboard') this.onHover(this.focusCell.x, this.focusCell.y);
+    });
+    this.root.addEventListener('focusin', (e) => {
+      const t = e.target as HTMLElement;
+      this.focusKey = t.dataset.act ? `act:${t.dataset.act}` : t.dataset.hand !== undefined ? `hand:${t.dataset.hand}` : t.classList.contains('cell') ? 'cell' : null;
+    });
+    this.root.addEventListener('keydown', () => {
+      this.lastPointer = 'keyboard';
+    }, true);
+  }
+
+  // ───────────── Teclado y accesibilidad del tablero ─────────────
+
+  private onBoardKey = (e: KeyboardEvent): void => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
+    if (!cell || this.overlayEl) return;
+    const x = Number(cell.dataset.x);
+    const y = Number(cell.dataset.y);
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const d = moves[e.key];
+    if (d) {
+      e.preventDefault();
+      const cur = this.toScreen(x, y);
+      for (let tx = 0; tx < W; tx++) {
+        for (let ty = 0; ty < H; ty++) {
+          const sc = this.toScreen(tx, ty);
+          if (sc.c === cur.c + d[0] && sc.r === cur.r + d[1]) {
+            this.focusCell = { x: tx, y: ty };
+            this.updateRoving();
+            this.cellEls.get(key(tx, ty))?.focus();
+            return;
+          }
+        }
+      }
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      this.lastPointer = 'keyboard';
+      this.onCell(x, y);
+    }
+  };
+
+  /** Solo una casilla del tablero entra en el orden de tabulación; las flechas mueven el foco entre ellas. */
+  private updateRoving(): void {
+    const k = key(this.focusCell.x, this.focusCell.y);
+    for (const [ck, el] of this.cellEls) el.tabIndex = ck === k ? 0 : -1;
+  }
+
+  /** Nombre accesible de cada casilla: coordenada, contenido, tipo de casilla y lo que pasaría al elegirla. */
+  private labelCells(): void {
+    const verb: Record<Target['kind'], string> = { move: 'mover aquí', attack: 'atacar', heal: 'curar', deploy: 'desplegar aquí', item: 'usar el objeto aquí' };
+    for (const [k, el] of this.cellEls) {
+      const [x, y] = k.split(',').map(Number);
+      const parts = [`${'ABCDEFGHI'[x]}${y + 1}`];
+      const u = unitAt(this.s, x, y);
+      const c = crystalAt(this.s, x, y);
+      if (u) parts.push(`${unitDef(u.def).name} ${TEAM_NAMES[u.owner].toLowerCase()}${u.ko ? ', derribado' : `, ${u.hp} de ${u.maxHp} de vida`}`);
+      else if (c) parts.push(`cristal ${TEAM_NAMES[c.owner].toLowerCase()}, ${c.hp > 0 ? `${c.hp} de vida` : 'roto'}`);
+      else parts.push('vacía');
+      const cell = cellAt(this.s.mapId, x, y);
+      if (cell.kind !== 'plain') parts.push(`casilla de ${TILE_INFO[cell.kind].name}${cell.kind === 'deploy' && cell.owner !== null ? ` ${TEAM_NAMES[cell.owner].toLowerCase()}` : ''}`);
+      const t = this.targets.get(k);
+      if (t) parts.push(t.stomp ? 'mover aquí y pisotear' : verb[t.kind]);
+      else if (this.noSight.some((n) => n.x === x && n.y === y)) parts.push('al alcance pero sin línea de visión');
+      if (this.sel.kind === 'unit' && u && u.id === this.sel.id) parts.push('seleccionada');
+      el.setAttribute('aria-label', parts.join(', '));
+    }
+    this.updateRoving();
+  }
+
+  /** Si el foco se perdió al redibujar, lo devuelve al control equivalente. */
+  private restoreFocus(): void {
+    const a = document.activeElement as HTMLElement | null;
+    if (!this.focusKey || this.overlayEl || (a && a !== document.body && a.isConnected)) return;
+    let el: HTMLElement | null = null;
+    if (this.focusKey === 'cell') el = this.cellEls.get(key(this.focusCell.x, this.focusCell.y)) ?? null;
+    else {
+      const [kind, v] = this.focusKey.split(':');
+      el = this.root.querySelector<HTMLElement>(kind === 'act' ? `[data-act="${v}"]` : `[data-hand="${v}"]`);
+    }
+    if (el && !(el as HTMLButtonElement).disabled) el.focus({ preventScroll: true });
   }
 
   mount(parent: HTMLElement): void {
@@ -190,6 +291,7 @@ export class GameView implements Stage {
 
   dispose(): void {
     this.disposed = true;
+    this.epoch++;
     this.ro.disconnect();
     this.ai.dispose();
     window.removeEventListener('keydown', this.onKey);
@@ -232,9 +334,12 @@ export class GameView implements Stage {
       this.portrait = portrait;
       this.root.classList.toggle('landscape', !portrait);
     }
-    this.root.classList.toggle('short', !portrait && window.innerHeight < 560);
+    const short = !portrait && window.innerHeight < 560;
+    const shortChanged = short !== this.root.classList.contains('short');
+    this.root.classList.toggle('short', short);
     this.root.classList.toggle('roomy', portrait && window.innerWidth >= 700);
-    if (reoriented) {
+    this.root.classList.toggle('compact', portrait && window.innerHeight < 720);
+    if (reoriented || shortChanged) {
       this.renderBar();
       this.renderInfo();
     }
@@ -409,6 +514,7 @@ export class GameView implements Stage {
     this.renderInfo();
     this.renderBar();
     this.renderHand();
+    this.restoreFocus();
   }
 
   // ───────────── Estado de interacción ─────────────
@@ -548,7 +654,13 @@ export class GameView implements Stage {
   }
 
   private onKey = (e: KeyboardEvent): void => {
-    if (this.overlayEl) return;
+    if (this.overlayEl) {
+      if (e.key === 'Escape' && this.overlayEl.dataset.kind === 'pause') {
+        e.preventDefault();
+        this.closeOverlay();
+      }
+      return;
+    }
     if (e.key === 'Escape') this.select({ kind: 'none' });
     else if (e.key === 'Enter' && this.pending) void this.commit(this.pending.target.action);
     else if ((e.key === 'z' || e.key === 'Z') && !e.altKey) this.undo();
@@ -581,8 +693,9 @@ export class GameView implements Stage {
     this.renderInfo();
     this.renderBar(before.ap);
     this.renderHand();
+    const ep = this.epoch;
     await this.fx.play(res.events);
-    if (this.disposed) return;
+    if (this.disposed || ep !== this.epoch) return;
     this.busy = false;
     if (keepUnit !== null) {
       const u = unitById(this.s, keepUnit);
@@ -609,6 +722,7 @@ export class GameView implements Stage {
     audio.unlock();
     if (this.s.ap > 0 && !this.endConfirm) {
       this.endConfirm = true;
+      this.endArmedAt = performance.now();
       audio.play('click');
       this.renderBar();
       clearTimeout(this.endTimer);
@@ -618,6 +732,8 @@ export class GameView implements Stage {
       }, 2600);
       return;
     }
+    // Un doble toque accidental no debe confirmar: la confirmación exige un segundo toque deliberado.
+    if (this.endConfirm && performance.now() - this.endArmedAt < 450) return;
     clearTimeout(this.endTimer);
     void this.commit({ type: 'end' });
   }
@@ -636,8 +752,10 @@ export class GameView implements Stage {
 
   private async startTurn(initial = false): Promise<void> {
     if (this.disposed) return;
+    const ep = this.epoch;
     if (this.s.winner !== null) {
       await sleep(this.speed * 500);
+      if (this.disposed || ep !== this.epoch) return;
       this.showResult();
       return;
     }
@@ -682,25 +800,33 @@ export class GameView implements Stage {
   }
 
   private async runAi(): Promise<void> {
+    const ep = this.epoch;
+    const live = () => !this.disposed && ep === this.epoch;
     this.busy = true;
     this.aiThinking = true;
     this.select({ kind: 'none' });
     this.renderBar();
     this.renderInfo();
-    const think = h('div', { class: 'thinking' }, h('i'), h('i'), h('i'), ' La IA está pensando');
+    const think = h('div', { class: 'thinking', role: 'status' }, h('i'), h('i'), h('i'), ' La IA está pensando');
+    this.thinkEl = think;
     this.root.append(think);
     const t0 = performance.now();
     const seed = (this.s.rng ^ (this.s.turn * 2654435761)) >>> 0;
     const plan = await this.ai.plan(this.s, this.save0.difficulty, seed);
     const elapsed = performance.now() - t0;
-    if (elapsed < 450 * this.speed) await sleep(450 * this.speed - elapsed);
+    if (live() && elapsed < 450 * this.speed) await sleep(450 * this.speed - elapsed);
     think.remove();
+    if (!live()) return;
+    this.thinkEl = null;
     this.aiThinking = false;
     for (const a of plan) {
-      if (this.disposed) return;
+      // Con la pausa abierta, la IA espera.
+      while (live() && this.overlayEl?.dataset.kind === 'pause') await sleep(120);
+      if (!live()) return;
       if (this.s.winner !== null || this.s.current !== this.currentAi()) break;
       const act: Action = isLegal(this.s, a) ? a : { type: 'end' };
       await this.showAiIntent(act);
+      if (!live()) return;
       const res = applyAction(this.s, act);
       this.addLog(this.s, act, res.events);
       this.s = res.state;
@@ -709,17 +835,18 @@ export class GameView implements Stage {
       this.renderHand();
       this.clearMarks();
       await this.fx.play(res.events);
-      if (this.disposed) return;
+      if (!live()) return;
       this.syncAll();
       if (act.type === 'end') break;
       await sleep(260 * this.speed);
     }
-    if (this.disposed) return;
+    if (!live()) return;
     if (this.s.winner === null && this.save0.ai[this.s.current] && this.s.current === this.currentAi()) {
       const res = applyAction(this.s, { type: 'end' });
       this.s = res.state;
       this.persist();
       await this.fx.play(res.events);
+      if (!live()) return;
     }
     this.busy = false;
     this.syncAll();
@@ -816,6 +943,7 @@ export class GameView implements Stage {
       add(x, y, `${t.kind}${t.stomp ? ' stomp' : ''}`);
     }
     for (const c of this.noSight) add(c.x, c.y, 'nolos');
+    this.labelCells();
     const pv = this.pending ?? this.hover;
     if (pv) {
       const [x, y] = pv.key.split(',').map(Number);
@@ -859,7 +987,7 @@ export class GameView implements Stage {
 
   private renderHud(): void {
     clear(this.hudEl);
-    const menuBtn = h('button', { class: 'btn ghost icon menu-btn', 'aria-label': 'Menú', 'data-act': 'menu', html: ICON.menu, onclick: () => this.showPause() });
+    const menuBtn = h('button', { class: 'btn ghost icon menu-btn', 'aria-label': 'Menú de pausa', 'data-act': 'menu', html: ICON.menu, onclick: () => this.showPause() });
     const plate = (p: PlayerId) => {
       const f = factionDef(this.s.players[p].faction);
       const crystals = this.s.crystals.filter((c) => c.owner === p);
@@ -878,7 +1006,7 @@ export class GameView implements Stage {
           'div',
           { class: 'who' },
           h('div', { class: 'name' }, h('span', { class: 'short' }, label.short), h('span', { class: 'long' }, label.long), h('small', null, f.name)),
-          h('div', { class: 'meta' }, cbar, h('span', { class: 'units', title: 'Unidades restantes (tablero, mano y bolsa)', html: `${ICON.pawn}${unitsRemaining(this.s, p)}` })),
+          h('div', { class: 'meta' }, cbar, h('span', { class: 'units', title: 'Unidades que le quedan: en pie en el tablero, en la mano y en la bolsa', html: `${ICON.pawn}${unitsRemaining(this.s, p)}` })),
         ),
       );
       el.style.setProperty('--team', TEAM_COLORS[p]);
@@ -902,7 +1030,7 @@ export class GameView implements Stage {
       ap.append(h('i', { class: `${on ? 'on' : ''} ${gone ? 'gone' : ''}` }));
     }
     const can = this.isInteractive();
-    const undo = h('button', { class: 'btn ghost undo', 'data-act': 'undo', disabled: !can || this.undoStack.length === 0, onclick: () => this.undo() }, tk(ICON.undo, 'ic'), h('span', { class: 'lbl' }, 'Deshacer'));
+    const undo = h('button', { class: 'btn ghost undo', 'data-act': 'undo', 'aria-label': 'Deshacer', disabled: !can || this.undoStack.length === 0, onclick: () => this.undo() }, tk(ICON.undo, 'ic'), h('span', { class: 'lbl' }, 'Deshacer'));
     const endTxt = this.endConfirm ? `¿Terminar? (quedan ${this.s.ap})` : 'Terminar turno';
     const end = h(
       'button',
@@ -916,6 +1044,7 @@ export class GameView implements Stage {
     );
     if (this.portrait) this.barEl.append(ap, h('div', { class: 'spacer' }), undo, end);
     else this.barEl.append(ap, undo, end);
+    this.restoreFocus();
   }
 
   private renderHand(): void {
@@ -954,6 +1083,7 @@ export class GameView implements Stage {
     }
     const bag = this.s.players[p].bag.length;
     this.handEl.append(h('div', { class: 'bag', title: 'Fichas en la bolsa' }, tk(ICON.bag, 'ic'), h('b', null, String(bag)), 'bolsa'));
+    this.restoreFocus();
   }
 
   // ───────────── Registro de jugadas ─────────────
@@ -1055,16 +1185,22 @@ export class GameView implements Stage {
       this.infoEl.append(this.confirmBlock(pv, !!this.pending));
       return;
     }
+    // En vertical, los detalles (y el registro) se abren como una hoja sobre el tablero: el panel no cambia de altura.
+    const toggleSheet = () => {
+      this.infoExpanded = !this.infoExpanded;
+      this.infoEl.classList.toggle('expanded', this.infoExpanded);
+      for (const b of this.infoEl.querySelectorAll('[aria-controls="isheet"]')) b.setAttribute('aria-expanded', String(this.infoExpanded));
+    };
     const moreBtn = () =>
       h('button', {
         class: 'btn ghost icon small more',
         'aria-label': 'Más información',
+        'aria-controls': 'isheet',
+        'aria-expanded': String(this.infoExpanded),
         html: ICON.info,
-        onclick: () => {
-          this.infoExpanded = !this.infoExpanded;
-          this.infoEl.classList.toggle('expanded', this.infoExpanded);
-        },
+        onclick: toggleSheet,
       });
+    const sheet = (...kids: HTMLElement[]) => h('div', { class: 'imore', id: 'isheet' }, ...kids);
     if (this.sel.kind === 'unit') {
       const u = unitById(s, this.sel.id);
       if (u) {
@@ -1075,7 +1211,7 @@ export class GameView implements Stage {
         const hint = mine && !u.ko && s.ap > 0 ? this.unitHint() : null;
         this.infoEl.append(head);
         if (hint) this.infoEl.append(h('div', { class: 'hint', html: hint }));
-        this.infoEl.append(h('div', { class: 'imore' }, h('small', { style: { color: 'var(--muted)', fontWeight: '700' } }, `${factionLine(d)} · ${TEAM_NAMES[u.owner]}`), unitStatsGrid(d, s, u), abilityBlock(d), unitTags(s, u)));
+        this.infoEl.append(sheet(h('small', { style: { color: 'var(--muted)', fontWeight: '700' } }, `${factionLine(d)} · ${TEAM_NAMES[u.owner]}`), unitStatsGrid(d, s, u), abilityBlock(d), unitTags(s, u)));
         return;
       }
     }
@@ -1084,23 +1220,34 @@ export class GameView implements Stage {
       const tile = s.players[p].hand[this.sel.index];
       if (tile) {
         const canAct = this.isInteractive() && s.ap > 0;
-        const discard = h('button', { class: 'btn ghost small', 'data-act': 'discard', disabled: !canAct, onclick: () => void this.commit({ type: 'discard', hand: (this.sel as { index: number }).index }) }, 'Devolver a la bolsa (1 acción)');
+        const index = this.sel.index;
+        const label = 'Devolver a la bolsa (gasta 1 acción)';
+        const onclick = () => void this.commit({ type: 'discard', hand: index });
+        // En vertical (y en horizontal bajo) va en la cabecera para que el panel conserve su altura;
+        // en el panel lateral, que tiene sitio, va en su propia fila con el texto completo.
+        const inHead = this.portrait || this.root.classList.contains('short');
+        const discard = () =>
+          inHead
+            ? h('button', { class: 'btn ghost small discard', 'data-act': 'discard', 'aria-label': label, title: label, onclick }, h('span', null, 'Devolver'), h('small', null, '1 acción'))
+            : h('div', { class: 'iact' }, h('button', { class: 'btn ghost small', 'data-act': 'discard', onclick }, 'Devolver a la bolsa (1 acción)'));
         if (isUnitTile(tile)) {
           const d = unitDef(tile);
           const head = unitHeader(d, p, quickLine(d));
+          if (canAct && inHead) head.append(discard());
           head.append(moreBtn());
           this.infoEl.append(head);
           if (canAct) this.infoEl.append(h('div', { class: 'hint', html: this.targets.size ? 'Elige una casilla de <b>despliegue</b> resaltada.' : 'No hay casillas de despliegue libres.' }));
-          if (canAct) this.infoEl.append(h('div', { class: 'iact' }, discard));
-          this.infoEl.append(h('div', { class: 'imore' }, h('small', { style: { color: 'var(--muted)', fontWeight: '700' } }, factionLine(d)), unitStatsGrid(d), abilityBlock(d)));
+          if (canAct && !inHead) this.infoEl.append(discard());
+          this.infoEl.append(sheet(h('small', { style: { color: 'var(--muted)', fontWeight: '700' } }, factionLine(d)), unitStatsGrid(d), abilityBlock(d)));
         } else {
           const it = itemDef(tile);
           const head = itemHeader(it, itemKindName(it));
+          if (canAct && inHead) head.append(discard());
           head.append(moreBtn());
           this.infoEl.append(head);
           if (canAct) this.infoEl.append(h('div', { class: 'hint', html: this.targets.size ? 'Elige un objetivo resaltado.' : 'Ahora mismo no tiene objetivos válidos.' }));
-          if (canAct) this.infoEl.append(h('div', { class: 'iact' }, discard));
-          this.infoEl.append(h('div', { class: 'imore' }, h('div', { class: 'ability', html: `${it.desc}<br><small style="color:var(--muted)">${itemTargetText(it)}</small>` })));
+          if (canAct && !inHead) this.infoEl.append(discard());
+          this.infoEl.append(sheet(h('div', { class: 'ability', html: `${it.desc}<br><small style="color:var(--muted)">${itemTargetText(it)}</small>` })));
         }
         return;
       }
@@ -1119,7 +1266,20 @@ export class GameView implements Stage {
         return;
       }
     }
-    this.infoEl.append(h('div', { class: 'hint', html: this.idleHint() }));
+    const idle = this.idleHint();
+    if (idle) this.infoEl.append(h('div', { class: 'hint', html: idle }));
+    // En vertical no cabe el registro completo: se muestra la última jugada y al tocarla se abre el registro.
+    if (this.portrait && this.log.length) {
+      this.infoEl.append(
+        h(
+          'button',
+          { class: 'lastlog', 'aria-controls': 'isheet', 'aria-expanded': String(this.infoExpanded), 'aria-label': 'Ver el registro de jugadas', onclick: toggleSheet },
+          h('span', { class: 'li', html: this.log[0].html }),
+          h('span', { class: 'open' }, 'Registro'),
+        ),
+        sheet(this.logBlock()),
+      );
+    }
   }
 
   private unitHint(): string {
@@ -1128,10 +1288,8 @@ export class GameView implements Stage {
     if (kinds.has('move')) parts.push('<b style="color:#9fd8ff">mover</b>');
     if (kinds.has('attack')) parts.push('<b style="color:#ff8a8a">atacar</b>');
     if (kinds.has('heal')) parts.push('<b style="color:#8ff0b0">curar</b>');
-    const tapados = this.noSight.length
-      ? ` <span class="nolos-key"></span> ${this.noSight.length === 1 ? 'Un objetivo está' : `${this.noSight.length} objetivos están`} tapados: sin línea de visión.`
-      : '';
-    if (parts.length === 0) return `Esta unidad no tiene acciones posibles ahora.${tapados}`;
+    const tapados = this.noSight.length ? ` <span class="nolos-key"></span> ${this.noSight.length} sin visión.` : '';
+    if (parts.length === 0) return `Sin acciones posibles ahora.${tapados}`;
     return `Puedes ${parts.join(', ').replace(/, ([^,]*)$/, ' o $1')}.${tapados}`;
   }
 
@@ -1141,7 +1299,9 @@ export class GameView implements Stage {
     if (!this.humanTurn()) return 'Turno de la IA…';
     if (this.save0.mode === 'local' && !this.revealed) return '';
     if (this.s.ap <= 0) return 'Sin acciones. Pulsa <b>Terminar turno</b>.';
-    return 'Toca una de tus <b>unidades</b> o una ficha de tu <b>mano</b>. Toca rivales o casillas para ver información.';
+    const tip = 'Toca una de tus <b>unidades</b> o una ficha de tu <b>mano</b>.';
+    // Con la última jugada a la vista en vertical no cabe la segunda frase.
+    return this.portrait && this.log.length ? tip : `${tip} Toca rivales o casillas para ver información.`;
   }
 
   private confirmBlock(pv: Pending, pending: boolean): HTMLElement {
@@ -1185,17 +1345,36 @@ export class GameView implements Stage {
 
   // ───────────── Superposiciones ─────────────
 
+  /** Ventana modal: el resto de la partida queda inerte (ni clics ni tabulación) hasta cerrarla. */
   private openOverlay(content: HTMLElement, kind: string, cls = ''): HTMLElement {
-    this.closeOverlay();
-    const ov = h('div', { class: `overlay ${cls}`, 'data-kind': kind }, content);
+    const had = !!this.overlayEl;
+    this.closeOverlay(false);
+    if (!had) this.overlayReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const ov = h('div', { class: `overlay ${cls}`, 'data-kind': kind, role: 'dialog', 'aria-modal': 'true', tabindex: -1 }, content);
+    const title = ov.querySelector('h2');
+    if (title) {
+      title.id = `dlg-${kind}`;
+      ov.setAttribute('aria-labelledby', title.id);
+    }
     this.overlayEl = ov;
+    for (const el of [this.hudEl, this.wrapEl, this.infoEl, this.barEl, this.handEl]) el.inert = true;
     this.root.append(ov);
+    requestAnimationFrame(() => {
+      if (this.overlayEl !== ov) return;
+      (ov.querySelector<HTMLElement>('button:not([disabled])') ?? ov).focus({ preventScroll: true });
+    });
     return ov;
   }
 
-  private closeOverlay(): void {
+  private closeOverlay(restore = true): void {
     this.overlayEl?.remove();
     this.overlayEl = null;
+    for (const el of [this.hudEl, this.wrapEl, this.infoEl, this.barEl, this.handEl]) el.inert = false;
+    if (restore) {
+      const r = this.overlayReturn;
+      this.overlayReturn = null;
+      if (r && r.isConnected && !(r as HTMLButtonElement).disabled) r.focus({ preventScroll: true });
+    }
   }
 
   private showCurtain(): void {
@@ -1208,11 +1387,19 @@ export class GameView implements Stage {
     );
     ov.style.setProperty('--team', TEAM_COLORS[p]);
     this.syncAll();
-    ov.addEventListener('click', () => {
+    // Solo el botón revela la mano, y no enseguida: un doble toque en «Terminar turno» no debe
+    // mostrar la mano del otro jugador.
+    const btn = ov.querySelector<HTMLButtonElement>('[data-act="reveal"]')!;
+    btn.disabled = true;
+    window.setTimeout(() => {
+      btn.disabled = false;
+      if (this.overlayEl === ov) btn.focus({ preventScroll: true });
+    }, 700);
+    btn.addEventListener('click', () => {
       audio.unlock();
       audio.play('turn');
       this.revealed = true;
-      this.closeOverlay();
+      this.closeOverlay(false);
       this.persist();
       this.syncAll();
     });
@@ -1252,6 +1439,7 @@ export class GameView implements Stage {
   }
 
   private showPause(): void {
+    if (this.overlayEl || this.s.winner !== null) return;
     audio.unlock();
     audio.play('click');
     const st = this.app.settings;
@@ -1304,6 +1492,11 @@ export class GameView implements Stage {
     const loser: PlayerId = this.save0.mode === 'local' ? this.s.current : this.save0.ai[0] ? 1 : 0;
     const s: GameState = { ...this.s, winner: other(loser), winReason: 'surrender', ap: 0 };
     this.s = s;
+    // Abandona cualquier turno de la IA o animación en curso.
+    this.epoch++;
+    this.thinkEl?.remove();
+    this.thinkEl = null;
+    this.aiThinking = false;
     this.busy = false;
     this.persist();
     this.syncAll();
@@ -1311,6 +1504,8 @@ export class GameView implements Stage {
   }
 
   private showResult(): void {
+    if (this.resultShown) return;
+    this.resultShown = true;
     clearGame();
     const s = this.s;
     const w = s.winner!;

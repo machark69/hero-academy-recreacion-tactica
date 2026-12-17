@@ -2,13 +2,9 @@ import { applyAction, endTurn, legalActions, makeRng, other } from '../engine';
 import type { Action, GameState, PlayerId } from '../engine';
 import { evalEnd, evalMid, WEIGHTS, type Weights } from './evaluate';
 
-export type Difficulty = 'easy' | 'medium' | 'hard';
+import type { Difficulty } from './levels';
 
-export const DIFFICULTIES: { id: Difficulty; name: string; desc: string }[] = [
-  { id: 'easy', name: 'Aprendiz', desc: 'Comete errores y apenas mira tus amenazas.' },
-  { id: 'medium', name: 'Veterano', desc: 'Elige la mejor acción paso a paso y vigila tus golpes.' },
-  { id: 'hard', name: 'Maestro', desc: 'Planifica el turno entero y anticipa tu respuesta.' },
-];
+export { DIFFICULTIES, type Difficulty } from './levels';
 
 interface Node {
   state: GameState;

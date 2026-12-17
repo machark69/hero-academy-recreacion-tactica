@@ -1,5 +1,6 @@
+import { factionDef, isUnitTile, itemDef, mapDef, sanitizeFirstTurnAp, unitDef, W, H } from '../engine';
 import type { GameState, PlayerId } from '../engine';
-import type { Difficulty } from '../ai/ai';
+import type { Difficulty } from '../ai/levels';
 
 export interface Settings {
   sound: boolean;
@@ -34,7 +35,12 @@ const SAVE_KEY = 'cristalia.save.v1';
 
 export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: false };
 
+// Si el navegador bloquea o llena localStorage, los datos se guardan en memoria durante la sesión:
+// así, por ejemplo, abrir las reglas desde la pausa y volver no pierde la partida.
+const memory = new Map<string, string | null>();
+
 function safeGet(key: string): string | null {
+  if (memory.has(key)) return memory.get(key) ?? null;
   try {
     return localStorage.getItem(key);
   } catch {
@@ -46,16 +52,37 @@ function safeSet(key: string, value: string | null): void {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
+    memory.delete(key);
   } catch {
-    /* almacenamiento lleno o bloqueado: se ignora */
+    memory.set(key, value);
   }
+}
+
+export function getItem(key: string): string | null {
+  return safeGet(key);
+}
+
+export function setItem(key: string, value: string | null): void {
+  safeSet(key, value);
 }
 
 export function loadSettings(): Settings {
   const raw = safeGet(SETTINGS_KEY);
   if (!raw) return { ...DEFAULT_SETTINGS };
   try {
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) };
+    const o = JSON.parse(raw) as Record<string, unknown>;
+    const d = DEFAULT_SETTINGS;
+    const bool = (k: keyof Settings): boolean => (typeof o[k] === 'boolean' ? (o[k] as boolean) : (d[k] as boolean));
+    const vol = typeof o.volume === 'number' && Number.isFinite(o.volume) ? Math.max(0, Math.min(1, o.volume)) : d.volume;
+    return {
+      sound: bool('sound'),
+      volume: vol,
+      fast: bool('fast'),
+      firstTurnAp: sanitizeFirstTurnAp(o.firstTurnAp),
+      showThreat: bool('showThreat'),
+      flip: bool('flip'),
+      tutorialSeen: bool('tutorialSeen'),
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -65,14 +92,79 @@ export function saveSettings(s: Settings): void {
   safeSet(SETTINGS_KEY, JSON.stringify(s));
 }
 
+const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
+const isInt = (n: unknown): n is number => Number.isInteger(n);
+const isBool = (b: unknown): b is boolean => typeof b === 'boolean';
+const known = (fn: () => unknown): boolean => {
+  try {
+    fn();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Comprueba a fondo un estado guardado: una partida corrupta o de otra versión no debe romper el juego. */
+export function validState(s: unknown): s is GameState {
+  if (!s || typeof s !== 'object') return false;
+  const g = s as GameState;
+  if (g.version !== 1 || typeof g.mapId !== 'string' || !known(() => mapDef(g.mapId))) return false;
+  if (!isInt(g.turn) || g.turn < 1 || (g.current !== 0 && g.current !== 1) || !isInt(g.ap) || g.ap < 0 || g.ap > 6) return false;
+  if (!isInt(g.rng) || !isInt(g.nextId) || !isInt(g.firstTurnAp)) return false;
+  if (g.winner !== null && g.winner !== 0 && g.winner !== 1) return false;
+  if (!isBool(g.refundUsed) || !isBool(g.repairUsed)) return false;
+  if (!Array.isArray(g.players) || g.players.length !== 2) return false;
+  const tileOk = (t: unknown) => typeof t === 'string' && (isUnitTile(t) || known(() => itemDef(t)));
+  for (const p of g.players) {
+    if (!p || typeof p.faction !== 'string' || !known(() => factionDef(p.faction))) return false;
+    if (!Array.isArray(p.hand) || p.hand.length > 6 || !p.hand.every(tileOk)) return false;
+    if (!Array.isArray(p.bag) || !p.bag.every(tileOk)) return false;
+  }
+  if (!Array.isArray(g.units) || !Array.isArray(g.crystals)) return false;
+  const seen = new Set<string>();
+  const pos = (x: unknown, y: unknown) => isInt(x) && isInt(y) && x >= 0 && y >= 0 && x < W && y < H;
+  for (const u of g.units) {
+    if (!u || !isInt(u.id) || typeof u.def !== 'string' || !known(() => unitDef(u.def))) return false;
+    if ((u.owner !== 0 && u.owner !== 1) || !pos(u.x, u.y) || !isBool(u.ko)) return false;
+    if (typeof u.hp !== 'number' || typeof u.maxHp !== 'number' || u.hp < 0 || u.hp > u.maxHp) return false;
+    if (!Array.isArray(u.items) || !u.items.every((i) => known(() => itemDef(i)))) return false;
+    if (typeof u.scroll !== 'number' || !isBool(u.shell) || !isBool(u.weak) || !isInt(u.poison) || typeof u.poisonDmg !== 'number' || !isInt(u.koTurn)) return false;
+    const k = `${u.x},${u.y}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+  }
+  for (const c of g.crystals) {
+    if (!c || !isInt(c.id) || (c.owner !== 0 && c.owner !== 1) || !pos(c.x, c.y) || typeof c.hp !== 'number' || typeof c.maxHp !== 'number') return false;
+    const k = `${c.x},${c.y}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+  }
+  const st = g.stats;
+  if (!st || !['kos', 'crystalDmg', 'damage', 'healing', 'actions'].every((k) => Array.isArray((st as unknown as Record<string, unknown>)[k]))) return false;
+  return true;
+}
+
+export function validSave(g: unknown): g is SavedGame {
+  if (!g || typeof g !== 'object') return false;
+  const v = g as SavedGame;
+  if (v.version !== 1 || (v.mode !== 'ai' && v.mode !== 'local') || !DIFFICULTIES.includes(v.difficulty)) return false;
+  if (!Array.isArray(v.ai) || v.ai.length !== 2 || !v.ai.every(isBool) || (v.ai[0] && v.ai[1])) return false;
+  if (!isBool(v.revealed) || !Array.isArray(v.undo)) return false;
+  return validState(v.state) && v.undo.every(validState);
+}
+
 export function loadGame(): SavedGame | null {
   const raw = safeGet(SAVE_KEY);
   if (!raw) return null;
   try {
-    const g = JSON.parse(raw) as SavedGame;
-    if (g.version !== 1 || !g.state || g.state.winner !== null) return null;
+    const g = JSON.parse(raw) as unknown;
+    if (!validSave(g) || g.state.winner !== null) {
+      safeSet(SAVE_KEY, null);
+      return null;
+    }
     return g;
   } catch {
+    safeSet(SAVE_KEY, null);
     return null;
   }
 }

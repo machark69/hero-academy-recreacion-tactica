@@ -34,7 +34,7 @@ export function itemTargetText(it: ItemDef): string {
     case 'aoe':
       return 'En cualquier casilla con algún enemigo, cristal rival o cadáver enemigo en el área.';
     case 'scroll':
-      return 'Sobre un aliado vivo: su próximo ataque se multiplica.';
+      return 'Sobre un aliado vivo: su próximo ataque o curación se multiplica.';
     case 'shell':
       return 'Sobre un aliado vivo: el próximo daño que reciba se reduce a la mitad.';
   }
@@ -49,7 +49,7 @@ export function unitStatsGrid(d: UnitDef, s?: GameState, u?: UnitState): HTMLEle
   const pr = s && u ? effRes(s, u, 'phys') : d.physRes;
   const mr = s && u ? effRes(s, u, 'mag') : d.magRes;
   const mv = u ? effMove(u) : d.move;
-  const range = d.attack.quake ? '1 (área)' : d.minRange ? `${d.minRange}–${d.range}` : String(d.range);
+  const range = rangeText(d);
   return h(
     'div',
     { class: 'stats' },
@@ -62,10 +62,32 @@ export function unitStatsGrid(d: UnitDef, s?: GameState, u?: UnitState): HTMLEle
   );
 }
 
-export function quickLine(d: UnitDef, s?: GameState, u?: UnitState): string {
+/** Iconos mínimos de las estadísticas rápidas (vida, poder, movimiento, alcance). */
+const QI = {
+  hp: '<svg viewBox="0 0 16 16"><path d="M8 14.2 2.4 8.7a3.4 3.4 0 0 1 5.6-4.4 3.4 3.4 0 0 1 5.6 4.4Z" fill="#ff7d8c"/></svg>',
+  pow: '<svg viewBox="0 0 16 16"><path d="M3.2 12.8 12.6 3.4M9.6 3h3.4v3.4M2.6 9.6l3.8 3.8" fill="none" stroke="#ffd25a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  mov: '<svg viewBox="0 0 16 16"><path d="M2.5 8h9.5M8.6 4.2 12.4 8l-3.8 3.8" fill="none" stroke="#9fd8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  rng: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="#c7b6ff" stroke-width="1.9"/><circle cx="8" cy="8" r="2" fill="#c7b6ff"/></svg>',
+} as const;
+
+function rangeText(d: UnitDef): string {
+  return d.attack.quake ? '1 (área)' : d.minRange ? `${d.minRange}–${d.range}` : String(d.range);
+}
+
+/** Línea compacta de estadísticas con iconos; el lector de pantalla oye las etiquetas completas. */
+export function quickLine(d: UnitDef, s?: GameState, u?: UnitState): HTMLElement {
   const power = s && u ? effPower(s, u) : d.power;
-  const hp = u ? `${u.hp}/${u.maxHp}` : `${d.hp}`;
-  return `Vida ${hp} · Poder ${power} · Mov ${u ? effMove(u) : d.move} · Alc ${d.range}`;
+  const mv = u ? effMove(u) : d.move;
+  const chip = (label: string, icon: string, value: string | number, up = false) =>
+    h('span', { class: `qs${up ? ' up' : ''}`, title: label }, h('span', { class: 'qi', 'aria-hidden': 'true', html: icon }), h('span', { class: 'sr' }, `${label}: `), String(value));
+  return h(
+    'span',
+    { class: 'qstats' },
+    chip('Vida', QI.hp, u ? `${u.hp}/${u.maxHp}` : d.hp, !!u && u.maxHp > d.hp),
+    chip('Poder', QI.pow, power, power > d.power),
+    chip('Movimiento', QI.mov, mv, mv > d.move),
+    chip('Alcance', QI.rng, d.attack.quake ? '1' : d.minRange ? `${d.minRange}–${d.range}` : d.range),
+  );
 }
 
 export function unitTags(s: GameState, u: UnitState): HTMLElement {
@@ -88,7 +110,7 @@ export function abilityBlock(d: UnitDef): HTMLElement {
   return h('div', { class: 'ability', html: `<em>Habilidad.</em> ${d.ability}` });
 }
 
-export function unitHeader(d: UnitDef, team: 0 | 1 | null, sub: string): HTMLElement {
+export function unitHeader(d: UnitDef, team: 0 | 1 | null, sub: string | HTMLElement): HTMLElement {
   return h('div', { class: 'ihead' }, tk(unitSVG(d.id, team)), h('div', { class: 't' }, h('b', null, d.name), h('small', null, sub)));
 }
 
@@ -108,7 +130,7 @@ export function tileBlock(kind: Exclude<ReturnType<typeof cellAt>['kind'], 'plai
   const info = TILE_INFO[kind];
   return h(
     'div',
-    { class: 'ihead' },
+    { class: 'ihead tilehead' },
     h('span', { class: 'tileicon', style: { background: `${info.color}22`, boxShadow: `inset 0 0 0 2px ${info.color}88`, borderRadius: '10px', width: '46px', height: '46px', padding: '8px', flex: 'none' }, html: tileIcon(kind, team) }),
     h('div', { class: 't' }, h('b', null, `Casilla de ${info.name}`), h('small', null, info.desc)),
   );

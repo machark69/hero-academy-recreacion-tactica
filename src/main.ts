@@ -10,7 +10,7 @@ import type { PlayerId } from './engine';
 import { audio } from './ui/audio';
 import { GameView, type AppApi } from './ui/game';
 import { menuScreen, rulesScreen, settingsScreen, setupScreen, type SetupChoice } from './ui/screens';
-import { clearGame, loadGame, loadSettings, saveGame, saveSettings, type Mode, type SavedGame, type Settings } from './ui/storage';
+import { clearGame, getItem, loadGame, loadSettings, saveGame, saveSettings, setItem, type Mode, type SavedGame, type Settings } from './ui/storage';
 
 class App implements AppApi {
   settings: Settings = loadSettings();
@@ -23,10 +23,11 @@ class App implements AppApi {
     audio.enabled = this.settings.sound;
     audio.setVolume(this.settings.volume);
     try {
-      const raw = localStorage.getItem('cristalia.setup.v1');
-      if (raw) this.lastSetup = JSON.parse(raw) as Partial<SetupChoice>;
+      const raw = getItem('cristalia.setup.v1');
+      const o = raw ? (JSON.parse(raw) as unknown) : null;
+      if (o && typeof o === 'object') this.lastSetup = o as Partial<SetupChoice>;
     } catch {
-      /* sin almacenamiento */
+      /* configuración ilegible: se ignora */
     }
   }
 
@@ -70,11 +71,7 @@ class App implements AppApi {
 
   private start(c: SetupChoice): void {
     this.lastSetup = c;
-    try {
-      localStorage.setItem('cristalia.setup.v1', JSON.stringify(c));
-    } catch {
-      /* ignorar */
-    }
+    setItem('cristalia.setup.v1', JSON.stringify(c));
     const pickFaction = (id: string, avoid?: string) => {
       if (id !== 'random') return id;
       const pool = FACTIONS.map((f) => f.id).filter((f) => f !== avoid);
@@ -98,9 +95,18 @@ class App implements AppApi {
   private play(g: SavedGame): void {
     this.show(document.createElement('div'));
     this.root.replaceChildren();
-    const view = new GameView(this, g);
-    this.game = view;
-    view.mount(this.root);
+    try {
+      const view = new GameView(this, g);
+      this.game = view;
+      view.mount(this.root);
+    } catch (e) {
+      // Una partida guardada que no se puede abrir no debe dejar la pantalla en blanco.
+      console.error(e);
+      this.game?.dispose();
+      this.game = null;
+      clearGame();
+      this.goMenu();
+    }
   }
 
   private continueGame(): void {

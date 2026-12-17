@@ -139,7 +139,11 @@ class Player {
         break;
       case 'end':
         await this.press('[data-act="end"]');
-        if (state.ap > 0) await this.press('[data-act="end"]');
+        if (state.ap > 0) {
+          // La confirmación ignora un segundo toque demasiado rápido (protección contra el doble toque).
+          await this.page.waitForTimeout(500);
+          await this.press('[data-act="end"]');
+        }
         break;
     }
     this.actions++;
