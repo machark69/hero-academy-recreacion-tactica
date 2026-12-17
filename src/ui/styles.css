@@ -168,7 +168,8 @@ svg {
 
 @keyframes screen-in {
   from {
-    opacity: 0;
+    /* 0,01 y no 0: con opacidad 0 Chrome no registra el primer pintado (FCP/LCP) de la pantalla. */
+    opacity: 0.01;
     transform: translateY(10px);
   }
 }
