@@ -1814,7 +1814,20 @@ h3.section {
   color: var(--muted);
   font-weight: 800;
   font-size: 0.72rem;
+}
+
+.log .lg {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 2px 9px;
   margin-top: 4px;
+  border-left: 2px solid color-mix(in srgb, var(--team) 70%, transparent);
+}
+
+.log .li.sys {
+  color: #ffb08a;
+  font-weight: 800;
 }
 
 .log .d {

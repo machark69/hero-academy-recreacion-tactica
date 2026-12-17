@@ -288,12 +288,15 @@ if (!BASE) {
 
 const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1440, height: 900 };
-const runs = [
-  () => checkScreens({ name: 'movil', viewport: PHONE, touch: true }),
-  () => checkScreens({ name: 'escritorio', viewport: DESK, touch: false }),
-  () => playGame({ name: 'movil-vs-ia', viewport: PHONE, touch: true, mode: 'ai', factions: ['alba', 'forja'], map: 'vado', difficulty: 'medium' }),
-  () => playGame({ name: 'escritorio-2j', viewport: DESK, touch: false, mode: 'local', factions: ['marea', 'espinas'], map: 'faro', difficulty: 'medium' }),
+const ALL = [
+  ['movil', () => checkScreens({ name: 'movil', viewport: PHONE, touch: true })],
+  ['escritorio', () => checkScreens({ name: 'escritorio', viewport: DESK, touch: false })],
+  ['movil-vs-ia', () => playGame({ name: 'movil-vs-ia', viewport: PHONE, touch: true, mode: 'ai', factions: ['alba', 'forja'], map: 'vado', difficulty: 'medium' })],
+  ['escritorio-2j', () => playGame({ name: 'escritorio-2j', viewport: DESK, touch: false, mode: 'local', factions: ['marea', 'espinas'], map: 'faro', difficulty: 'medium' })],
 ];
+// E2E_ONLY=movil-vs-ia,escritorio-2j limita las pruebas que se ejecutan.
+const only = process.env.E2E_ONLY?.split(',').map((s) => s.trim());
+const runs = ALL.filter(([n]) => !only || only.includes(n)).map(([, run]) => run);
 const REASON = { crystals: 'cristales', units: 'eliminación', surrender: 'rendición' };
 let failed = 0;
 try {

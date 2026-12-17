@@ -585,7 +585,7 @@ export class GameView implements Stage {
   private undo(): void {
     if (!this.isInteractive() || this.undoStack.length === 0) return;
     this.s = this.undoStack.pop()!;
-    if (this.log.length && this.log[0].p === this.s.current && !this.log[0].sep) this.log.shift();
+    if (this.log.length && this.log[0].turn === this.s.turn && !this.log[0].sys) this.log.shift();
     this.sel = { kind: 'none' };
     this.pending = null;
     this.hover = null;
@@ -945,7 +945,8 @@ export class GameView implements Stage {
 
   // ───────────── Registro de jugadas ─────────────
 
-  private log: { p: PlayerId; html: string; sep?: boolean }[] = [];
+  /** Registro de jugadas, la más reciente primero. */
+  private log: { turn: number; p: PlayerId; html: string; sys?: boolean }[] = [];
 
   private who(p: PlayerId): string {
     return `<b style="color:${TEAM_COLORS[p]}">${this.playerLabel(p).short}</b>`;
@@ -992,18 +993,32 @@ export class GameView implements Stage {
       case 'end': {
         const ero = events.find((e) => e.t === 'erosion');
         const next = events.find((e) => e.t === 'turn');
-        if (next && next.t === 'turn') this.log.unshift({ p: next.player, html: `Turno ${next.turn}${ero && ero.t === 'erosion' ? ` · erosión −${ero.amount}` : ''}`, sep: true });
+        if (ero && ero.t === 'erosion' && next && next.t === 'turn') {
+          const lost = events.reduce((s, e) => s + (e.t === 'damage' && e.kind === 'true' && e.target.kind === 'crystal' ? e.amount : 0), 0);
+          this.log.unshift({ turn: next.turn, p: next.player, html: `Erosión: cristales de ${this.who(ero.player)} <span class="d">−${lost || ero.amount}</span>`, sys: true });
+        }
         break;
       }
     }
-    if (txt) this.log.unshift({ p, html: `${this.who(p)} ${txt}${fx ? ` ${fx}` : ''}` });
-    if (this.log.length > 60) this.log.length = 60;
+    if (txt) this.log.unshift({ turn: before.turn, p, html: `${txt.charAt(0).toUpperCase()}${txt.slice(1)}${fx ? ` ${fx}` : ''}` });
+    if (this.log.length > 80) this.log.length = 80;
   }
 
   private logBlock(): HTMLElement {
     const box = h('div', { class: 'log' }, h('div', { class: 'lh' }, 'Registro'));
     if (!this.log.length) box.append(h('div', { class: 'li sep' }, 'Aún no hay jugadas.'));
-    for (const l of this.log) box.append(h('div', { class: `li ${l.sep ? 'sep' : ''}`, html: l.html }));
+    // Agrupado por turno: el turno más reciente arriba y, dentro de cada turno, en orden cronológico.
+    for (let i = 0; i < this.log.length; ) {
+      const { turn } = this.log[i];
+      let j = i;
+      while (j < this.log.length && this.log[j].turn === turn) j++;
+      const group = this.log.slice(i, j).reverse();
+      const actor = group.find((l) => !l.sys)?.p ?? group[0].p;
+      const g = h('div', { class: 'lg', style: { '--team': TEAM_COLORS[actor] } as unknown as Record<string, string> }, h('div', { class: 'li sep', html: `Turno ${turn} · ${this.who(actor)}` }));
+      for (const l of group) g.append(h('div', { class: `li ${l.sys ? 'sys' : ''}`, html: l.html }));
+      box.append(g);
+      i = j;
+    }
     return box;
   }
 
