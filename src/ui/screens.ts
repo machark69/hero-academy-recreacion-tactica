@@ -408,7 +408,15 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
     };
     return b;
   };
-  const row = (title: string, desc: string, ctl: HTMLElement) => h('div', { class: 'setting' }, h('div', null, h('b', null, title), h('small', null, desc)), ctl);
+  let rowId = 0;
+  // El título y la descripción de cada fila dan nombre y descripción accesibles a su control.
+  const row = (title: string, desc: string, ctl: HTMLElement) => {
+    const id = `set-${++rowId}`;
+    // Solo los controles sin texto propio (interruptores, grupos) toman el título como nombre.
+    if (!ctl.hasAttribute('aria-label') && (ctl.getAttribute('role') === 'group' || !ctl.textContent?.trim())) ctl.setAttribute('aria-labelledby', `${id}-t`);
+    if (desc) ctl.setAttribute('aria-describedby', `${id}-d`);
+    return h('div', { class: 'setting' }, h('div', null, h('b', { id: `${id}-t` }, title), h('small', { id: `${id}-d` }, desc)), ctl);
+  };
   const vol = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(st.volume), 'aria-label': 'Volumen' }) as HTMLInputElement;
   vol.oninput = () => {
     st.volume = Number(vol.value);
@@ -416,7 +424,7 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
     save();
   };
   vol.onchange = () => audio.play('hit');
-  const seg = h('div', { class: 'seg' });
+  const seg = h('div', { class: 'seg', role: 'group' });
   const renderSeg = () => {
     const hadFocus = seg.contains(document.activeElement);
     seg.replaceChildren(

@@ -339,6 +339,7 @@ export class GameView implements Stage {
     this.root.classList.toggle('short', short);
     this.root.classList.toggle('roomy', portrait && window.innerWidth >= 700);
     this.root.classList.toggle('compact', portrait && window.innerHeight < 720);
+    this.root.classList.toggle('tight', portrait && window.innerHeight < 720);
     if (reoriented || shortChanged) {
       this.renderBar();
       this.renderInfo();
@@ -346,7 +347,8 @@ export class GameView implements Stage {
     const rect = this.wrapEl.getBoundingClientRect();
     const cols = this.portrait ? H : W;
     const rows = this.portrait ? W : H;
-    const cell = Math.max(28, Math.floor(Math.min(rect.width / cols, rect.height / rows, 132)));
+    // Mínimo de 20 px: en pantallas diminutas es preferible un tablero pequeño a uno que se salga de su sitio.
+    const cell = Math.max(20, Math.floor(Math.min(rect.width / cols, rect.height / rows, 132)));
     if (!force && cell === this.cell && this.boardEl.dataset.o === `${this.portrait}${this.viewer}`) return;
     this.cell = cell;
     this.boardEl.dataset.o = `${this.portrait}${this.viewer}`;
@@ -1006,7 +1008,8 @@ export class GameView implements Stage {
           'div',
           { class: 'who' },
           h('div', { class: 'name' }, h('span', { class: 'short' }, label.short), h('span', { class: 'long' }, label.long), h('small', null, f.name)),
-          h('div', { class: 'meta' }, cbar, h('span', { class: 'units', title: 'Unidades que le quedan: en pie en el tablero, en la mano y en la bolsa', html: `${ICON.pawn}${unitsRemaining(this.s, p)}` })),
+          h('div', { class: 'meta', 'aria-hidden': 'true' }, cbar, h('span', { class: 'units', title: 'Unidades que le quedan: en pie en el tablero, en la mano y en la bolsa', html: `${ICON.pawn}${unitsRemaining(this.s, p)}` })),
+          h('span', { class: 'sr' }, `, cristales: ${crystals.map((c) => (c.hp > 0 ? `${c.hp} de vida` : 'roto')).join(' y ')}; ${unitsRemaining(this.s, p)} unidades`),
         ),
       );
       el.style.setProperty('--team', TEAM_COLORS[p]);
@@ -1023,7 +1026,7 @@ export class GameView implements Stage {
 
   private renderBar(prevAp?: number): void {
     clear(this.barEl);
-    const ap = h('div', { class: 'ap', title: 'Acciones restantes' }, h('div', { class: 'lbl' }, 'Acciones', h('b', null, String(Math.max(0, this.s.ap)))));
+    const ap = h('div', { class: 'ap', title: 'Acciones restantes' }, h('div', { class: 'lbl' }, h('span', { class: 'word' }, 'Acciones'), h('b', null, String(Math.max(0, this.s.ap)))));
     for (let i = 0; i < 5; i++) {
       const on = i < this.s.ap;
       const gone = prevAp !== undefined && !on && i < prevAp;

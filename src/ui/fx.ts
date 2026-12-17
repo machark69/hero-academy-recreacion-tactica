@@ -26,8 +26,15 @@ const MELEE: AttackStyle[] = ['slash', 'bite', 'quake'];
 
 const STATUS_TEXT = { weak: 'Debilitado', poison: 'Envenenado', shell: 'Concha', scroll: 'Pergamino' } as const;
 
+/** Preferencia del sistema «reducir movimiento»: sin sacudidas ni lluvias de partículas. */
+const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
 export class Fx {
   constructor(private st: Stage) {}
+
+  private get calm(): boolean {
+    return !!reducedMotion?.matches;
+  }
 
   private ms(v: number): number {
     return Math.max(16, Math.round(v * this.st.speed));
@@ -108,6 +115,7 @@ export class Fx {
   }
 
   shakeBoard(strength = 1): void {
+    if (this.calm) return;
     const k = strength;
     this.st.boardEl.animate(
       [
@@ -229,6 +237,7 @@ export class Fx {
   }
 
   private shards(x: number, y: number, color: string): void {
+    if (this.calm) return;
     const c = this.st.center(x, y);
     for (let i = 0; i < 16; i++) {
       const s = h('div', { class: 'shard' });

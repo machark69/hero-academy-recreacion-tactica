@@ -685,12 +685,66 @@ h3.section {
   line-height: 16px;
   text-align: center;
   color: #fff;
-  text-shadow: 0 1px 2px #000;
+  /* Contorno oscuro: el número se lee igual sobre el relleno del color del equipo que sobre el fondo vacío. */
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 2px #000;
   font-variant-numeric: tabular-nums;
 }
 
 .plate.p1 .meta {
   justify-content: flex-end;
+}
+
+/* Vertical: el recuento de unidades sube junto al nombre y los cristales ocupan su propia línea,
+   así nada se sale de la placa aunque la pantalla sea estrecha. */
+.game:not(.landscape):not(.roomy) .plate .who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 4px;
+  row-gap: 3px;
+}
+
+.game:not(.landscape):not(.roomy) .plate .meta {
+  display: contents;
+}
+
+.game:not(.landscape):not(.roomy) .plate .name {
+  grid-area: 1 / 1;
+}
+
+.game:not(.landscape):not(.roomy) .plate .units {
+  grid-area: 1 / 2;
+  font-size: 0.74rem;
+}
+
+.game:not(.landscape):not(.roomy) .plate .cbar {
+  grid-area: 2 / 1 / 3 / 3;
+}
+
+.game:not(.landscape):not(.roomy) .plate.p1 .who {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.game:not(.landscape):not(.roomy) .plate.p1 .name {
+  grid-area: 1 / 2;
+}
+
+.game:not(.landscape):not(.roomy) .plate.p1 .units {
+  grid-area: 1 / 1;
+}
+
+.game:not(.landscape):not(.roomy) .plate.p1 .cbar {
+  justify-self: end;
+}
+
+.game:not(.landscape):not(.roomy) .cbar i {
+  flex: 0 1 22px;
+  min-width: 10px;
+}
+
+.game:not(.landscape):not(.roomy) .cbar {
+  display: flex;
+  max-width: 100%;
 }
 
 .cbar {
@@ -2380,12 +2434,12 @@ h3.section {
   margin-bottom: 8px;
 }
 
+/* Las pestañas pasan a otra línea en vez de esconderse en un carril con desplazamiento. */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .tabs .chip {
@@ -2521,12 +2575,131 @@ input[type='range'] {
     height: 30px;
   }
   .bar .end {
-    min-width: 112px;
+    min-width: 0;
+    padding: 0.4em 0.6em;
+    line-height: 1.1;
+  }
+  .ap {
+    padding: 6px 8px;
+    gap: 4px;
   }
   .ap i {
     width: 15px;
     height: 15px;
   }
+}
+
+/* Muy estrecho: la palabra «Acciones» queda solo para el lector de pantalla. */
+@media (max-width: 340px) {
+  .ap .lbl .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ap i {
+    width: 13px;
+    height: 13px;
+  }
+  .game:not(.landscape) .bar .undo {
+    width: 42px;
+  }
+  /* El marcador superior no cabe con retratos: se quedan nombre, cristales y unidades. */
+  .hud .plate .tk {
+    display: none;
+  }
+  .hud .plate {
+    padding: 4px 7px;
+  }
+  .plate .meta {
+    gap: 5px;
+  }
+  .cbar i {
+    width: 16px;
+  }
+  .hud .menu-btn {
+    width: 36px;
+  }
+}
+
+/* Vertical bajo (móvil pequeño con las barras del navegador): todo más apretado para dar sitio al tablero. */
+.game.tight {
+  gap: 4px;
+  padding-top: calc(4px + var(--safe-top));
+  padding-bottom: calc(5px + var(--safe-bottom));
+}
+
+.game.tight .hud .menu-btn {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+}
+
+.game.tight .plate {
+  padding: 3px 7px;
+}
+
+.game.tight .plate .tk {
+  width: 28px;
+  height: 28px;
+}
+
+.game.tight .info {
+  height: 78px;
+  padding: 5px 8px;
+}
+
+.game.tight .ihead .tk,
+.game.tight .ihead .tileicon {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+.game.tight .ihead .t b {
+  font-size: 0.86rem;
+}
+
+.game.tight .ihead .t small,
+.game.tight .info .hint {
+  font-size: 0.74rem;
+}
+
+.game.tight .ihead .btn.small {
+  min-height: 34px;
+}
+
+.game.tight .lastlog {
+  min-height: 26px;
+  padding: 2px 8px;
+}
+
+.game.tight .ap,
+.game.tight .bar .btn {
+  min-height: 44px;
+}
+
+.game.tight .bar .end {
+  font-size: 0.95rem;
+}
+
+.game.tight .hand {
+  gap: 5px;
+}
+
+.game.tight .htile {
+  max-height: 52px;
+}
+
+.game.tight .hand .bag {
+  width: 40px;
+}
+
+.game.tight .hand .bag .ic {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 0;
 }
 
 /* Móvil en horizontal: tablero a la izquierda, controles en columna. */
@@ -2680,5 +2853,7 @@ input[type='range'] {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
