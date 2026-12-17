@@ -9,19 +9,26 @@ export interface NewGameOptions {
   seed: number;
   /** Jugador que empieza. */
   first: PlayerId;
-  /** Acciones del primer turno del jugador inicial (regla de liga: 3). */
+  /** Acciones del primer turno del jugador inicial (regla original: 3). */
   firstTurnAp?: number;
+}
+
+/** Acciones del primer turno: entero entre 1 y 5; cualquier valor no válido vuelve a 3 (la regla original). */
+export function sanitizeFirstTurnAp(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 3;
+  return Math.max(1, Math.min(AP_PER_TURN, Math.round(v)));
 }
 
 export function newGame(o: NewGameOptions): GameState {
   const map = parseMap(o.mapId);
+  const firstAp = sanitizeFirstTurnAp(o.firstTurnAp);
   const s: GameState = {
     version: 1,
     mapId: o.mapId,
     turn: 1,
     current: o.first,
-    ap: Math.max(1, Math.min(AP_PER_TURN, o.firstTurnAp ?? 3)),
-    firstTurnAp: Math.max(1, Math.min(AP_PER_TURN, o.firstTurnAp ?? 3)),
+    ap: firstAp,
+    firstTurnAp: firstAp,
     players: [
       { faction: o.factions[0], hand: [], bag: factionBag(o.factions[0]) },
       { faction: o.factions[1], hand: [], bag: factionBag(o.factions[1]) },
@@ -40,7 +47,7 @@ export function newGame(o: NewGameOptions): GameState {
   return s;
 }
 
-/** Mano inicial de 6 con al menos MIN_OPENING_UNITS unidades (ayuda propia de Cristalia). */
+/** Mano inicial de 6 con al menos MIN_OPENING_UNITS (3) unidades, como en el original. */
 export function drawOpeningHand(s: GameState, p: PlayerId): void {
   const pl = s.players[p];
   while (pl.hand.length < HAND_SIZE && drawTile(s, p) !== undefined);

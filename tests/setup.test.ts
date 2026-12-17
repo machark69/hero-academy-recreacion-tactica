@@ -3,7 +3,7 @@ import {
   area3, cloneState, dirTo, factionBag, FACTIONS, hashSeed, isUnitTile, ITEMS, itemDef, makeRng, MAPS, mapDef, newGame,
   parseMap, UNITS, unitDef, factionDef, legalActions, applyAction,
 } from '../src/engine';
-import { drawOpeningHand } from '../src/engine/setup';
+import { drawOpeningHand, sanitizeFirstTurnAp } from '../src/engine/setup';
 
 describe('datos', () => {
   it('cada facción tiene 13 unidades y 15 ítems (28 fichas)', () => {
@@ -19,7 +19,7 @@ describe('datos', () => {
     expect(ITEMS).toHaveLength(24);
   });
 
-  it('los mapas son simétricos y tienen 2 cristales y 3 despliegues por bando', () => {
+  it('los mapas son simétricos y tienen 2 cristales y 2 despliegues por bando en su columna trasera', () => {
     const mirror: Record<string, string> = { D: 'd', d: 'D', C: 'c', c: 'C' };
     for (const m of MAPS) {
       for (const row of m.rows) {
@@ -32,8 +32,10 @@ describe('datos', () => {
       const p = parseMap(m.id);
       expect(p.crystals.filter((c) => c.owner === 0)).toHaveLength(2);
       expect(p.crystals.filter((c) => c.owner === 1)).toHaveLength(2);
-      expect(p.deploy[0]).toHaveLength(3);
-      expect(p.deploy[1]).toHaveLength(3);
+      expect(p.deploy[0]).toHaveLength(2);
+      expect(p.deploy[1]).toHaveLength(2);
+      expect(p.deploy[0].every((i) => i % 9 === 0)).toBe(true);
+      expect(p.deploy[1].every((i) => i % 9 === 8)).toBe(true);
       expect(parseMap(m.id)).toBe(p);
     }
   });
@@ -57,16 +59,28 @@ describe('datos', () => {
 });
 
 describe('preparación de partida', () => {
-  it('reparte manos de 6 con al menos 2 unidades y 4 cristales de 4500', () => {
+  it('reparte manos de 6 con al menos 3 unidades y 4 cristales de 4500', () => {
     for (let seed = 0; seed < 300; seed++) {
       const s = newGame({ factions: ['alba', 'espinas'], mapId: 'faro', seed, first: 0 });
       for (const p of s.players) {
         expect(p.hand).toHaveLength(6);
         expect(p.bag).toHaveLength(22);
-        expect(p.hand.filter(isUnitTile).length).toBeGreaterThanOrEqual(2);
+        expect(p.hand.filter(isUnitTile).length).toBeGreaterThanOrEqual(3);
       }
       expect(s.crystals.map((c) => c.hp)).toEqual([4500, 4500, 4500, 4500]);
     }
+  });
+
+  it('las acciones del primer turno se sanean a un entero entre 1 y 5', () => {
+    expect(sanitizeFirstTurnAp(undefined)).toBe(3);
+    expect(sanitizeFirstTurnAp(Number.NaN)).toBe(3);
+    expect(sanitizeFirstTurnAp(Infinity)).toBe(3);
+    expect(sanitizeFirstTurnAp('5')).toBe(3);
+    expect(sanitizeFirstTurnAp(2.6)).toBe(3);
+    expect(sanitizeFirstTurnAp(0)).toBe(1);
+    expect(sanitizeFirstTurnAp(9)).toBe(5);
+    const s = newGame({ factions: ['alba', 'alba'], mapId: 'vado', seed: 1, first: 1, firstTurnAp: Number.NaN });
+    expect(s).toMatchObject({ ap: 3, firstTurnAp: 3, current: 1 });
   });
 
   it('la mano inicial respeta el mínimo aunque la bolsa tenga pocas unidades', () => {

@@ -1,6 +1,8 @@
-import { cellAt, TILE_ASSAULT, unitDef } from './data';
-import { crystalAt, DIRS, dist, effPower, effRes, inBounds, occupied, other, unitAt } from './state';
-import type { CrystalState, GameEvent, GameState, ItemDef, PlayerId, Pos, UnitState } from './types';
+import { unitDef, W } from './data';
+import {
+  assaultBonus, crystalAt, DIRS, dist, effPower, effRes, inBounds, isEnemyDeploy, occupied, other, roundAmount, unitAt,
+} from './state';
+import type { CrystalState, GameEvent, GameState, ItemDef, PlayerId, Pos, RemoveReason, UnitState } from './types';
 
 /** Contexto mutable de resolución: estado ya clonado + lista de eventos. */
 export interface Ctx {
@@ -15,11 +17,11 @@ export function dirTo(from: Pos, to: Pos): Pos {
   return { x: 0, y: Math.sign(dy) };
 }
 
+/** Noquea a una unidad. Conserva su equipo y el pergamino pendiente (como en el original); pierde los estados. */
 export function knockOut(ctx: Ctx, u: UnitState): void {
   u.ko = true;
   u.hp = 0;
   u.koTurn = ctx.s.turn;
-  u.scroll = 0;
   u.shell = false;
   u.weak = false;
   u.poison = 0;
@@ -30,9 +32,9 @@ export function knockOut(ctx: Ctx, u: UnitState): void {
 
 export function damageUnit(ctx: Ctx, u: UnitState, raw: number, kind: 'phys' | 'mag' | 'true' | 'poison'): number {
   if (u.ko) return 0;
-  let amount = Math.max(0, Math.round(raw));
+  let amount = Math.max(0, roundAmount(raw));
   if (u.shell && amount > 0 && kind !== 'poison') {
-    amount = Math.round(amount / 2);
+    amount = roundAmount(amount / 2);
     u.shell = false;
   }
   const dealt = Math.min(amount, u.hp);
@@ -45,7 +47,7 @@ export function damageUnit(ctx: Ctx, u: UnitState, raw: number, kind: 'phys' | '
 
 export function damageCrystal(ctx: Ctx, c: CrystalState, raw: number, kind: 'phys' | 'mag' | 'true'): number {
   if (c.hp <= 0) return 0;
-  const amount = Math.max(0, Math.round(raw));
+  const amount = Math.max(0, roundAmount(raw));
   const dealt = Math.min(amount, c.hp);
   c.hp -= dealt;
   ctx.s.stats.crystalDmg[other(c.owner)] += dealt;
@@ -56,7 +58,7 @@ export function damageCrystal(ctx: Ctx, c: CrystalState, raw: number, kind: 'phy
 
 export function healUnit(ctx: Ctx, u: UnitState, raw: number): number {
   if (u.ko) return 0;
-  const add = Math.max(0, Math.min(Math.round(raw), u.maxHp - u.hp));
+  const add = Math.max(0, Math.min(roundAmount(raw), u.maxHp - u.hp));
   if (add <= 0) return 0;
   u.hp += add;
   ctx.s.stats.healing[u.owner] += add;
@@ -65,7 +67,7 @@ export function healUnit(ctx: Ctx, u: UnitState, raw: number): number {
 }
 
 export function healCrystal(ctx: Ctx, c: CrystalState, raw: number): number {
-  const add = Math.max(0, Math.min(Math.round(raw), c.maxHp - c.hp));
+  const add = Math.max(0, Math.min(roundAmount(raw), c.maxHp - c.hp));
   if (c.hp <= 0 || add <= 0) return 0;
   c.hp += add;
   ctx.s.stats.healing[c.owner] += add;
@@ -75,23 +77,27 @@ export function healCrystal(ctx: Ctx, c: CrystalState, raw: number): number {
 
 export function reviveUnit(ctx: Ctx, u: UnitState, raw: number): void {
   u.ko = false;
-  u.hp = Math.max(1, Math.min(u.maxHp, Math.round(raw)));
+  u.hp = Math.max(1, Math.min(u.maxHp, roundAmount(raw)));
   ctx.s.stats.healing[u.owner] += u.hp;
   ctx.ev.push({ t: 'revive', unit: u.id, x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp });
 }
 
+/**
+ * Empuja una unidad (o su cadáver) una casilla si el destino está libre. Una unidad en pie nunca acaba en una
+ * casilla de despliegue rival; un cadáver sí (quien despliegue allí lo pisoteará).
+ */
 export function pushUnit(ctx: Ctx, u: UnitState, d: Pos): void {
-  if (u.ko) return;
   const nx = u.x + d.x;
   const ny = u.y + d.y;
   if (!inBounds(nx, ny) || occupied(ctx.s, nx, ny)) return;
+  if (!u.ko && isEnemyDeploy(ctx.s, u.owner, nx, ny)) return;
   const from = { x: u.x, y: u.y };
   u.x = nx;
   u.y = ny;
   ctx.ev.push({ t: 'push', unit: u.id, from, to: { x: nx, y: ny } });
 }
 
-export function removeUnit(ctx: Ctx, u: UnitState, reason: 'expired' | 'stomp' | 'aoe'): void {
+export function removeUnit(ctx: Ctx, u: UnitState, reason: RemoveReason): void {
   ctx.s.units = ctx.s.units.filter((v) => v.id !== u.id);
   ctx.ev.push({ t: 'remove', unit: u.id, x: u.x, y: u.y, reason });
 }
@@ -108,6 +114,15 @@ const enemyCrystalAt = (s: GameState, owner: PlayerId, x: number, y: number): Cr
   return c && c.owner !== owner && c.hp > 0 ? c : undefined;
 };
 
+/** Aplica veneno sin rebajar uno más fuerte que ya tenga la unidad. */
+export function applyPoison(ctx: Ctx, u: UnitState, p: { dmg: number; turns: number }): void {
+  u.poisonDmg = Math.max(u.poisonDmg, p.dmg);
+  u.poison = Math.max(u.poison, p.turns);
+  ctx.ev.push({ t: 'status', unit: u.id, status: 'poison', x: u.x, y: u.y });
+}
+
+const sign = (n: number): number => (n > 0 ? 1 : n < 0 ? -1 : 0);
+
 /** Resuelve el ataque de `a` contra la casilla (tx, ty). Asume que es legal. */
 export function resolveAttack(ctx: Ctx, a: UnitState, tx: number, ty: number): void {
   const s = ctx.s;
@@ -115,6 +130,15 @@ export function resolveAttack(ctx: Ctx, a: UnitState, tx: number, ty: number): v
   const atk = d.attack;
   const from = { x: a.x, y: a.y };
   const range = dist(from, { x: tx, y: ty });
+  ctx.ev.push({ t: 'attack', unit: a.id, from, to: { x: tx, y: ty }, style: d.style });
+
+  // Cadáver enemigo sobre una casilla de despliegue rival: el golpe lo destruye y no tiene más efectos.
+  const corpse = unitAt(s, tx, ty);
+  if (corpse && corpse.ko) {
+    removeUnit(ctx, corpse, 'smash');
+    return;
+  }
+
   let mult = 1;
   if (a.scroll) {
     mult *= a.scroll;
@@ -126,63 +150,77 @@ export function resolveAttack(ctx: Ctx, a: UnitState, tx: number, ty: number): v
   }
   if (range === 1 && atk.adjacentMult) mult *= atk.adjacentMult;
   const power = effPower(s, a) * mult;
-  const onAssault = cellAt(s.mapId, a.x, a.y).kind === 'assault';
+  // Asedio: +300 por cada aliado en pie sobre una casilla de Asedio; sin tipo, reducido en saltos y salpicaduras.
+  const assault = assaultBonus(s, a.owner);
   const kosBefore = s.stats.kos[a.owner];
   const meleeHits: UnitState[] = [];
   let dealt = 0;
 
-  const hitUnit = (u: UnitState, factor: number): void => {
+  const hitUnit = (u: UnitState, factor: number, primary: boolean): void => {
     let m = power * factor;
     if (atk.executeMult && u.hp * 2 <= u.maxHp) m *= atk.executeMult;
     dealt += damageUnit(ctx, u, m * (1 - effRes(s, u, d.dmg)), d.dmg);
-    if (dist(from, u) === 1) meleeHits.push(u);
+    // Las espinas solo responden al golpe cuerpo a cuerpo principal, no a saltos ni salpicaduras.
+    if (primary && dist(from, u) === 1) meleeHits.push(u);
   };
   const hitCrystal = (c: CrystalState, factor: number): void => {
-    let m = power * factor * (atk.crystalMult ?? 1);
-    if (onAssault) m += TILE_ASSAULT * factor;
+    const m = power * factor * (atk.crystalMult ?? 1) + assault * factor;
     dealt += damageCrystal(ctx, c, m, d.dmg);
   };
   const hitAny = (x: number, y: number, factor: number): void => {
     const u = enemyUnitAt(s, a.owner, x, y);
-    if (u) return hitUnit(u, factor);
+    if (u) return hitUnit(u, factor, false);
     const c = enemyCrystalAt(s, a.owner, x, y);
     if (c) hitCrystal(c, factor);
   };
 
-  ctx.ev.push({ t: 'attack', unit: a.id, from, to: { x: tx, y: ty }, style: d.style });
-
   if (atk.quake) {
     const targets = DIRS.map((dd) => ({ dd, u: enemyUnitAt(s, a.owner, a.x + dd.x, a.y + dd.y), c: enemyCrystalAt(s, a.owner, a.x + dd.x, a.y + dd.y) }));
     for (const t of targets) {
-      if (t.u) hitUnit(t.u, 1);
+      if (t.u) hitUnit(t.u, 1, true);
       else if (t.c) hitCrystal(t.c, 1);
     }
     for (const t of targets) if (t.u) pushUnit(ctx, t.u, t.dd);
   } else {
     const dir = dirTo(from, { x: tx, y: ty });
     const tu = enemyUnitAt(s, a.owner, tx, ty);
-    if (tu) {
-      hitUnit(tu, 1);
-      if (atk.chain) {
-        const hit = new Set<number>([tu.id]);
-        let cur: Pos = { x: tx, y: ty };
-        for (const f of atk.chain) {
-          let best: UnitState | undefined;
-          for (const n of DIRS) {
-            const v = enemyUnitAt(s, a.owner, cur.x + n.x, cur.y + n.y);
-            if (!v || hit.has(v.id)) continue;
-            if (!best || v.hp < best.hp || (v.hp === best.hp && v.id < best.id)) best = v;
-          }
-          if (!best) break;
-          ctx.ev.push({ t: 'chain', from: cur, to: { x: best.x, y: best.y } });
-          hit.add(best.id);
-          cur = { x: best.x, y: best.y };
-          hitUnit(best, f);
-        }
-      }
-    } else {
+    if (tu) hitUnit(tu, 1, true);
+    else {
       const tc = enemyCrystalAt(s, a.owner, tx, ty);
       if (tc) hitCrystal(tc, 1);
+    }
+    if (atk.chain) {
+      // Rebotes a enemigos o cristales adyacentes (8 vecinas), nunca hacia atrás. Prioridad: seguir recto,
+      // luego giro ortogonal, luego diagonal; a igualdad, el de menos vida y después el primero en orden de lectura.
+      const hit = new Set<string>([`${tx},${ty}`]);
+      let cur: Pos = { x: tx, y: ty };
+      let din: Pos = { x: sign(tx - from.x), y: sign(ty - from.y) };
+      for (const f of atk.chain) {
+        let best: { x: number; y: number; dx: number; dy: number; score: number; hp: number } | undefined;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (dx === -din.x && dy === -din.y) continue;
+            const x = cur.x + dx;
+            const y = cur.y + dy;
+            if (hit.has(`${x},${y}`)) continue;
+            const v = enemyUnitAt(s, a.owner, x, y);
+            const c = v ? undefined : enemyCrystalAt(s, a.owner, x, y);
+            if (!v && !c) continue;
+            const score = dx === din.x && dy === din.y ? 3 : dx === 0 || dy === 0 ? 2 : 1;
+            const hp = v ? v.hp : c!.hp;
+            if (!best || score > best.score || (score === best.score && (hp < best.hp || (hp === best.hp && y * W + x < best.y * W + best.x)))) {
+              best = { x, y, dx, dy, score, hp };
+            }
+          }
+        }
+        if (!best) break;
+        ctx.ev.push({ t: 'chain', from: cur, to: { x: best.x, y: best.y } });
+        hit.add(`${best.x},${best.y}`);
+        hitAny(best.x, best.y, f);
+        cur = { x: best.x, y: best.y };
+        din = { x: best.dx, y: best.dy };
+      }
     }
     if (atk.splash) {
       for (let oy = -1; oy <= 1; oy++) {
@@ -193,16 +231,15 @@ export function resolveAttack(ctx: Ctx, a: UnitState, tx: number, ty: number): v
       }
     }
     if (atk.pierce) hitAny(tx + dir.x, ty + dir.y, atk.pierce);
-    if (tu && !tu.ko) {
-      if (atk.weaken) {
-        tu.weak = true;
-        ctx.ev.push({ t: 'status', unit: tu.id, status: 'weak', x: tu.x, y: tu.y });
+    if (tu) {
+      if (!tu.ko) {
+        if (atk.weaken) {
+          tu.weak = true;
+          ctx.ev.push({ t: 'status', unit: tu.id, status: 'weak', x: tu.x, y: tu.y });
+        }
+        if (atk.poison) applyPoison(ctx, tu, atk.poison);
       }
-      if (atk.poison) {
-        tu.poison = atk.poison.turns;
-        tu.poisonDmg = atk.poison.dmg;
-        ctx.ev.push({ t: 'status', unit: tu.id, status: 'poison', x: tu.x, y: tu.y });
-      }
+      // El empujón también mueve al que acaba de caer (si la casilla está libre).
       if (atk.knockback) pushUnit(ctx, tu, dir);
       if (atk.pull && range > 1) pushUnit(ctx, tu, { x: -dir.x, y: -dir.y });
     }
@@ -224,7 +261,12 @@ export function resolveAttack(ctx: Ctx, a: UnitState, tx: number, ty: number): v
 export function resolveHeal(ctx: Ctx, h: UnitState, tx: number, ty: number): void {
   const s = ctx.s;
   const hp = unitDef(h.def).heal!;
-  const power = effPower(s, h);
+  let power = effPower(s, h);
+  // El pergamino también vale para la siguiente curación, como en el original.
+  if (h.scroll) {
+    power *= h.scroll;
+    h.scroll = 0;
+  }
   ctx.ev.push({ t: 'attack', unit: h.id, from: { x: h.x, y: h.y }, to: { x: tx, y: ty }, style: 'wave' });
   const c = crystalAt(s, tx, ty);
   if (c) {
@@ -257,6 +299,7 @@ export function resolveItem(ctx: Ctx, owner: PlayerId, item: ItemDef, x: number,
   const s = ctx.s;
   if (item.kind === 'aoe') {
     const aoe = item.aoe!;
+    const assault = assaultBonus(s, owner);
     ctx.ev.push({ t: 'aoe', item: item.id, owner, x, y });
     const corpses: UnitState[] = [];
     for (const p of area3(x, y)) {
@@ -266,11 +309,7 @@ export function resolveItem(ctx: Ctx, owner: PlayerId, item: ItemDef, x: number,
           if (u.ko) corpses.push(u);
           else {
             damageUnit(ctx, u, aoe.dmg * (1 - effRes(s, u, aoe.dmgType)), aoe.dmgType);
-            if (aoe.poison && !u.ko) {
-              u.poison = aoe.poison.turns;
-              u.poisonDmg = aoe.poison.dmg;
-              ctx.ev.push({ t: 'status', unit: u.id, status: 'poison', x: u.x, y: u.y });
-            }
+            if (aoe.poison && !u.ko) applyPoison(ctx, u, aoe.poison);
           }
         } else if (aoe.allyHeal && !u.ko) {
           healUnit(ctx, u, aoe.allyHeal);
@@ -278,7 +317,7 @@ export function resolveItem(ctx: Ctx, owner: PlayerId, item: ItemDef, x: number,
         continue;
       }
       const c = crystalAt(s, p.x, p.y);
-      if (c && c.owner !== owner && c.hp > 0) damageCrystal(ctx, c, aoe.dmg * (aoe.crystalMult ?? 1), aoe.dmgType);
+      if (c && c.owner !== owner && c.hp > 0) damageCrystal(ctx, c, aoe.dmg * (aoe.crystalMult ?? 1) + assault, aoe.dmgType);
     }
     for (const u of corpses) removeUnit(ctx, u, 'aoe');
     return;

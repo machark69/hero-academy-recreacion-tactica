@@ -13,7 +13,7 @@ export const TILE_POWER = 100;
 export const TILE_ARMOR = 0.2;
 export const TILE_WARD = 0.2;
 export const TILE_ASSAULT = 300;
-export const MIN_OPENING_UNITS = 2;
+export const MIN_OPENING_UNITS = 3;
 export const MAX_RES = 0.9;
 /** Turno global desde el que los cristales sufren erosión al inicio del turno de su dueño (regla anti-bloqueo). */
 export const EROSION_TURN = 80;

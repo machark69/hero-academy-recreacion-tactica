@@ -1,4 +1,4 @@
-import { cellAt, H, isUnitTile, itemDef, MAX_RES, TILE_ARMOR, TILE_POWER, TILE_WARD, unitDef, W } from './data';
+import { cellAt, H, isUnitTile, itemDef, MAX_RES, TILE_ARMOR, TILE_ASSAULT, TILE_POWER, TILE_WARD, unitDef, W } from './data';
 import { nextRandom } from './rng';
 import type { CrystalState, DmgType, GameState, PlayerId, Pos, UnitState } from './types';
 
@@ -69,10 +69,28 @@ export function itemSum(u: UnitState, key: 'physRes' | 'magRes' | 'powerPct' | '
   return t;
 }
 
+/** Poder efectivo: la casilla de Fuerza suma +100 antes de los porcentajes, como en el original. */
 export function effPower(s: GameState, u: UnitState): number {
-  const base = unitDef(u.def).power * (1 + itemSum(u, 'powerPct'));
   const tile = cellAt(s.mapId, u.x, u.y).kind === 'power' ? TILE_POWER : 0;
-  return base + tile;
+  return (unitDef(u.def).power + tile) * (1 + itemSum(u, 'powerPct'));
+}
+
+/** ¿Es (x, y) una casilla de despliegue del rival de `p`? Las unidades de `p` no pueden entrar en ella. */
+export function isEnemyDeploy(s: GameState, p: PlayerId, x: number, y: number): boolean {
+  const c = cellAt(s.mapId, x, y);
+  return c.kind === 'deploy' && c.owner !== p;
+}
+
+/** Bonificación de asedio de `p`: +300 contra cristales por cada unidad suya en pie sobre una casilla de Asedio. */
+export function assaultBonus(s: GameState, p: PlayerId): number {
+  let n = 0;
+  for (const u of s.units) if (u.owner === p && !u.ko && cellAt(s.mapId, u.x, u.y).kind === 'assault') n++;
+  return n * TILE_ASSAULT;
+}
+
+/** Redondeo de daño y curación inmune al error de coma flotante (122,4999… cuenta como 122,5 → 123). */
+export function roundAmount(x: number): number {
+  return Math.round(Math.round(x * 1e6) / 1e6);
 }
 
 export function effRes(s: GameState, u: UnitState, type: DmgType): number {
@@ -96,10 +114,10 @@ export function hasSlot(u: UnitState, slot: string): boolean {
   return u.items.some((id) => itemDef(id).slot === slot);
 }
 
-/** Unidades que le quedan a un jugador en tablero (vivas o KO), mano y bolsa. */
+/** Unidades que le quedan a un jugador: en pie en el tablero, en la mano y en la bolsa (las noqueadas no cuentan). */
 export function unitsRemaining(s: GameState, p: PlayerId): number {
   let n = 0;
-  for (const u of s.units) if (u.owner === p) n++;
+  for (const u of s.units) if (u.owner === p && !u.ko) n++;
   for (const t of s.players[p].hand) if (isUnitTile(t)) n++;
   for (const t of s.players[p].bag) if (isUnitTile(t)) n++;
   return n;

@@ -1,7 +1,8 @@
 import { area3, resolveAttack, resolveHeal, resolveItem, damageCrystal, damageUnit, healUnit, removeUnit, type Ctx } from './combat';
 import { AP_PER_TURN, EROSION_STEP, EROSION_TURN, H, HAND_SIZE, isUnitTile, itemDef, parseMap, unitDef, W } from './data';
+import { lineOfSight } from './los';
 import {
-  cloneState, crystalAt, crystalsRemaining, DIRS, dist, effMove, hasSlot, inBounds, occupied, other, random,
+  cloneState, crystalAt, crystalsRemaining, DIRS, dist, effMove, hasSlot, inBounds, isEnemyDeploy, other, random,
   regenOf, unitAt, unitById, unitsRemaining,
 } from './state';
 import type { Action, ActionResult, GameState, PlayerId, Pos, UnitState } from './types';
@@ -9,70 +10,105 @@ import type { Action, ActionResult, GameState, PlayerId, Pos, UnitState } from '
 export interface MoveOption {
   x: number;
   y: number;
-  path: Pos[];
   stomp: boolean;
 }
 
 // ───────────── Opciones por unidad / ficha ─────────────
 
-/** Casillas alcanzables (BFS ortogonal). Se atraviesan aliados; se puede terminar sobre un cadáver enemigo. */
+/**
+ * Casillas a las que puede moverse una unidad: cualquier casilla a distancia ortogonal (Manhattan) no mayor que
+ * su movimiento, saltando por encima de lo que haya en medio, como en el original. El destino debe estar libre o
+ * tener un cadáver (pisotón). Nunca un cristal ni una casilla de despliegue enemiga. Los sanadores no pisotean
+ * cadáveres propios: al tocarlos los reaniman.
+ */
 export function moveOptions(s: GameState, u: UnitState): MoveOption[] {
   if (u.ko || u.owner !== s.current) return [];
   const mv = effMove(u);
-  // 0 libre · 1 aliado (atravesable) · 2 bloqueado · 3 cadáver enemigo (destino de pisotón)
-  const grid = new Int8Array(W * H);
-  for (const v of s.units) {
-    if (v.id === u.id) continue;
-    grid[v.y * W + v.x] = v.owner === u.owner ? 1 : v.ko ? 3 : 2;
-  }
-  for (const c of s.crystals) grid[c.y * W + c.x] = 2;
-  const prev = new Int16Array(W * H).fill(-1);
-  const depth = new Int8Array(W * H).fill(-1);
-  const start = u.y * W + u.x;
-  depth[start] = 0;
-  const queue = [start];
+  const healer = !!unitDef(u.def).heal;
   const out: MoveOption[] = [];
-  for (let qi = 0; qi < queue.length; qi++) {
-    const cur = queue[qi];
-    const cx = cur % W;
-    const cy = (cur - cx) / W;
-    if (cur !== start && (grid[cur] === 0 || grid[cur] === 3)) {
-      const path: Pos[] = [];
-      for (let p = cur; p !== start; p = prev[p]) path.push({ x: p % W, y: Math.floor(p / W) });
-      path.push({ x: u.x, y: u.y });
-      path.reverse();
-      out.push({ x: cx, y: cy, path, stomp: grid[cur] === 3 });
-    }
-    if (depth[cur] >= mv || grid[cur] === 3) continue;
-    for (const d of DIRS) {
-      const nx = cx + d.x;
-      const ny = cy + d.y;
-      if (!inBounds(nx, ny)) continue;
-      const ni = ny * W + nx;
-      if (depth[ni] !== -1 || grid[ni] === 2) continue;
-      depth[ni] = depth[cur] + 1;
-      prev[ni] = cur;
-      queue.push(ni);
+  for (let y = Math.max(0, u.y - mv); y <= Math.min(H - 1, u.y + mv); y++) {
+    for (let x = Math.max(0, u.x - mv); x <= Math.min(W - 1, u.x + mv); x++) {
+      const r = Math.abs(x - u.x) + Math.abs(y - u.y);
+      if (r < 1 || r > mv) continue;
+      if (crystalAt(s, x, y) || isEnemyDeploy(s, u.owner, x, y)) continue;
+      const v = unitAt(s, x, y);
+      if (v && (!v.ko || (healer && v.owner === u.owner))) continue;
+      out.push({ x, y, stomp: !!v });
     }
   }
   return out;
 }
 
+/**
+ * Recorrido para animar un movimiento: el camino ortogonal más corto que no cruza enemigos en pie ni cristales;
+ * si no existe, la unidad salta directamente (camino de dos puntos).
+ */
+export function movePath(s: GameState, u: UnitState, tx: number, ty: number): Pos[] {
+  const r = Math.abs(tx - u.x) + Math.abs(ty - u.y);
+  const start = u.y * W + u.x;
+  const goal = ty * W + tx;
+  const prev = new Int16Array(W * H).fill(-1);
+  const depth = new Int8Array(W * H).fill(-1);
+  depth[start] = 0;
+  const queue = [start];
+  for (let qi = 0; qi < queue.length; qi++) {
+    const cur = queue[qi];
+    if (cur === goal) break;
+    if (depth[cur] >= r) continue;
+    const cx = cur % W;
+    const cy = (cur - cx) / W;
+    for (const d of DIRS) {
+      const nx = cx + d.x;
+      const ny = cy + d.y;
+      if (!inBounds(nx, ny)) continue;
+      const ni = ny * W + nx;
+      if (depth[ni] !== -1) continue;
+      if (ni !== goal) {
+        if (crystalAt(s, nx, ny)) continue;
+        const v = unitAt(s, nx, ny);
+        if (v && v.owner !== u.owner && !v.ko) continue;
+      }
+      depth[ni] = depth[cur] + 1;
+      prev[ni] = cur;
+      queue.push(ni);
+    }
+  }
+  if (depth[goal] !== r) return [{ x: u.x, y: u.y }, { x: tx, y: ty }];
+  const path: Pos[] = [];
+  for (let p = goal; p !== start; p = prev[p]) path.push({ x: p % W, y: Math.floor(p / W) });
+  path.push({ x: u.x, y: u.y });
+  return path.reverse();
+}
+
+/** Alcance de ataque [mínimo, máximo] de una unidad. */
+export function attackRange(u: UnitState): [number, number] {
+  const d = unitDef(u.def);
+  return d.attack.quake ? [1, 1] : [d.minRange ?? 1, d.range];
+}
+
+/**
+ * Objetivos de ataque: enemigos en pie y cristales enemigos dentro del alcance y con línea de visión (salvo tiro
+ * parabólico), más los cadáveres enemigos que yacen en una casilla de despliegue rival y están al lado: como no se
+ * puede entrar en ella para pisotearlos, se destruyen atacándolos.
+ */
 export function attackOptions(s: GameState, u: UnitState): Pos[] {
   if (u.ko || u.owner !== s.current) return [];
-  const d = unitDef(u.def);
-  const min = d.attack.quake ? 1 : d.minRange ?? 1;
-  const max = d.attack.quake ? 1 : d.range;
+  const [min, max] = attackRange(u);
+  const indirect = !!unitDef(u.def).attack.indirect;
   const out: Pos[] = [];
   for (const v of s.units) {
-    if (v.owner === u.owner || v.ko) continue;
+    if (v.owner === u.owner) continue;
     const r = dist(u, v);
-    if (r >= min && r <= max) out.push({ x: v.x, y: v.y });
+    if (v.ko) {
+      if (r === 1 && min <= 1 && isEnemyDeploy(s, u.owner, v.x, v.y)) out.push({ x: v.x, y: v.y });
+      continue;
+    }
+    if (r >= min && r <= max && (indirect || lineOfSight(s, u.owner, u, v))) out.push({ x: v.x, y: v.y });
   }
   for (const c of s.crystals) {
     if (c.owner === u.owner || c.hp <= 0) continue;
     const r = dist(u, c);
-    if (r >= min && r <= max) out.push({ x: c.x, y: c.y });
+    if (r >= min && r <= max && (indirect || lineOfSight(s, u.owner, u, c))) out.push({ x: c.x, y: c.y });
   }
   return out;
 }
@@ -98,10 +134,15 @@ export function healOptions(s: GameState, u: UnitState): Pos[] {
   return out;
 }
 
+/** Casillas de despliegue propias sin unidad en pie (un cadáver encima se pisotea al desplegar). */
 export function deployOptions(s: GameState, p: PlayerId): Pos[] {
   return parseMap(s.mapId).deploy[p]
     .map((i) => ({ x: i % W, y: Math.floor(i / W) }))
-    .filter((c) => !occupied(s, c.x, c.y));
+    .filter((c) => {
+      if (crystalAt(s, c.x, c.y)) return false;
+      const v = unitAt(s, c.x, c.y);
+      return !v || v.ko;
+    });
 }
 
 export function itemOptions(s: GameState, p: PlayerId, itemId: string): Pos[] {
@@ -164,28 +205,35 @@ export function legalActions(s: GameState): Action[] {
 }
 
 const has = (list: Pos[], x: number, y: number): boolean => list.some((p) => p.x === x && p.y === y);
+const int = (n: unknown): boolean => Number.isInteger(n);
 
 export function isLegal(s: GameState, a: Action): boolean {
-  if (s.winner !== null) return false;
+  if (s.winner !== null || !a || typeof a !== 'object') return false;
   if (a.type === 'end') return true;
   if (s.ap <= 0) return false;
   const p = s.current;
   const hand = s.players[p].hand;
+  if ('hand' in a && !(int(a.hand) && a.hand >= 0 && a.hand < hand.length)) return false;
+  if ('x' in a && !(int(a.x) && int(a.y))) return false;
   switch (a.type) {
     case 'discard':
-      return a.hand >= 0 && a.hand < hand.length;
+      return true;
     case 'deploy':
-      return a.hand >= 0 && a.hand < hand.length && isUnitTile(hand[a.hand]) && has(deployOptions(s, p), a.x, a.y);
+      return isUnitTile(hand[a.hand]) && has(deployOptions(s, p), a.x, a.y);
     case 'item':
-      return a.hand >= 0 && a.hand < hand.length && !isUnitTile(hand[a.hand]) && has(itemOptions(s, p, hand[a.hand]), a.x, a.y);
-    default: {
-      const u = unitById(s, a.unit);
-      if (!u || u.owner !== p || u.ko) return false;
-      if (a.type === 'move') return moveOptions(s, u).some((m) => m.x === a.x && m.y === a.y);
-      if (a.type === 'attack') return has(attackOptions(s, u), a.x, a.y);
-      return has(healOptions(s, u), a.x, a.y);
-    }
+      return !isUnitTile(hand[a.hand]) && has(itemOptions(s, p, hand[a.hand]), a.x, a.y);
+    case 'move':
+    case 'attack':
+    case 'heal':
+      break;
+    default:
+      return false;
   }
+  const u = unitById(s, a.unit);
+  if (!u || u.owner !== p || u.ko) return false;
+  if (a.type === 'move') return moveOptions(s, u).some((m) => m.x === a.x && m.y === a.y);
+  if (a.type === 'attack') return has(attackOptions(s, u), a.x, a.y);
+  return has(healOptions(s, u), a.x, a.y);
 }
 
 // ───────────── Aplicar acciones ─────────────
@@ -202,6 +250,9 @@ export function applyAction(state: GameState, a: Action, check = true): ActionRe
     case 'deploy': {
       const def = hand.splice(a.hand, 1)[0];
       const d = unitDef(def);
+      // Un cadáver sobre la casilla de despliegue se pisotea automáticamente.
+      const corpse = unitAt(s, a.x, a.y);
+      if (corpse) removeUnit(ctx, corpse, 'stomp');
       const u: UnitState = {
         id: s.nextId++, def, owner: p, x: a.x, y: a.y, hp: d.hp, maxHp: d.hp, ko: false, koTurn: 0,
         items: [], scroll: 0, shell: false, weak: false, poison: 0, poisonDmg: 0,
@@ -212,16 +263,15 @@ export function applyAction(state: GameState, a: Action, check = true): ActionRe
     }
     case 'move': {
       const u = unitById(s, a.unit)!;
-      const opt = moveOptions(s, u).find((m) => m.x === a.x && m.y === a.y)!;
-      ctx.ev.push({ t: 'move', unit: u.id, path: opt.path });
-      if (opt.stomp) {
-        const victim = unitAt(s, a.x, a.y)!;
+      const victim = unitAt(s, a.x, a.y);
+      ctx.ev.push({ t: 'move', unit: u.id, path: movePath(s, u, a.x, a.y) });
+      if (victim) {
         ctx.ev.push({ t: 'stomp', unit: u.id, victim: victim.id, x: a.x, y: a.y });
         removeUnit(ctx, victim, 'stomp');
         const st = unitDef(u.def).passive.stomp;
         u.x = a.x;
         u.y = a.y;
-        if (st) {
+        if (st && victim.owner !== u.owner) {
           u.maxHp += st.maxHp;
           healUnit(ctx, u, st.heal);
         }

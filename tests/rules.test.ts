@@ -24,26 +24,41 @@ describe('movimiento', () => {
     expect(mv && mv.t === 'move' && mv.path).toEqual([{ x: 2, y: 0 }, { x: 3, y: 0 }, { x: 4, y: 0 }]);
   });
 
-  it('atraviesa aliados pero no puede terminar sobre ellos', () => {
+  it('salta por encima de cualquier unidad, pero no termina sobre una en pie', () => {
     const s = blank();
     const g = place(s, 'alba_guardian', 0, 2, 0);
     place(s, 'alba_ballestera', 0, 3, 0);
+    place(s, 'alba_ballestera', 1, 2, 1);
     const opts = moveOptions(s, g);
     expect(has(opts, 4, 0)).toBe(true);
+    expect(has(opts, 2, 2)).toBe(true);
     expect(has(opts, 3, 0)).toBe(false);
+    expect(has(opts, 2, 1)).toBe(false);
+    // Sin un camino libre de igual longitud, la animación es un salto directo.
+    const r = act(s, { type: 'move', unit: g.id, x: 2, y: 2 });
+    const mv = r.events.find((e) => e.t === 'move');
+    expect(mv && mv.t === 'move' && mv.path).toEqual([{ x: 2, y: 0 }, { x: 2, y: 2 }]);
+    // Si hay un rodeo igual de corto, camina por él.
+    const r2 = act(s, { type: 'move', unit: g.id, x: 3, y: 1 });
+    const mv2 = r2.events.find((e) => e.t === 'move');
+    expect(mv2 && mv2.t === 'move' && mv2.path).toEqual([{ x: 2, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 1 }]);
   });
 
-  it('los enemigos y los cristales bloquean el paso', () => {
+  it('no puede terminar en un cristal ni en una casilla de despliegue rival', () => {
     const s = blank();
-    const g = place(s, 'alba_guardian', 0, 2, 0);
-    place(s, 'alba_ballestera', 1, 3, 0);
-    const opts = moveOptions(s, g);
-    expect(has(opts, 4, 0)).toBe(false);
-    expect(has(opts, 3, 0)).toBe(false);
-    const s2 = blank();
-    const g2 = place(s2, 'alba_guardian', 0, 0, 1);
-    expect(has(moveOptions(s2, g2), 1, 1)).toBe(false);
-    expect(has(moveOptions(s2, g2), 2, 1)).toBe(false);
+    const g = place(s, 'alba_guardian', 0, 2, 1);
+    expect(has(moveOptions(s, g), 1, 1)).toBe(false);
+    expect(has(moveOptions(s, g), 0, 1)).toBe(true);
+    const g2 = place(s, 'alba_guardian', 0, 6, 0);
+    expect(has(moveOptions(s, g2), 8, 0)).toBe(false);
+    expect(has(moveOptions(s, g2), 7, 0)).toBe(true);
+    // Ni siquiera para pisotear un cadáver.
+    place(s, 'alba_ballestera', 1, 8, 4, { ko: true, hp: 0 });
+    const g3 = place(s, 'alba_guardian', 0, 7, 4);
+    expect(has(moveOptions(s, g3), 8, 4)).toBe(false);
+    // Las propias sí.
+    const g4 = place(s, 'alba_guardian', 0, 1, 4);
+    expect(has(moveOptions(s, g4), 0, 4)).toBe(true);
   });
 
   it('pisotear un cadáver enemigo lo elimina para siempre', () => {
@@ -57,25 +72,30 @@ describe('movimiento', () => {
     expect(r.events.some((e) => e.t === 'stomp')).toBe(true);
   });
 
-  it('un cadáver enemigo no se puede atravesar ni se puede pisar un aliado KO', () => {
+  it('se puede pisotear un cadáver propio, salvo con un sanador (que lo reanima)', () => {
     const s = blank();
     const g = place(s, 'alba_guardian', 0, 2, 0);
-    place(s, 'alba_ballestera', 1, 3, 0, { ko: true, hp: 0 });
-    place(s, 'alba_ballestera', 1, 2, 1, { ko: true, hp: 0 });
-    expect(has(moveOptions(s, g), 4, 0)).toBe(false);
+    const own = place(s, 'alba_ballestera', 0, 3, 0, { ko: true, hp: 0 });
+    expect(moveOptions(s, g).find((o) => o.x === 3 && o.y === 0)?.stomp).toBe(true);
+    const r = act(s, { type: 'move', unit: g.id, x: 3, y: 0 });
+    expect(r.state.units.some((u) => u.id === own.id)).toBe(false);
     const s2 = blank();
-    const g2 = place(s2, 'alba_guardian', 0, 2, 0);
+    const c = place(s2, 'alba_clariga', 0, 2, 0);
     place(s2, 'alba_ballestera', 0, 3, 0, { ko: true, hp: 0 });
-    expect(has(moveOptions(s2, g2), 3, 0)).toBe(false);
-    expect(has(moveOptions(s2, g2), 4, 0)).toBe(true);
+    expect(has(moveOptions(s2, c), 3, 0)).toBe(false);
+    expect(has(healOptions(s2, c), 3, 0)).toBe(true);
   });
 
-  it('el Leviatán cura 300 y gana +100 de vida máxima al pisotear', () => {
+  it('el Leviatán cura 300 y gana +100 de vida máxima al pisotear un cadáver enemigo', () => {
     const s = blank('marea', 'alba');
     const l = place(s, 'marea_leviatan', 0, 2, 0, { hp: 500 });
     place(s, 'alba_ballestera', 1, 3, 0, { ko: true, hp: 0 });
+    place(s, 'marea_coloso', 0, 2, 1, { ko: true, hp: 0 });
     const r = act(s, { type: 'move', unit: l.id, x: 3, y: 0 });
     expect(U(r.state, l.id)).toMatchObject({ hp: 800, maxHp: 1050, x: 3, y: 0 });
+    // Un cadáver propio no lo alimenta.
+    const r2 = act(s, { type: 'move', unit: l.id, x: 2, y: 1 });
+    expect(U(r2.state, l.id)).toMatchObject({ hp: 500, maxHp: 950 });
   });
 
   it('el engranaje veloz da +1 de movimiento', () => {
@@ -94,12 +114,14 @@ describe('movimiento', () => {
 });
 
 describe('despliegue y mano', () => {
-  it('despliega solo en casillas de despliegue propias libres', () => {
+  it('despliega solo en casillas de despliegue propias sin unidad en pie', () => {
     const s = blank();
     s.players[0].hand = ['alba_guardian', 'alba_coraza'];
-    place(s, 'alba_ballestera', 1, 0, 2);
+    expect(deployOptions(s, 0)).toEqual([{ x: 0, y: 0 }, { x: 0, y: 4 }]);
+    place(s, 'alba_ballestera', 1, 0, 4);
     const opts = deployOptions(s, 0);
-    expect(opts).toEqual([{ x: 0, y: 0 }, { x: 0, y: 4 }]);
+    expect(opts).toEqual([{ x: 0, y: 0 }]);
+    expect(isLegal(s, { type: 'deploy', hand: 0, x: 0, y: 4 })).toBe(false);
     expect(isLegal(s, { type: 'deploy', hand: 0, x: 0, y: 2 })).toBe(false);
     expect(isLegal(s, { type: 'deploy', hand: 1, x: 0, y: 0 })).toBe(false);
     expect(isLegal(s, { type: 'deploy', hand: 0, x: 8, y: 0 })).toBe(false);
@@ -108,6 +130,20 @@ describe('despliegue y mano', () => {
     expect(u).toMatchObject({ owner: 0, x: 0, y: 0, hp: GU.hp });
     expect(r.state.players[0].hand).toEqual(['alba_coraza']);
     expect(r.state.ap).toBe(4);
+  });
+
+  it('desplegar sobre un cadáver en la casilla de despliegue lo pisotea', () => {
+    const s = blank();
+    s.players[0].hand = ['alba_guardian'];
+    const own = place(s, 'alba_ballestera', 0, 0, 0, { ko: true, hp: 0 });
+    const foe = place(s, 'alba_ballestera', 1, 0, 4, { ko: true, hp: 0 });
+    expect(deployOptions(s, 0)).toEqual([{ x: 0, y: 0 }, { x: 0, y: 4 }]);
+    const r = act(s, { type: 'deploy', hand: 0, x: 0, y: 0 });
+    expect(r.state.units.some((u) => u.id === own.id)).toBe(false);
+    expect(r.events.find((e) => e.t === 'remove')).toMatchObject({ unit: own.id, reason: 'stomp' });
+    s.players[0].hand = ['alba_guardian'];
+    const r2 = act(s, { type: 'deploy', hand: 0, x: 0, y: 4 });
+    expect(r2.state.units.some((u) => u.id === foe.id)).toBe(false);
   });
 
   it('devolver una ficha a la bolsa cuesta 1 acción', () => {
@@ -200,7 +236,7 @@ describe('curación y reanimación', () => {
 });
 
 describe('ítems', () => {
-  it('la armadura suma resistencia y no se puede equipar dos veces', () => {
+  it('la armadura suma resistencia y +10 % de vida, y no se puede equipar dos veces', () => {
     const s = blank();
     s.players[0].hand = ['alba_coraza', 'alba_coraza'];
     const g = place(s, 'alba_guardian', 0, 5, 0);
@@ -208,8 +244,10 @@ describe('ítems', () => {
     const r = act(s, { type: 'item', hand: 0, x: 5, y: 0 });
     expect(U(r.state, g.id).items).toEqual(['alba_coraza']);
     expect(itemOptions(r.state, 0, 'alba_coraza').some((p) => p.x === 5 && p.y === 0)).toBe(false);
+    const bonus = Math.round(GU.hp * 0.1);
+    expect(U(r.state, g.id)).toMatchObject({ maxHp: GU.hp + bonus, hp: GU.hp + bonus });
     const st = { ...r.state, current: 1 as const, ap: 5 };
-    expect(U(act(st, { type: 'attack', unit: a.id, x: 5, y: 0 }).state, g.id).hp).toBe(GU.hp - Math.round(unitDef('alba_ballestera').power * (1 - GU.physRes - 0.2)));
+    expect(U(act(st, { type: 'attack', unit: a.id, x: 5, y: 0 }).state, g.id).hp).toBe(GU.hp + bonus - Math.round(unitDef('alba_ballestera').power * (1 - GU.physRes - 0.2)));
   });
 
   it('el casco sube la vida máxima un 10 %', () => {
@@ -220,7 +258,7 @@ describe('ítems', () => {
     expect(U(r.state, g.id)).toMatchObject({ maxHp: GU.hp + Math.round(GU.hp * 0.1), hp: 500 + Math.round(GU.hp * 0.1) });
   });
 
-  it('la poción cura 1000 o revive con 500', () => {
+  it('la poción cura 1000 o revive con 100, a cualquier distancia', () => {
     const s = blank();
     s.players[0].hand = ['alba_elixir', 'alba_elixir'];
     const a = place(s, 'alba_guardian', 0, 2, 0, { hp: 100 });
@@ -230,7 +268,7 @@ describe('ítems', () => {
     const r1 = act(s, { type: 'item', hand: 0, x: 2, y: 0 });
     expect(U(r1.state, a.id).hp).toBe(Math.min(GU.hp, 1100));
     const r2 = act(r1.state, { type: 'item', hand: 0, x: 4, y: 0 });
-    expect(U(r2.state, b.id)).toMatchObject({ ko: false, hp: 500 });
+    expect(U(r2.state, b.id)).toMatchObject({ ko: false, hp: 100 });
   });
 
   it('pergamino y concha se aplican una sola vez', () => {
@@ -408,13 +446,14 @@ describe('victoria', () => {
     expect(endTurn(r.state).events).toEqual([]);
   });
 
-  it('eliminar todas las unidades (tablero, mano y bolsa) da la victoria', () => {
+  it('noquear a la última unidad (sin unidades en mano ni bolsa) da la victoria aunque quede su cadáver', () => {
     const s = blank();
-    s.players[1].bag = ['alba_coraza'];
+    s.players[1].bag = ['alba_coraza', 'alba_elixir'];
     const a = place(s, 'alba_guardian', 0, 2, 0);
-    place(s, 'alba_ballestera', 1, 3, 0, { ko: true, hp: 0 });
-    expect(act(s, { type: 'move', unit: a.id, x: 1, y: 0 }).state.winner).toBe(null);
-    const r = act(s, { type: 'move', unit: a.id, x: 3, y: 0 });
+    const t = place(s, 'alba_ballestera', 1, 3, 0, { hp: 100 });
+    place(s, 'alba_ballestera', 1, 6, 4, { ko: true, hp: 0 });
+    const r = act(s, { type: 'attack', unit: a.id, x: 3, y: 0 });
+    expect(U(r.state, t.id).ko).toBe(true);
     expect(r.state).toMatchObject({ winner: 0, winReason: 'units' });
   });
 
@@ -426,7 +465,7 @@ describe('victoria', () => {
     expect(act(s, { type: 'move', unit: a.id, x: 3, y: 0 }).state.winner).toBe(null);
   });
 
-  it('si un cadáver caduca y el dueño se queda sin unidades, pierde', () => {
+  it('quien solo tiene cadáveres y nada en mano ni bolsa ha perdido', () => {
     const s = blank();
     s.players[0].bag = [];
     s.turn = 5;
@@ -473,6 +512,14 @@ describe('acciones legales y vista previa', () => {
     expect(isLegal(s, { type: 'attack', unit: 999, x: 6, y: 0 })).toBe(false);
     expect(isLegal(s, { type: 'heal', unit: g.id, x: 3, y: 0 })).toBe(false);
     expect(isLegal(s, { type: 'item', hand: 0, x: 2, y: 0 })).toBe(false);
+    s.players[0].hand = ['alba_guardian', 'alba_guardian'];
+    expect(isLegal(s, { type: 'discard', hand: 0 })).toBe(true);
+    expect(isLegal(s, { type: 'discard', hand: 0.5 })).toBe(false);
+    expect(isLegal(s, { type: 'discard', hand: Number.NaN })).toBe(false);
+    expect(isLegal(s, { type: 'deploy', hand: 0, x: 0.5, y: 0 })).toBe(false);
+    expect(isLegal(s, { type: 'move', unit: g.id, x: 3, y: Number.NaN })).toBe(false);
+    expect(isLegal(s, { type: 'fly' } as unknown as Parameters<typeof isLegal>[1])).toBe(false);
+    expect(isLegal(s, null as unknown as Parameters<typeof isLegal>[1])).toBe(false);
   });
 
   it('end como acción termina el turno', () => {
@@ -487,7 +534,9 @@ describe('acciones legales y vista previa', () => {
     place(s, 'alba_ballestera', 1, 6, 2);
     const p = previewAction(s, { type: 'attack', unit: a.id, x: 5, y: 2 })!;
     const pw = unitDef('alba_heraldo').power;
-    expect(p.hits.map((h) => [h.amount, h.ko])).toEqual([[pw, true], [Math.round(pw * 0.8), false]]);
+    // Objetivo, salto recto a (6,2) y segundo salto en diagonal al cristal de (7,1) o (7,3).
+    expect(p.hits.map((h) => [h.amount, h.ko])).toEqual([[pw, true], [Math.round(pw * 0.8), false], [Math.round(pw * 0.6), false]]);
+    expect(p.hits[2].target.kind).toBe('crystal');
     expect(p.win).toBe(false);
     expect(previewAction(s, { type: 'end' })).toBe(null);
     expect(previewAction(s, { type: 'attack', unit: a.id, x: 0, y: 0 })).toBe(null);

@@ -7,13 +7,13 @@ export const MAPS: MapDef[] = [
   {
     id: 'vado',
     name: 'Vado de Ámbar',
-    desc: 'Clásico y equilibrado. Las casillas de Asedio vigilan los cristales.',
+    desc: 'Clásico y equilibrado. Dos casillas de Asedio en el eje central.',
     rows: [
-      'D...F...d',
+      'D...S...d',
       '.C.B.B.c.',
-      'D.S.E.S.d',
+      '..F.E.F..',
       '.C.B.B.c.',
-      'D...F...d',
+      'D...S...d',
     ],
   },
   {
@@ -23,7 +23,7 @@ export const MAPS: MapDef[] = [
     rows: [
       '....S....',
       'D.C.F.c.d',
-      '.D.BEB.d.',
+      '...BEB...',
       'D.C.F.c.d',
       '....S....',
     ],
@@ -31,11 +31,11 @@ export const MAPS: MapDef[] = [
   {
     id: 'jardin',
     name: 'Jardín Hundido',
-    desc: 'Asedio cerca de los cristales del norte; el sur premia la defensa.',
+    desc: 'Una sola casilla de Asedio, entre los cristales del norte; el sur premia la defensa.',
     rows: [
       'D..E.E..d',
-      '.C.S.S.c.',
-      'D.F...F.d',
+      '.C..S..c.',
+      '..F...F..',
       '.C.B.B.c.',
       'D...E...d',
     ],

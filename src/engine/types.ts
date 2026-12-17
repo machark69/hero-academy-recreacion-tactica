@@ -19,7 +19,7 @@ export interface AttackProfile {
   knockback?: boolean;
   /** Si el objetivo está a más de 1 casilla, lo atrae 1 casilla hacia el atacante. */
   pull?: boolean;
-  /** Saltos extra a enemigos adyacentes, con su multiplicador (p. ej. [0.8, 0.6]). */
+  /** Saltos extra a enemigos o cristales adyacentes (también en diagonal), con su multiplicador (p. ej. [0.8, 0.6]). */
   chain?: number[];
   /** Porcentaje del daño a enemigos en las 8 casillas vecinas del objetivo. */
   splash?: number;
@@ -27,7 +27,7 @@ export interface AttackProfile {
   pierce?: number;
   /** Porcentaje del daño total que cura al atacante. */
   lifesteal?: number;
-  /** El objetivo hace la mitad de daño en su próximo ataque. */
+  /** El primer ataque del objetivo en su próximo turno hace la mitad de daño. */
   weaken?: boolean;
   /** Veneno: daño al inicio de los turnos de su dueño (no puede noquear). */
   poison?: { dmg: number; turns: number };
@@ -39,6 +39,8 @@ export interface AttackProfile {
   executeMult?: number;
   /** Golpea a todos los enemigos adyacentes al atacante y los empuja. */
   quake?: boolean;
+  /** Tiro parabólico: no necesita línea de visión. */
+  indirect?: boolean;
 }
 
 export interface HealProfile {
@@ -57,7 +59,7 @@ export interface Passive {
   aura?: number;
   /** Daño fijo al atacante cuerpo a cuerpo. */
   thorns?: number;
-  /** Al pisotear: cura y aumenta la vida máxima. */
+  /** Al pisotear un cadáver enemigo: cura y aumenta la vida máxima. */
   stomp?: { heal: number; maxHp: number };
   /** Al noquear a un enemigo recupera 1 acción (una vez por turno). */
   refundOnKo?: boolean;
@@ -149,7 +151,7 @@ export interface UnitState {
   scroll: number;
   /** Concha: el próximo daño recibido se reduce a la mitad. */
   shell: boolean;
-  /** Debilitada: su próximo ataque hace la mitad. */
+  /** Debilitada: su primer ataque del próximo turno propio hace la mitad (caduca al terminar ese turno). */
   weak: boolean;
   /** Turnos de veneno restantes y daño por turno. */
   poison: number;
@@ -208,6 +210,9 @@ export type Action =
   | { type: 'discard'; hand: number }
   | { type: 'end' };
 
+/** Por qué desaparece un cadáver: caducado, pisoteado, borrado por un área o destruido en una casilla de despliegue. */
+export type RemoveReason = 'expired' | 'stomp' | 'aoe' | 'smash';
+
 export type TargetRef = { kind: 'unit'; id: number } | { kind: 'crystal'; id: number };
 
 export type GameEvent =
@@ -224,7 +229,7 @@ export type GameEvent =
   | { t: 'crystalBreak'; crystal: number; owner: PlayerId; x: number; y: number }
   | { t: 'equip'; unit: number; item: string; x: number; y: number }
   | { t: 'aoe'; item: string; owner: PlayerId; x: number; y: number }
-  | { t: 'remove'; unit: number; x: number; y: number; reason: 'expired' | 'stomp' | 'aoe' }
+  | { t: 'remove'; unit: number; x: number; y: number; reason: RemoveReason }
   | { t: 'status'; unit: number; status: 'weak' | 'poison' | 'shell' | 'scroll'; x: number; y: number }
   | { t: 'discard'; player: PlayerId; tile: string }
   | { t: 'draw'; player: PlayerId; count: number }

@@ -14,7 +14,7 @@ export const UNITS: UnitDef[] = [
     id: 'alba_guardian', name: 'Guardián', faction: 'alba', role: 'tank', count: 3,
     hp: 1050, power: 200, physRes: 0.2, magRes: 0, move: 2, range: 1, dmg: 'phys', style: 'slash',
     attack: { knockback: true },
-    ability: 'Embestida: empuja al objetivo 1 casilla.',
+    ability: 'Embestida: empuja al objetivo 1 casilla si está libre (también si cae).',
     blurb: 'Muro dorado de la primera línea.',
   }),
   u({
@@ -35,7 +35,7 @@ export const UNITS: UnitDef[] = [
     id: 'alba_heraldo', name: 'Heraldo', faction: 'alba', role: 'mage', count: 3,
     hp: 800, power: 220, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'chain',
     attack: { chain: [0.8, 0.6] },
-    ability: 'Rayo en cadena: salta a 2 enemigos adyacentes (80 % y 60 %).',
+    ability: 'Rayo en cadena: salta a 2 enemigos o cristales adyacentes, también en diagonal (80 % y 60 %).',
     blurb: 'El trueno obedece a su trompeta.',
   }),
   u({
@@ -66,7 +66,7 @@ export const UNITS: UnitDef[] = [
     hp: 750, power: 200, physRes: 0, magRes: 0.1, move: 2, range: 2, dmg: 'mag', style: 'wave',
     heal: { mult: 3, reviveMult: 2 },
     attack: { weaken: true },
-    ability: 'Cura 3×, revive 2×. Su canto debilita: el objetivo hace la mitad en su próximo ataque.',
+    ability: 'Cura 3×, revive 2×. Su canto debilita: el primer ataque del objetivo en su próximo turno hace la mitad.',
     blurb: 'Canta para unos y encanta a otros.',
   }),
   u({
@@ -80,7 +80,7 @@ export const UNITS: UnitDef[] = [
     id: 'marea_leviatan', name: 'Leviatán', faction: 'marea', role: 'elite', count: 1,
     hp: 950, power: 300, physRes: 0, magRes: 0, move: 3, range: 1, dmg: 'phys', style: 'bite',
     passive: { stomp: { heal: 300, maxHp: 100 } },
-    ability: 'Devorar: al pisotear un cadáver cura 300 y gana +100 PV máximos.',
+    ability: 'Devorar: al pisotear un cadáver enemigo cura 300 y gana +100 PV máximos.',
     blurb: 'Las profundidades tienen hambre.',
   }),
 
@@ -109,8 +109,8 @@ export const UNITS: UnitDef[] = [
   u({
     id: 'forja_morterista', name: 'Morterista', faction: 'forja', role: 'mage', count: 3,
     hp: 800, power: 200, physRes: 0, magRes: 0, move: 2, range: 3, minRange: 2, dmg: 'mag', style: 'mortar',
-    attack: { splash: 0.4 },
-    ability: 'Alcance 2–3. Metralla: 40 % a los enemigos que rodean al objetivo.',
+    attack: { splash: 0.4, indirect: true },
+    ability: 'Alcance 2–3 en parábola: no necesita línea de visión. Metralla: 40 % a lo que rodea al objetivo.',
     blurb: 'Fuego de brea en parábola.',
   }),
   u({
@@ -126,7 +126,7 @@ export const UNITS: UnitDef[] = [
     id: 'espinas_bestia', name: 'Bestia de zarzas', faction: 'espinas', role: 'tank', count: 3,
     hp: 1050, power: 200, physRes: 0.1, magRes: 0.1, move: 2, range: 1, dmg: 'phys', style: 'slash',
     passive: { thorns: 150 },
-    ability: 'Espinas: quien la ataque cuerpo a cuerpo recibe 150 de daño.',
+    ability: 'Espinas: quien la golpee cuerpo a cuerpo recibe 150 de daño.',
     blurb: 'Abrazarla es mala idea.',
   }),
   u({
@@ -147,7 +147,7 @@ export const UNITS: UnitDef[] = [
     id: 'espinas_micomante', name: 'Micomante', faction: 'espinas', role: 'mage', count: 3,
     hp: 800, power: 220, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'spore',
     attack: { poison: { dmg: 150, turns: 2 } },
-    ability: 'Esporas: envenena (150 por turno durante 2 turnos; no noquea).',
+    ability: 'Esporas: envenena (150 por turno durante 2 turnos; no noquea ni se acumula).',
     blurb: 'Sus hongos no perdonan.',
   }),
   u({
@@ -165,34 +165,34 @@ const equip = (
 
 export const ITEMS: ItemDef[] = [
   // Orden del Alba
-  equip('alba_coraza', 'Coraza', 'alba', 'armor', { physRes: 0.2 }, '+20 % de resistencia física.'),
+  equip('alba_coraza', 'Coraza', 'alba', 'armor', { physRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia física y +10 % de vida máxima.'),
   equip('alba_hoja', 'Hoja bendita', 'alba', 'weapon', { powerPct: 0.5 }, '+50 % de poder.'),
   equip('alba_yelmo', 'Yelmo solar', 'alba', 'ward', { magRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia mágica y +10 % de vida máxima.'),
-  { id: 'alba_elixir', name: 'Elixir', faction: 'alba', kind: 'potion', count: 2, heal: 1000, revive: 500, desc: 'Cura 1000 PV o revive con 500.' },
+  { id: 'alba_elixir', name: 'Elixir', faction: 'alba', kind: 'potion', count: 2, heal: 1000, revive: 100, desc: 'Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté.' },
   { id: 'alba_llamarada', name: 'Llamarada', faction: 'alba', kind: 'aoe', count: 2, aoe: { dmg: 350, dmgType: 'mag' }, desc: '350 de daño mágico en 3×3 a enemigos. Destruye cadáveres enemigos.' },
-  { id: 'alba_pergamino', name: 'Pergamino', faction: 'alba', kind: 'scroll', count: 2, scrollMult: 3, desc: 'El siguiente ataque de la unidad hace el triple.' },
+  { id: 'alba_pergamino', name: 'Pergamino', faction: 'alba', kind: 'scroll', count: 2, scrollMult: 3, desc: 'El siguiente ataque o curación de la unidad es el triple de potente.' },
 
   // Marea Abisal
-  equip('marea_escamas', 'Escamas', 'marea', 'armor', { physRes: 0.2 }, '+20 % de resistencia física.'),
+  equip('marea_escamas', 'Escamas', 'marea', 'armor', { physRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia física y +10 % de vida máxima.'),
   equip('marea_tridente', 'Tridente', 'marea', 'weapon', { powerPct: 0.5 }, '+50 % de poder.'),
   equip('marea_perla', 'Perla negra', 'marea', 'ward', { magRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia mágica y +10 % de vida máxima.'),
-  { id: 'marea_agua', name: 'Agua viva', faction: 'marea', kind: 'potion', count: 2, heal: 1000, revive: 500, desc: 'Cura 1000 PV o revive con 500.' },
+  { id: 'marea_agua', name: 'Agua viva', faction: 'marea', kind: 'potion', count: 2, heal: 1000, revive: 100, desc: 'Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté.' },
   { id: 'marea_remolino', name: 'Remolino', faction: 'marea', kind: 'aoe', count: 2, aoe: { dmg: 250, dmgType: 'mag', allyHeal: 250 }, desc: '250 de daño mágico en 3×3 a enemigos y cura 250 a aliados. Destruye cadáveres enemigos.' },
   { id: 'marea_concha', name: 'Concha', faction: 'marea', kind: 'shell', count: 2, desc: 'El próximo golpe que reciba la unidad se reduce a la mitad.' },
 
   // Forja de Bronce
-  equip('forja_placas', 'Placas', 'forja', 'armor', { physRes: 0.2 }, '+20 % de resistencia física.'),
+  equip('forja_placas', 'Placas', 'forja', 'armor', { physRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia física y +10 % de vida máxima.'),
   equip('forja_martillo', 'Martillo', 'forja', 'weapon', { powerPct: 0.5 }, '+50 % de poder.'),
   equip('forja_casco', 'Casco de cobre', 'forja', 'ward', { magRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia mágica y +10 % de vida máxima.'),
-  { id: 'forja_aceite', name: 'Aceite', faction: 'forja', kind: 'potion', count: 2, heal: 1000, revive: 500, desc: 'Cura 1000 PV o revive con 500.' },
+  { id: 'forja_aceite', name: 'Aceite', faction: 'forja', kind: 'potion', count: 2, heal: 1000, revive: 100, desc: 'Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté.' },
   { id: 'forja_bomba', name: 'Bomba de brea', faction: 'forja', kind: 'aoe', count: 2, aoe: { dmg: 300, dmgType: 'phys', crystalMult: 1.5 }, desc: '300 de daño físico en 3×3 a enemigos (+50 % a cristales). Destruye cadáveres enemigos.' },
   equip('forja_engranaje', 'Engranaje veloz', 'forja', 'boots', { move: 1 }, '+1 de movimiento.', 2),
 
   // Círculo de Espinas
-  equip('espinas_corteza', 'Corteza', 'espinas', 'armor', { physRes: 0.2 }, '+20 % de resistencia física.'),
+  equip('espinas_corteza', 'Corteza', 'espinas', 'armor', { physRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia física y +10 % de vida máxima.'),
   equip('espinas_colmillo', 'Colmillo', 'espinas', 'weapon', { powerPct: 0.5 }, '+50 % de poder.'),
   equip('espinas_amuleto', 'Amuleto de musgo', 'espinas', 'ward', { magRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia mágica y +10 % de vida máxima.'),
-  { id: 'espinas_savia', name: 'Savia', faction: 'espinas', kind: 'potion', count: 2, heal: 1000, revive: 500, desc: 'Cura 1000 PV o revive con 500.' },
+  { id: 'espinas_savia', name: 'Savia', faction: 'espinas', kind: 'potion', count: 2, heal: 1000, revive: 100, desc: 'Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté.' },
   { id: 'espinas_esporas', name: 'Nube de esporas', faction: 'espinas', kind: 'aoe', count: 2, aoe: { dmg: 200, dmgType: 'mag', poison: { dmg: 100, turns: 2 } }, desc: '200 de daño mágico en 3×3 a enemigos y los envenena. Destruye cadáveres enemigos.' },
   equip('espinas_semilla', 'Semilla vital', 'espinas', 'charm', { regen: 100 }, 'La unidad regenera 100 PV al empezar tu turno.', 2),
 ];
