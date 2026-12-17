@@ -16,11 +16,11 @@ facciones, arte, sonidos, textos y mapas son originales (arte SVG y sonido gener
   <img src="docs/screenshots/movil-resultado.webp" width="230" alt="Pantalla de resultado">
 </p>
 <p align="center">
-  <img src="docs/screenshots/escritorio-partida.webp" width="700" alt="Partida a dos jugadores en escritorio, con registro de jugadas">
+  <img src="docs/screenshots/escritorio-partida.webp" width="700" alt="Partida contra la IA en escritorio, con registro de jugadas y vista previa de una curación">
 </p>
 
-Más capturas (menú, preparación, introducción, enciclopedia, tableta, móvil en horizontal) en
-[`docs/screenshots/`](docs/screenshots/).
+Más capturas (menú, preparación, introducción, cortina entre turnos, enciclopedia, tableta, móvil
+en horizontal, móvil pequeño de 360 × 640 y hoja del registro) en [`docs/screenshots/`](docs/screenshots/).
 
 ## Jugar
 
@@ -55,16 +55,23 @@ el móvil (sin modo offline, porque no es HTTPS).
 
 ## Cómo se juega (resumen)
 
-- **Despliega** una ficha de unidad de tu mano en una casilla con flechas de tu color.
-- **Toca una unidad**: azul = mover, rojo = atacar, verde = curar. Toca el objetivo para ver la
-  **vista previa exacta** y confirma (con ratón: pasa por encima y haz clic).
+- **Despliega** una ficha de unidad de tu mano en una de tus dos casillas con flechas (el rival
+  no puede pisarlas).
+- **Toca una unidad**: azul = mover (salta por encima de todo), rojo = atacar, verde = curar.
+  Toca el objetivo para ver la **vista previa exacta** y confirma (con ratón: pasa por encima y
+  haz clic).
+- **Línea de visión**: las unidades y cristales enemigos tapan los disparos; las casillas en
+  alcance pero tapadas se ven rayadas. Curar y usar objetos no la necesita.
 - Tienes **5 acciones** por turno (quien empieza, 3 en su primer turno). Puedes **deshacer**
   dentro del turno. Al terminar robas hasta tener 6 fichas.
-- Unidad a 0 de vida = **KO**: puede revivirse; si un enemigo se mueve encima la **pisotea**.
+- Unidad a 0 de vida = **KO**: puede revivirse durante tu siguiente turno; si alguien se mueve
+  encima la **pisotea** para siempre.
 - Casillas: **Fuerza** (+100 poder), **Bastión** (+20 % res. física), **Égida** (+20 % res.
-  mágica), **Asedio** (+300 contra cristales).
+  mágica), **Asedio** (+300 a todos tus ataques contra cristales por cada unidad tuya encima).
 - **Erosión**: desde el turno 80 los cristales se desgastan cada turno, así que nadie se
   atrinchera para siempre.
+
+También se juega con teclado (flechas, Intro, Escape) y con lector de pantalla.
 
 Reglas completas y enciclopedia dentro del juego (*Cómo se juega · Facciones*).
 
@@ -74,14 +81,14 @@ Reglas completas y enciclopedia dentro del juego (*Cómo se juega · Facciones*)
 |---|---|
 | `npm test` | Tests del motor de reglas y de la IA (Vitest) |
 | `npm run coverage` | Tests con cobertura del motor y la IA |
-| `npm run simulate -- --games 512 --diff medium` | Partidas IA contra IA en paralelo e informe de equilibrio (`--diff hard,medium` enfrenta niveles; `--report fichero.md` guarda el informe) |
+| `npm run simulate -- --games 1024 --diff medium` | Partidas IA contra IA en paralelo e informe de equilibrio (`--diff hard,medium` enfrenta niveles; `--report fichero.md` guarda el informe) |
 | `npm run e2e` | Prueba de interfaz con Playwright: pantallas, guardado, deshacer, modo sin conexión y partidas completas con toques/clics reales en móvil (390 × 844) y escritorio (1440 × 900). Guarda capturas en `screenshots/`. Necesita `npm run build` antes y Playwright con Chromium (`npm i -D playwright && npx playwright install chromium`). `E2E_ONLY=movil-vs-ia npm run e2e` ejecuta solo una prueba; `node scripts/e2e.mjs http://localhost:5173/` la lanza contra el servidor de desarrollo |
 | `npm run docs` | Regenera `docs/FACTIONS.md` desde los datos |
 
 Documentación:
 
 - [`docs/RULES.md`](docs/RULES.md): investigación de las reglas del original, con cada dato
-  marcado [CONFIRMADO] o [SUPUESTO], y las reglas que añade Cristalia.
+  marcado [CONFIRMADO], [SUPUESTO] o [PROPIO], sus fuentes y las correcciones de la auditoría.
 - [`docs/DESIGN.md`](docs/DESIGN.md): arquitectura, modelo de datos, máquinas de estados,
   pantallas, IA y criterios de terminado.
 - [`docs/FACTIONS.md`](docs/FACTIONS.md): todas las unidades, objetos y mapas con sus cifras.

@@ -197,7 +197,10 @@ async function playGame({ name, viewport, touch, mode, factions, map, difficulty
       break;
     }
     if (st.overlay === 'curtain') {
-      if (curtainShots++ === 1) await pl.shot('cortina');
+      if (curtainShots++ === 1) {
+        await sleep(800); // el botón se activa a los 700 ms
+        await pl.shot('cortina');
+      }
       await pl.press('[data-act="reveal"]');
       await sleep(250);
       continue;

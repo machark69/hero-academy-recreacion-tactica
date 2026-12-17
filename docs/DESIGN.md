@@ -23,12 +23,15 @@ src/
     setup.ts       Creación de partida, bolsa y mano inicial.
     rules.ts       Acciones legales, aplicación de acciones, fin de turno, victoria.
     combat.ts      Fórmulas de daño, curación, KO y efectos.
+    los.ts         Línea de visión (línea supercover entre centros de casilla).
     preview.ts     Vista previa de una acción (aplica sobre una copia).
   ai/
     evaluate.ts    Función de evaluación del tablero.
+    levels.ts      Nombres y descripciones de las dificultades (sin cargar la IA).
     ai.ts          Búsqueda de jugadas por dificultad (Aprendiz, Veterano, Maestro).
     worker.ts      Web Worker: la IA piensa sin bloquear la interfaz.
-    client.ts      Cliente del worker (con alternativa síncrona).
+    client.ts      Cliente del worker: tiempo límite de 12 s y, si el worker falla, la IA se
+                   carga aparte y piensa en el hilo principal.
   main.ts          Arranque y enrutado entre pantallas; registro del service worker.
   ui/              DOM + SVG + Web Animations API (sin framework).
     game.ts        Vista y controlador de la partida: tablero, mano, HUD, selección, vista
@@ -38,8 +41,10 @@ src/
     art.ts         Arte SVG procedural de unidades, ítems, casillas, cristales y logotipo.
     text.ts        Bloques de información (estadísticas, habilidades, casillas).
     audio.ts       Efectos sintetizados con Web Audio API.
-    storage.ts     Guardado automático y ajustes (localStorage).
-    styles.css     Estilos y diseños vertical / horizontal / horizontal compacto.
+    storage.ts     Guardado automático y ajustes (localStorage, con memoria de respaldo);
+                   valida cada partida guardada antes de abrirla.
+    styles.css     Estilos y diseños: vertical (normal, compacto y apretado), tableta y
+                   horizontal (normal y bajo).
 scripts/
   simulate.ts      Partidas IA vs IA en paralelo (worker_threads), informe de balance.
   gen-docs.ts      Genera docs/FACTIONS.md desde los datos.
@@ -112,19 +117,32 @@ roba al terminar.
 
 ## 5. Reglas propias de Cristalia (resumen)
 
-- Tablero 9 × 5; 2 cristales de 4500 PV por bando; 3 casillas de despliegue por bando.
-- Casillas: **Fuerza** (+100 poder), **Bastión** (+20 % res. física), **Égida** (+20 % res.
-  mágica), **Asedio** (+300 contra cristales).
-- Daño: `(poder × (1 + arma) + Fuerza) × modificadores × (1 − resistencia)`, redondeado.
-  Contra cristales no hay resistencia y se suma Asedio.
-- Curación = poder efectivo × multiplicador. Revivir = poder efectivo × multiplicador de revivir.
-- Movimiento ortogonal (distancia Manhattan), atravesando aliados; se termina en casilla vacía o
-  sobre un cadáver enemigo (pisotón). Alcance de ataque en Manhattan, sin línea de visión.
-- KO: el cadáver se retira al final del siguiente turno de su dueño si no se revive. Los ítems
-  se conservan; los efectos temporales (pergamino, concha, debilidad y veneno) se pierden.
-- Victoria: todos los cristales rivales destruidos o el rival sin unidades (tablero, mano y bolsa).
+- Tablero 9 × 5; 2 cristales de 4500 PV por bando; 2 casillas de despliegue por bando en la
+  columna del fondo, prohibidas para las unidades rivales.
+- Casillas: **Fuerza** (+100 poder, antes de porcentajes), **Bastión** (+20 % res. física),
+  **Égida** (+20 % res. mágica), **Asedio** (+300 a todos tus ataques contra cristales por cada
+  unidad tuya sobre una casilla de Asedio; escalado en cadenas y áreas).
+- Daño: `(poder + Fuerza) × (1 + arma) × modificadores × (1 − resistencia)`, redondeado a la
+  unidad. Contra cristales no hay resistencia y se suma el Asedio.
+- Curación = poder efectivo × multiplicador (×3 con pergamino). Revivir = poder efectivo ×
+  multiplicador de revivir; la poción revive con 100 PV en cualquier lugar.
+- Movimiento: cualquier casilla libre a distancia Manhattan ≤ movimiento; se salta por encima
+  de todo. No se puede acabar en un cristal ni en un despliegue rival. Acabar sobre un cadáver lo
+  pisotea (los sanadores no pisan cadáveres propios: los reviven).
+- Ataques: alcance en Manhattan y **línea de visión**: unidades enemigas vivas y cristales
+  enemigos tapan los disparos (nunca a distancia 1 ni en la diagonal inmediata). Curas, objetos
+  y el fuego en parábola de la Morterista no la necesitan.
+- Desplegar sobre un cadáver propio en tu casilla de despliegue lo pisotea; un cadáver en su
+  casilla de despliegue lo destruye un ataque enemigo adyacente.
+- Empuje: solo a una casilla libre; una unidad viva nunca acaba en un despliegue rival.
+- Cadena: 100 % → 80 % → 60 %, a enemigos o cristales vecinos (8 direcciones), nunca hacia atrás;
+  prioridad recto > lateral > diagonal, luego menos vida, luego orden de lectura.
+- KO: el cadáver se retira al final del siguiente turno de su dueño si no se revive. Conserva
+  los objetos y el pergamino; pierde concha, debilidad y veneno.
+- Victoria: todos los cristales rivales destruidos o el rival sin unidades vivas (tablero, mano y
+  bolsa; las KO no cuentan).
 - Primer turno del jugador inicial: 3 acciones (ajustable a 5).
-- Mano inicial con al menos 2 unidades.
+- Mano inicial con al menos 3 unidades.
 - Reparar un cristal propio (Mecánica): como máximo una vez por turno.
 - **Erosión** (regla anti-bloqueo propia): desde el turno global 80, al empezar cada turno los
   cristales del jugador activo pierden 100 × (rondas transcurridas + 1): 100, 100, 200, 200,
@@ -154,13 +172,15 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
 - **Normal (Veterano)**: voraz completa, acción a acción, con amenazas y oportunidades.
 - **Difícil (Maestro)**: búsqueda en haz (anchura 6) sobre secuencias de hasta 8 acciones y
   respuesta simulada del rival (voraz, sin ver su mano) para los 4 mejores finales de turno.
-  Unos 0,2–0,3 s por turno en un portátil.
+  Unos 0,13 s por turno de media (máximo medido: 0,36 s) en un portátil.
 - Urgencia: con los turnos la IA arriesga más (menos peso a la amenaza, más al avance y a los
   cristales) para que las partidas avancen.
 - La IA solo ve lo que vería un jugador: el tablero, su mano y el tamaño de la mano rival; no
   el contenido de la mano rival.
-- Resultados medidos (128 partidas cada uno): Maestro gana a Veterano el 86,7 %; Veterano gana
-  a Aprendiz el 92,2 %.
+- Conoce las reglas v2: línea de visión, saltos, despliegues prohibidos y el Asedio global (valora
+  tener unidades en casillas de Asedio cerca de los cristales rivales).
+- Resultados medidos (128 partidas cada uno): Maestro gana a Veterano el 84,4 %; Veterano gana
+  a Aprendiz el 91,4 %.
 
 ## 8. Pantallas
 
@@ -171,7 +191,9 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
 3. **Partida**: HUD (facción, vida de cada cristal, unidades restantes, turno, erosión),
    tablero, panel de información (ficha de unidad/ítem/casilla, vista previa con confirmar),
    contador de acciones, deshacer, terminar turno (pide confirmación si sobran acciones), mano y
-   bolsa. En escritorio, registro de jugadas. Introducción de 4 pasos la primera vez.
+   bolsa. Registro de jugadas: en el panel lateral en horizontal; en vertical, la última jugada
+   bajo la pista y el registro completo en una hoja al tocarla. Introducción de 4 pasos la
+   primera vez.
 4. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
    tablero hacia el jugador activo.
 5. **Pausa**: continuar, reglas, sonido, velocidad, guardar y salir, rendirse.
@@ -181,14 +203,22 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
    girar tablero, borrar partida guardada.
 
 Diseños: **vertical** (tablero 5 × 9 con el jugador abajo), **horizontal** (9 × 5 con panel
-lateral) y **horizontal compacto** para móviles tumbados.
+lateral) y **horizontal compacto** para móviles tumbados. En vertical el panel de información
+tiene altura fija (el tablero no cambia de tamaño al seleccionar) y los detalles se abren en una
+hoja flotante; en pantallas bajas (< 720 px) un modo apretado compacta marcador, panel, barra y
+mano para dar más sitio al tablero. Probado de 280 × 653 a 2560 × 1440, con giro de pantalla.
+
+Accesibilidad: diálogos modales con el foco atrapado y devuelto al cerrar, fondo inerte, tablero
+manejable con flechas, Intro y Escape, cada casilla con su descripción para lectores de pantalla,
+contraste AA y respeto a «reducir movimiento» (sin sacudidas ni partículas).
 
 ## 9. Criterios de "terminado"
 
 - [x] `npm run build` sin errores ni avisos de TypeScript.
-- [x] Tests del motor en verde, cobertura del motor ≥ 95 % de líneas (98 tests; motor: 100 % de líneas, 97,6 % de ramas).
-- [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (512 partidas, 46–53 %; ver `BALANCE.md`).
+- [x] Tests del motor en verde, cobertura del motor ≥ 95 % de líneas (112 tests; motor: 100 % de líneas y funciones).
+- [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (1024 partidas, 47,7–52,1 %; ver `BALANCE.md`).
 - [x] Partidas completas jugadas con Playwright y clics reales, en móvil (390 × 844) y escritorio (1440 × 900) (`npm run e2e`).
 - [x] Capturas revisadas: legibilidad, alineación, contraste (también tableta 820 × 1180 y móvil horizontal 844 × 390).
 - [x] Funciona sin conexión tras la primera carga (service worker, comprobado en la prueba E2E) y es instalable (manifest + iconos).
 - [x] Guardado automático: recargar la página permite continuar la partida (comprobado en la prueba E2E).
+- [x] Accesibilidad: axe-core sin infracciones en 33 pantallas y estados (móvil y escritorio); Lighthouse 100 en rendimiento, accesibilidad, buenas prácticas y SEO.

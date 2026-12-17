@@ -1650,6 +1650,44 @@ h3.section {
   font-weight: 700;
 }
 
+/* Vertical: título y resumen caben en el panel de altura fija (el detalle completo está en la ficha). */
+.game:not(.landscape) .confirm .what {
+  display: flex;
+  flex-direction: column;
+}
+
+.game:not(.landscape) .confirm .what,
+.game:not(.landscape) .confirm .what .tt,
+.game:not(.landscape) .confirm .what small {
+  overflow: hidden;
+}
+
+.game:not(.landscape) .confirm .what .tt,
+.game:not(.landscape) .confirm .what small {
+  flex: none;
+}
+
+.game:not(.landscape) .confirm .what .tt,
+.game:not(.landscape) .confirm .what small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.game:not(.landscape) .confirm .what small {
+  font-size: 0.78rem;
+}
+
+.game:not(.landscape) .confirm .btn {
+  flex: none;
+}
+
+.game:not(.landscape) .confirm .btn.icon {
+  min-width: 40px;
+  width: 40px;
+}
+
 /* Vertical: el panel tiene altura fija para que el tablero no cambie de tamaño al seleccionar.
    Los detalles y el registro se abren como una hoja flotante encima del panel. */
 .game:not(.landscape) .info {
@@ -2229,7 +2267,6 @@ h3.section {
   backdrop-filter: none;
   flex-direction: column;
   text-align: center;
-  cursor: pointer;
 }
 
 .curtain .tk {
@@ -2621,6 +2658,13 @@ input[type='range'] {
   }
   .hud .menu-btn {
     width: 36px;
+  }
+  /* Vista previa: sin retrato y con el botón más estrecho para que se lea el texto. */
+  .game:not(.landscape) .confirm > span:first-child {
+    display: none;
+  }
+  .game:not(.landscape) .confirm .btn.primary {
+    padding: 0.4em 0.7em;
   }
 }
 

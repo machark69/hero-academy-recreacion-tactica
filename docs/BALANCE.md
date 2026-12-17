@@ -1,58 +1,71 @@
 # Equilibrio de Cristalia
 
-Simulaciones IA contra IA con `scripts/simulate.ts` (4 hilos). Cada lote recorre las 16
-combinaciones ordenadas de facciones (incluidos espejos), rota los 3 mapas y alterna quién
-empieza (con la regla de 3 acciones en el primer turno). Todas las acciones de la IA se validan
-con el motor: una acción ilegal contaría como error.
+Simulaciones IA contra IA con `scripts/simulate.ts` (en paralelo con *worker threads*). Cada lote
+recorre las 16 combinaciones ordenadas de facciones (incluidos espejos), rota los 3 mapas y alterna
+quién empieza (con la regla de 3 acciones en el primer turno). Todas las acciones de la IA se
+validan con el motor: una acción ilegal contaría como error.
 
-Reproducir: `npm run simulate -- --games 512 --diff medium --maxTurns 200 --seed 3000`
+Reproducir: `npm run simulate -- --games 1024 --diff medium --maxTurns 240 --seed 3000`
 
-## Resultado final (Veterano contra Veterano, 512 partidas)
+## Resultado final (Veterano contra Veterano, 1024 partidas, reglas v2)
 
-Partidas: 512 · IA: medium vs medium · límite 200 turnos · 102.2 s
+Partidas: 1024 · IA: medium vs medium · límite 240 turnos · 93.2 s
 Errores: 0 · Sin terminar (límite de turnos): 0
-Turnos por partida: media 51.3 · mediana 54 · máx 96
-Victorias por cristales: 510 · por eliminación: 2
-Gana quien empieza: 51.0 %
-Máxima racha de turnos sin acciones: 31
+Turnos por partida: media 34.9 · mediana 33 · máx 92
+Victorias por cristales: 1023 · por eliminación: 1
+Gana quien empieza: 55.3 %
+Máxima racha de turnos sin acciones: 1
 
 | Facción | Partidas (sin espejo) | Victorias | % victorias |
 |---|---|---|---|
-| Orden del Alba | 192 | 89 | 46.4 % |
-| Marea Abisal | 192 | 95 | 49.5 % |
-| Forja de Bronce | 192 | 98 | 51.0 % |
-| Círculo de Espinas | 192 | 102 | 53.1 % |
+| Orden del Alba | 384 | 194 | 50.5 % |
+| Marea Abisal | 384 | 200 | 52.1 % |
+| Forja de Bronce | 384 | 183 | 47.7 % |
+| Círculo de Espinas | 384 | 191 | 49.7 % |
 
 Enfrentamientos (fila contra columna, % de victorias de la fila):
 
 | | Orden del Alba | Marea Abisal | Forja de Bronce | Círculo de Espinas |
 |---|---|---|---|---|
-| Orden del Alba | — | 52 % | 45 % | 42 % |
-| Marea Abisal | 48 % | — | 56 % | 44 % |
-| Forja de Bronce | 55 % | 44 % | — | 55 % |
-| Círculo de Espinas | 58 % | 56 % | 45 % | — |
+| Orden del Alba | — | 50 % | 50 % | 52 % |
+| Marea Abisal | 50 % | — | 56 % | 50 % |
+| Forja de Bronce | 50 % | 44 % | — | 49 % |
+| Círculo de Espinas | 48 % | 50 % | 51 % | — |
 
 Criterio pedido: ninguna facción por encima del 60 % ni por debajo del 40 % → **cumplido**
-(46,4 %–53,1 %; todos los enfrentamientos entre 42 % y 58 %).
+(47,7 %–52,1 %; todos los enfrentamientos entre 44 % y 56 %).
 
-**Partidas atascadas: ninguna.** Las 512 terminaron (máximo 96 turnos globales, unos 48 por
-jugador). En 1 de las 512 (Círculo de Espinas contra Orden del Alba en *Vado de Ámbar*) ambos
-bandos quedaron atrincherados junto a su último cristal y pasaron 31 turnos sin actuar: un
-asedio mutuo real (tres Clérigas curaban todo lo que se dañaba). La regla de **Erosión** lo
-resolvió en el turno 94. En las otras 511 partidas no hubo más de un turno seguido sin acciones.
+**Partidas atascadas: ninguna.** Las 1024 terminaron (máximo 92 turnos globales, unos 46 por
+jugador) y nunca hubo más de un turno seguido sin acciones. La regla de Erosión (turno 80) solo
+llegó a actuar en las partidas más largas.
+
+Segunda muestra independiente (1024 partidas, semilla 1000): Alba 53,9 %, Marea 48,4 %,
+Forja 48,2 %, Espinas 49,5 %; enfrentamientos entre 45 % y 55 %; gana quien empieza el 48,7 %.
+Con las dos muestras, la ventaja de empezar queda en torno al 52 %: la regla de 3 acciones en
+el primer turno la compensa casi por completo.
 
 ## Escalera de dificultad (128 partidas por enfrentamiento)
 
 | Enfrentamiento | Resultado |
 |---|---|
-| Maestro (J1) contra Veterano (J2) | 86.7 % de victorias del Maestro |
-| Veterano (J1) contra Aprendiz (J2) | 92.2 % de victorias del Veterano |
+| Maestro contra Veterano (semilla 5000) | 84.4 % de victorias del Maestro |
+| Veterano contra Aprendiz (semilla 6000) | 91.4 % de victorias del Veterano |
 
 Errores: 0 · Sin terminar (límite de turnos): 0 (Maestro/Veterano) · Errores: 0 · Sin terminar (límite de turnos): 0 (Veterano/Aprendiz).
 
-El Maestro tarda unos 0,2–0,3 s por turno (mediana medida en Node); el Veterano, unos 20 ms.
+Tiempo de la IA por turno, medido en Node sobre partidas completas (este equipo):
+
+| Dificultad | Media | p95 | Máximo |
+|---|---|---|---|
+| Aprendiz | 17 ms | 35 ms | 64 ms |
+| Veterano | 17 ms | 36 ms | 55 ms |
+| Maestro | 128 ms | 254 ms | 359 ms |
+
+Incluso un móvil ocho veces más lento queda muy por debajo del tiempo límite de 12 s del worker.
 
 ## Historial de ajustes
+
+### Reglas v1 (antes de la auditoría)
 
 | Ronda | Cambio | Alba | Marea | Forja | Espinas | Sin terminar |
 |---|---|---|---|---|---|---|
@@ -64,6 +77,18 @@ El Maestro tarda unos 0,2–0,3 s por turno (mediana medida en Node); el Veteran
 | 6 | Sirena vuelve a 750 de vida (512 partidas) | 46,1 % | 48,4 % | 53,9 % | 51,6 % | 6 |
 | 7 | IA: la «presión» nunca vale más que romper el cristal | 49,7 % | 52,6 % | 53,4 % | 44,3 % | 4 |
 | 8 | Regla de **Erosión** desde el turno 80 | 48,4 % | 54,2 % | 53,1 % | 44,3 % | 0 |
-| 9 | Cazadora: poder 275 → 285 (final) | 46,4 % | 49,5 % | 51,0 % | 53,1 % | 0 |
+| 9 | Cazadora: poder 275 → 285 | 46,4 % | 49,5 % | 51,0 % | 53,1 % | 0 |
+
+### Reglas v2 (alineadas con el original: línea de visión, saltos, 2 despliegues, asedio global…)
+
+| Ronda | Cambio | Alba | Marea | Forja | Espinas | Sin terminar |
+|---|---|---|---|---|---|---|
+| 10 | Reglas v2 con las cifras de la ronda 9 | — | — | — | 65,6 % | 0 |
+| 11 | Cazadora: movimiento 3 → 2 | 58–61 % | — | — | ~42 % | 0 |
+| 12 | Cazadora: movimiento 3, poder 265; Heraldo: poder 220 → 200 | — | — | — | 59,9 % | 0 |
+| 13 | Cazadora: movimiento 2, poder 285 | — | — | — | 39,1 % | 0 |
+| 14 | **Final**: Cazadora movimiento 3, poder 240; Heraldo 200; IA con asedio global | 50,5 % | 52,1 % | 47,7 % | 49,7 % | 0 |
+
+(«—»: no se anotó; esas rondas se descartaron por la cifra de Espinas.)
 
 Las cifras exactas de cada unidad y objeto están en `docs/FACTIONS.md`.

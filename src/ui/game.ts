@@ -54,6 +54,7 @@ const ICON = {
   undo: '<svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" transform="translate(0 -6)"/></svg>',
   bag: '<svg viewBox="0 0 40 40"><path d="M12 14 Q12 6 20 6 Q28 6 28 14" fill="none" stroke="#c9a46a" stroke-width="3"/><path d="M8 16 Q20 11 32 16 L30 34 Q20 37 10 34 Z" fill="#8a6235" stroke="#141018" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 18 Q20 16 26 18" stroke="#c9a46a" stroke-width="2" fill="none"/></svg>',
   pawn: '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M5 21 Q5 12 12 12 Q19 12 19 21 Z" fill="currentColor"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>',
   info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/></svg>',
 };
 
@@ -1321,7 +1322,10 @@ export class GameView implements Stage {
       icon = unitSVG(u.def, u.owner, { badge: false });
     } else if (a.type === 'item') {
       const tile = s.players[s.current].hand[a.hand];
-      title = `Usar ${itemDef(tile).name}`;
+      const it = itemDef(tile);
+      const tgtU = unitAt(s, a.x, a.y);
+      // Título corto: el objeto y, si va a una unidad, a quién.
+      title = tgtU && it.kind !== 'aoe' ? `${it.name} → ${unitDef(tgtU.def).name}` : `Usar ${it.name}`;
       icon = itemSVG(tile);
     }
     const dmg = pv.preview.hits.filter((x) => !x.heal).reduce((t, x) => t + x.amount, 0);
@@ -1333,11 +1337,14 @@ export class GameView implements Stage {
     if (kos) parts.push(`${kos} ${kos === 1 ? 'derribo' : 'derribos'}`);
     if (pv.preview.win) parts.push('¡VICTORIA!');
     if (!parts.length) parts.push(a.type === 'item' ? itemDef(s.players[s.current].hand[a.hand]).desc : 'Sin efecto inmediato');
-    const what = h('div', { class: 'what' }, title, h('small', null, parts.join(' · ')));
+    const what = h('div', { class: 'what' }, h('span', { class: 'tt' }, title), h('small', null, parts.join(' · ')));
     const wrap = h('div', { class: 'confirm' }, h('span', { style: { width: '40px', height: '40px', flex: 'none' }, html: icon }), what);
     if (pending) {
       wrap.append(
-        h('button', { class: 'btn ghost small', 'data-act': 'cancel', onclick: () => this.select(this.sel) }, 'Cancelar'),
+        // En vertical, «Cancelar» es un icono para dejar sitio al texto de la vista previa.
+        this.portrait
+          ? h('button', { class: 'btn ghost icon small', 'data-act': 'cancel', 'aria-label': 'Cancelar', title: 'Cancelar', html: ICON.close, onclick: () => this.select(this.sel) })
+          : h('button', { class: 'btn ghost small', 'data-act': 'cancel', onclick: () => this.select(this.sel) }, 'Cancelar'),
         h('button', { class: 'btn primary small', 'data-act': 'confirm', onclick: () => void this.commit(pv.target.action) }, 'Confirmar'),
       );
     } else {
@@ -1384,7 +1391,7 @@ export class GameView implements Stage {
     const p = this.s.current;
     const f = factionDef(this.s.players[p].faction);
     const ov = this.openOverlay(
-      h('div', null, tk(unitSVG(f.units[4], p, { badge: false })), h('h2', null, `Turno de ${TEAM_NAMES[p]}`), h('p', null, `${f.name} · Pasa el dispositivo y toca para empezar.`), h('button', { class: 'btn primary', 'data-act': 'reveal' }, 'Estoy listo')),
+      h('div', null, tk(unitSVG(f.units[4], p, { badge: false })), h('h2', null, `Turno de ${TEAM_NAMES[p]}`), h('p', null, `${f.name} · Pasa el dispositivo y pulsa «Estoy listo».`), h('button', { class: 'btn primary', 'data-act': 'reveal' }, 'Estoy listo')),
       'curtain',
       'curtain',
     );
