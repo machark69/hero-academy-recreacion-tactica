@@ -558,7 +558,8 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
         h(
           'div',
           { class: 'links' },
-          h('a', { class: 'btn ghost small', href: './privacidad.html', target: '_blank', rel: 'noopener' }, 'Privacidad'),
+          // En la app de tienda la política se abre dentro de la propia app (tiene enlace para volver al juego).
+          h('a', { class: 'btn ghost small', href: './privacidad.html', ...(import.meta.env.MODE === 'native' ? {} : { target: '_blank', rel: 'noopener' }) }, 'Privacidad'),
           h('button', { class: 'btn ghost small', 'data-act': 'licenses', onclick: () => showLicenses(document.getElementById('app') ?? root) }, 'Licencias'),
         ),
       ),

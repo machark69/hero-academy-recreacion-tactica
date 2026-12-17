@@ -75,16 +75,20 @@ self.addEventListener('fetch', (e) => {
   };
 }
 
-export default defineConfig({
+// `--mode native` (npm run build:native): build para empaquetar como app de tienda (Capacitor). Sin service
+// worker: los archivos ya van dentro de la app y las actualizaciones llegan por la tienda; un service worker
+// ahí serviría la versión anterior desde su caché después de cada actualización.
+export default defineConfig(({ mode }) => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: {
     target: 'es2020',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 800,
+    outDir: mode === 'native' ? 'dist-native' : 'dist',
   },
   worker: { format: 'es' },
-  plugins: [offlineServiceWorker()],
+  plugins: mode === 'native' ? [] : [offlineServiceWorker()],
   server: { host: true },
   preview: { host: true },
-});
+}));

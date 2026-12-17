@@ -5,3 +5,4 @@ coverage
 *.log
 .artifact
 /store
+/dist-native

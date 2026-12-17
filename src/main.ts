@@ -230,9 +230,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') audio.unlock();
 });
 
-// Service worker para jugar sin conexión (solo en producción).
+// Service worker para jugar sin conexión (solo en la web de producción).
 // Solo como página principal: dentro de un iframe (p. ej. un visor incrustado) no hay instalación ni service worker.
-if ('serviceWorker' in navigator && import.meta.env.PROD && window.self === window.top) {
+// En la app de tienda (build `native`) no hace falta: el juego va dentro de la app.
+if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'native' && window.self === window.top) {
   let reloadOnSwap = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!reloadOnSwap) return;
