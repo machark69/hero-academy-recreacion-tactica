@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   applyAction, deployOptions, endTurn, healOptions, isLegal, itemOptions, legalActions, moveOptions, previewAction,
 } from '../src/engine';
+import { itemDef, unitDef } from '../src/engine';
 import { act, blank, crystal, place, U } from './helpers';
+
+const GU = unitDef('alba_guardian');
 
 const has = (list: { x: number; y: number }[], x: number, y: number) => list.some((p) => p.x === x && p.y === y);
 
@@ -102,7 +105,7 @@ describe('despliegue y mano', () => {
     expect(isLegal(s, { type: 'deploy', hand: 0, x: 8, y: 0 })).toBe(false);
     const r = act(s, { type: 'deploy', hand: 0, x: 0, y: 0 });
     const u = r.state.units.find((v) => v.def === 'alba_guardian')!;
-    expect(u).toMatchObject({ owner: 0, x: 0, y: 0, hp: 1000 });
+    expect(u).toMatchObject({ owner: 0, x: 0, y: 0, hp: GU.hp });
     expect(r.state.players[0].hand).toEqual(['alba_coraza']);
     expect(r.state.ap).toBe(4);
   });
@@ -140,10 +143,10 @@ describe('curación y reanimación', () => {
     const s = blank();
     const c = place(s, 'alba_clariga', 0, 2, 0);
     const g = place(s, 'alba_guardian', 0, 3, 0, { hp: 300 });
-    const g2 = place(s, 'alba_guardian', 0, 2, 1, { hp: 700 });
+    const g2 = place(s, 'alba_guardian', 0, 2, 1, { hp: GU.hp - 100 });
     const r = act(s, { type: 'heal', unit: c.id, x: 3, y: 0 });
-    expect(U(r.state, g.id).hp).toBe(900);
-    expect(U(act(r.state, { type: 'heal', unit: c.id, x: 2, y: 1 }).state, g2.id).hp).toBe(1000);
+    expect(U(r.state, g.id).hp).toBe(300 + 3 * unitDef('alba_clariga').power);
+    expect(U(act(r.state, { type: 'heal', unit: c.id, x: 2, y: 1 }).state, g2.id).hp).toBe(GU.hp);
   });
 
   it('revive con 2× su poder', () => {
@@ -188,7 +191,9 @@ describe('curación y reanimación', () => {
     s.crystals.find((c) => c.x === 1 && c.y === 1)!.hp = 4000;
     expect(has(healOptions(s, m), 1, 1)).toBe(true);
     const r = act(s, { type: 'heal', unit: m.id, x: 1, y: 1 });
-    expect(crystal(r.state, 1, 1).hp).toBe(4300);
+    expect(crystal(r.state, 1, 1).hp).toBe(4200);
+    expect(has(healOptions(r.state, m), 1, 1)).toBe(false);
+    expect(endTurn(endTurn(r.state).state).state.repairUsed).toBe(false);
     s.crystals.find((c) => c.x === 1 && c.y === 1)!.hp = 0;
     expect(has(healOptions(s, m), 1, 1)).toBe(false);
   });
@@ -204,7 +209,7 @@ describe('ítems', () => {
     expect(U(r.state, g.id).items).toEqual(['alba_coraza']);
     expect(itemOptions(r.state, 0, 'alba_coraza').some((p) => p.x === 5 && p.y === 0)).toBe(false);
     const st = { ...r.state, current: 1 as const, ap: 5 };
-    expect(U(act(st, { type: 'attack', unit: a.id, x: 5, y: 0 }).state, g.id).hp).toBe(1000 - 180);
+    expect(U(act(st, { type: 'attack', unit: a.id, x: 5, y: 0 }).state, g.id).hp).toBe(GU.hp - Math.round(unitDef('alba_ballestera').power * (1 - GU.physRes - 0.2)));
   });
 
   it('el casco sube la vida máxima un 10 %', () => {
@@ -212,7 +217,7 @@ describe('ítems', () => {
     s.players[0].hand = ['alba_yelmo'];
     const g = place(s, 'alba_guardian', 0, 2, 0, { hp: 500 });
     const r = act(s, { type: 'item', hand: 0, x: 2, y: 0 });
-    expect(U(r.state, g.id)).toMatchObject({ maxHp: 1100, hp: 600 });
+    expect(U(r.state, g.id)).toMatchObject({ maxHp: GU.hp + Math.round(GU.hp * 0.1), hp: 500 + Math.round(GU.hp * 0.1) });
   });
 
   it('la poción cura 1000 o revive con 500', () => {
@@ -223,7 +228,7 @@ describe('ítems', () => {
     const full = place(s, 'alba_guardian', 0, 6, 0);
     expect(itemOptions(s, 0, 'alba_elixir').some((p) => p.x === full.x && p.y === full.y)).toBe(false);
     const r1 = act(s, { type: 'item', hand: 0, x: 2, y: 0 });
-    expect(U(r1.state, a.id).hp).toBe(1000);
+    expect(U(r1.state, a.id).hp).toBe(Math.min(GU.hp, 1100));
     const r2 = act(r1.state, { type: 'item', hand: 0, x: 4, y: 0 });
     expect(U(r2.state, b.id)).toMatchObject({ ko: false, hp: 500 });
   });
@@ -251,19 +256,19 @@ describe('ítems', () => {
     const corpse = place(s, 'alba_guardian', 1, 6, 2, { ko: true, hp: 0 });
     const ally = place(s, 'alba_guardian', 0, 6, 3);
     const r = act(s, { type: 'item', hand: 0, x: 7, y: 2 });
-    expect(U(r.state, e1.id).hp).toBe(650);
+    expect(U(r.state, e1.id).hp).toBe(GU.hp - 350);
     expect(U(r.state, e2.id).hp).toBe(1100 - 280);
     expect(r.state.units.some((u) => u.id === corpse.id)).toBe(false);
-    expect(U(r.state, ally.id).hp).toBe(1000);
+    expect(U(r.state, ally.id).hp).toBe(GU.hp);
     expect(crystal(r.state, 7, 1).hp).toBe(4150);
     expect(crystal(r.state, 7, 3).hp).toBe(4150);
   });
 
-  it('la Bomba de brea hace doble daño a cristales', () => {
+  it('la Bomba de brea hace daño extra a cristales', () => {
     const s = blank('forja', 'alba');
     s.players[0].hand = ['forja_bomba'];
     const r = act(s, { type: 'item', hand: 0, x: 7, y: 2 });
-    expect(crystal(r.state, 7, 1).hp).toBe(3900);
+    expect(crystal(r.state, 7, 1).hp).toBe(4500 - Math.round(300 * itemDef('forja_bomba').aoe!.crystalMult!));
   });
 
   it('el Remolino cura a los aliados del área', () => {
@@ -335,7 +340,7 @@ describe('fin de turno', () => {
     const far = place(s2, 'alba_guardian', 0, 5, 0, { hp: 500 });
     const ko = place(s2, 'alba_guardian', 0, 2, 1, { hp: 0, ko: true, koTurn: 3 });
     const r2 = endTurn(s2);
-    expect(U(r2.state, n.id).hp).toBe(650);
+    expect(U(r2.state, n.id).hp).toBe(500 + unitDef('alba_paladina').passive.aura!);
     expect(U(r2.state, far.id).hp).toBe(500);
     expect(U(r2.state, ko.id).hp).toBe(0);
   });
@@ -450,7 +455,8 @@ describe('acciones legales y vista previa', () => {
     place(s, 'alba_ballestera', 1, 5, 2, { hp: 150 });
     place(s, 'alba_ballestera', 1, 6, 2);
     const p = previewAction(s, { type: 'attack', unit: a.id, x: 5, y: 2 })!;
-    expect(p.hits.map((h) => [h.amount, h.ko])).toEqual([[200, true], [160, false]]);
+    const pw = unitDef('alba_heraldo').power;
+    expect(p.hits.map((h) => [h.amount, h.ko])).toEqual([[pw, true], [Math.round(pw * 0.8), false]]);
     expect(p.win).toBe(false);
     expect(previewAction(s, { type: 'end' })).toBe(null);
     expect(previewAction(s, { type: 'attack', unit: a.id, x: 0, y: 0 })).toBe(null);

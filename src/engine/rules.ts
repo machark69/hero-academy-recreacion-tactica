@@ -88,7 +88,7 @@ export function healOptions(s: GameState, u: UnitState): Pos[] {
     if (r < 1 || r > range) continue;
     if (v.ko || v.hp < v.maxHp) out.push({ x: v.x, y: v.y });
   }
-  if (hp.crystalMult) {
+  if (hp.crystalMult && !s.repairUsed) {
     for (const c of s.crystals) {
       if (c.owner !== u.owner || c.hp <= 0 || c.hp >= c.maxHp) continue;
       const r = dist(u, c);
@@ -190,8 +190,9 @@ export function isLegal(s: GameState, a: Action): boolean {
 
 // ───────────── Aplicar acciones ─────────────
 
-export function applyAction(state: GameState, a: Action): ActionResult {
-  if (!isLegal(state, a)) throw new Error(`Acción ilegal: ${JSON.stringify(a)}`);
+/** Aplica una acción. `check = false` omite la validación (la IA solo genera acciones legales). */
+export function applyAction(state: GameState, a: Action, check = true): ActionResult {
+  if (check && !isLegal(state, a)) throw new Error(`Acción ilegal: ${JSON.stringify(a)}`);
   if (a.type === 'end') return endTurn(state);
   const s = cloneState(state);
   const ctx: Ctx = { s, ev: [] };
@@ -300,6 +301,7 @@ export function endTurn(state: GameState): ActionResult {
   s.turn += 1;
   s.ap = AP_PER_TURN;
   s.refundUsed = false;
+  s.repairUsed = false;
   ctx.ev.push({ t: 'turn', player: q, turn: s.turn });
   // Efectos de inicio de turno del nuevo jugador.
   for (const u of s.units) {

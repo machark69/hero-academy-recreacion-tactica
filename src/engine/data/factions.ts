@@ -12,7 +12,7 @@ export const UNITS: UnitDef[] = [
   // ───────────── Orden del Alba ─────────────
   u({
     id: 'alba_guardian', name: 'Guardián', faction: 'alba', role: 'tank', count: 3,
-    hp: 1000, power: 200, physRes: 0.2, magRes: 0, move: 2, range: 1, dmg: 'phys', style: 'slash',
+    hp: 1050, power: 200, physRes: 0.2, magRes: 0, move: 2, range: 1, dmg: 'phys', style: 'slash',
     attack: { knockback: true },
     ability: 'Embestida: empuja al objetivo 1 casilla.',
     blurb: 'Muro dorado de la primera línea.',
@@ -33,7 +33,7 @@ export const UNITS: UnitDef[] = [
   }),
   u({
     id: 'alba_heraldo', name: 'Heraldo', faction: 'alba', role: 'mage', count: 3,
-    hp: 800, power: 200, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'chain',
+    hp: 800, power: 220, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'chain',
     attack: { chain: [0.8, 0.6] },
     ability: 'Rayo en cadena: salta a 2 enemigos adyacentes (80 % y 60 %).',
     blurb: 'El trueno obedece a su trompeta.',
@@ -41,8 +41,8 @@ export const UNITS: UnitDef[] = [
   u({
     id: 'alba_paladina', name: 'Paladina', faction: 'alba', role: 'elite', count: 1,
     hp: 1100, power: 250, physRes: 0.1, magRes: 0.1, move: 2, range: 1, dmg: 'phys', style: 'slash',
-    passive: { aura: 150 },
-    ability: 'Aura: al empezar tu turno cura 150 a los aliados adyacentes.',
+    passive: { aura: 200 },
+    ability: 'Aura: al empezar tu turno cura 200 a los aliados adyacentes.',
     blurb: 'Donde planta el estandarte, nadie cae.',
   }),
 
@@ -56,7 +56,7 @@ export const UNITS: UnitDef[] = [
   }),
   u({
     id: 'marea_arponera', name: 'Arponera', faction: 'marea', role: 'ranged', count: 3,
-    hp: 800, power: 250, physRes: 0, magRes: 0, move: 2, range: 3, dmg: 'phys', style: 'harpoon',
+    hp: 800, power: 275, physRes: 0, magRes: 0, move: 2, range: 3, dmg: 'phys', style: 'harpoon',
     attack: { pull: true },
     ability: 'Arpón: atrae al objetivo 1 casilla hacia ella.',
     blurb: 'Lo que su arpón toca, viene hacia ella.',
@@ -71,7 +71,7 @@ export const UNITS: UnitDef[] = [
   }),
   u({
     id: 'marea_hechicera', name: 'Hechicera abisal', faction: 'marea', role: 'mage', count: 3,
-    hp: 800, power: 220, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'bolt',
+    hp: 800, power: 240, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'bolt',
     attack: { lifesteal: 0.5 },
     ability: 'Drenaje: recupera la mitad del daño que inflige.',
     blurb: 'Bebe la fuerza de sus enemigos.',
@@ -87,14 +87,14 @@ export const UNITS: UnitDef[] = [
   // ───────────── Forja de Bronce ─────────────
   u({
     id: 'forja_automata', name: 'Autómata', faction: 'forja', role: 'tank', count: 3,
-    hp: 1050, power: 200, physRes: 0.25, magRes: 0, move: 2, range: 1, dmg: 'phys', style: 'slash',
-    attack: { crystalMult: 1.5 },
-    ability: 'Rompecristales: +50 % de daño contra cristales.',
+    hp: 1000, power: 200, physRes: 0.2, magRes: 0, move: 2, range: 1, dmg: 'phys', style: 'slash',
+    attack: { crystalMult: 1.25 },
+    ability: 'Rompecristales: +25 % de daño contra cristales.',
     blurb: 'Pistones, remaches y paciencia infinita.',
   }),
   u({
     id: 'forja_mosquetera', name: 'Mosquetera', faction: 'forja', role: 'ranged', count: 3,
-    hp: 750, power: 300, physRes: 0, magRes: 0, move: 2, range: 3, dmg: 'phys', style: 'bullet',
+    hp: 750, power: 265, physRes: 0, magRes: 0, move: 2, range: 3, dmg: 'phys', style: 'bullet',
     attack: { pierce: 0.5 },
     ability: 'Perforante: el enemigo justo detrás del objetivo recibe el 50 %.',
     blurb: 'Una bala, dos problemas resueltos.',
@@ -102,15 +102,15 @@ export const UNITS: UnitDef[] = [
   u({
     id: 'forja_mecanica', name: 'Mecánica', faction: 'forja', role: 'healer', count: 3,
     hp: 800, power: 200, physRes: 0.1, magRes: 0, move: 2, range: 2, dmg: 'phys', style: 'bolt',
-    heal: { mult: 3, reviveMult: 2, crystalMult: 1.5 },
-    ability: 'Repara 3×, revive 2×. Puede reparar cristales propios (1,5× su poder).',
+    heal: { mult: 2.5, reviveMult: 2, crystalMult: 1 },
+    ability: 'Repara 2,5×, revive 2×. Repara un cristal propio (1× su poder) una vez por turno.',
     blurb: 'Con una llave inglesa arregla casi todo.',
   }),
   u({
     id: 'forja_morterista', name: 'Morterista', faction: 'forja', role: 'mage', count: 3,
-    hp: 800, power: 220, physRes: 0, magRes: 0, move: 2, range: 3, minRange: 2, dmg: 'mag', style: 'mortar',
-    attack: { splash: 0.5 },
-    ability: 'Alcance 2–3. Metralla: 50 % a los enemigos que rodean al objetivo.',
+    hp: 800, power: 200, physRes: 0, magRes: 0, move: 2, range: 3, minRange: 2, dmg: 'mag', style: 'mortar',
+    attack: { splash: 0.4 },
+    ability: 'Alcance 2–3. Metralla: 40 % a los enemigos que rodean al objetivo.',
     blurb: 'Fuego de brea en parábola.',
   }),
   u({
@@ -124,14 +124,14 @@ export const UNITS: UnitDef[] = [
   // ───────────── Círculo de Espinas ─────────────
   u({
     id: 'espinas_bestia', name: 'Bestia de zarzas', faction: 'espinas', role: 'tank', count: 3,
-    hp: 1000, power: 200, physRes: 0.1, magRes: 0.1, move: 2, range: 1, dmg: 'phys', style: 'slash',
-    passive: { thorns: 100 },
-    ability: 'Espinas: quien la ataque cuerpo a cuerpo recibe 100 de daño.',
+    hp: 1050, power: 200, physRes: 0.1, magRes: 0.1, move: 2, range: 1, dmg: 'phys', style: 'slash',
+    passive: { thorns: 150 },
+    ability: 'Espinas: quien la ataque cuerpo a cuerpo recibe 150 de daño.',
     blurb: 'Abrazarla es mala idea.',
   }),
   u({
     id: 'espinas_cazadora', name: 'Cazadora', faction: 'espinas', role: 'ranged', count: 3,
-    hp: 750, power: 250, physRes: 0, magRes: 0, move: 3, range: 3, dmg: 'phys', style: 'arrow',
+    hp: 800, power: 275, physRes: 0, magRes: 0, move: 3, range: 3, dmg: 'phys', style: 'arrow',
     attack: { executeMult: 1.5 },
     ability: 'Rematadora: +50 % de daño contra unidades con la mitad de vida o menos. Mueve 3.',
     blurb: 'Huele la sangre a tres casillas.',
@@ -145,9 +145,9 @@ export const UNITS: UnitDef[] = [
   }),
   u({
     id: 'espinas_micomante', name: 'Micomante', faction: 'espinas', role: 'mage', count: 3,
-    hp: 800, power: 200, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'spore',
-    attack: { poison: { dmg: 100, turns: 2 } },
-    ability: 'Esporas: envenena (100 por turno durante 2 turnos; no noquea).',
+    hp: 800, power: 220, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'spore',
+    attack: { poison: { dmg: 150, turns: 2 } },
+    ability: 'Esporas: envenena (150 por turno durante 2 turnos; no noquea).',
     blurb: 'Sus hongos no perdonan.',
   }),
   u({
@@ -185,7 +185,7 @@ export const ITEMS: ItemDef[] = [
   equip('forja_martillo', 'Martillo', 'forja', 'weapon', { powerPct: 0.5 }, '+50 % de poder.'),
   equip('forja_casco', 'Casco de cobre', 'forja', 'ward', { magRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia mágica y +10 % de vida máxima.'),
   { id: 'forja_aceite', name: 'Aceite', faction: 'forja', kind: 'potion', count: 2, heal: 1000, revive: 500, desc: 'Cura 1000 PV o revive con 500.' },
-  { id: 'forja_bomba', name: 'Bomba de brea', faction: 'forja', kind: 'aoe', count: 2, aoe: { dmg: 300, dmgType: 'phys', crystalMult: 2 }, desc: '300 de daño físico en 3×3 a enemigos (doble a cristales). Destruye cadáveres enemigos.' },
+  { id: 'forja_bomba', name: 'Bomba de brea', faction: 'forja', kind: 'aoe', count: 2, aoe: { dmg: 300, dmgType: 'phys', crystalMult: 1.5 }, desc: '300 de daño físico en 3×3 a enemigos (+50 % a cristales). Destruye cadáveres enemigos.' },
   equip('forja_engranaje', 'Engranaje veloz', 'forja', 'boots', { move: 1 }, '+1 de movimiento.', 2),
 
   // Círculo de Espinas

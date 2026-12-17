@@ -229,6 +229,7 @@ export function resolveHeal(ctx: Ctx, h: UnitState, tx: number, ty: number): voi
   const c = crystalAt(s, tx, ty);
   if (c) {
     healCrystal(ctx, c, power * (hp.crystalMult ?? 0));
+    s.repairUsed = true;
     return;
   }
   const u = unitAt(s, tx, ty)!;

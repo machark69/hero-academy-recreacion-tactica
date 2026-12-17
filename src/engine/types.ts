@@ -194,6 +194,8 @@ export interface GameState {
   winner: PlayerId | null;
   winReason: 'crystals' | 'units' | null;
   refundUsed: boolean;
+  /** Reparación de cristal ya usada este turno (máximo una por turno). */
+  repairUsed: boolean;
   stats: GameStats;
 }
 

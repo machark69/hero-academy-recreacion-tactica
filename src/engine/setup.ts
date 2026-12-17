@@ -33,6 +33,7 @@ export function newGame(o: NewGameOptions): GameState {
     winner: null,
     winReason: null,
     refundUsed: false,
+    repairUsed: false,
     stats: { kos: [0, 0], crystalDmg: [0, 0], damage: [0, 0], healing: [0, 0], actions: [0, 0] },
   };
   for (const p of [0, 1] as PlayerId[]) drawOpeningHand(s, p);
