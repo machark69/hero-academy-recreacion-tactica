@@ -812,7 +812,9 @@ export class GameView implements Stage {
         const tile = this.s.players[this.s.current].hand[pv.target.action.hand];
         if (tile && itemDef(tile).kind === 'aoe') for (const p of area3(x, y)) add(p.x, p.y, 'area');
       }
-      const ring = h('div', { class: 'target-ring' });
+      // El contenedor se coloca con translate y el anillo interior se anima (una animación de transform
+      // sobre el mismo elemento anularía la posición).
+      const ring = h('div', { class: 'tring' }, h('div', { class: 'target-ring' }));
       ring.style.transform = this.tl(x, y);
       this.hlEl.append(ring);
       this.drawMarks(pv.preview);
