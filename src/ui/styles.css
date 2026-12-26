@@ -18,7 +18,7 @@
   --good: #47c96a;
   --good-d: #1f7a3a;
   --mora: #b06cff;
-  --cell: 64px;
+  --cell: 4rem;
   --display: 'Grandstander', 'Nunito', system-ui, sans-serif;
   --body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -33,6 +33,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+ * Todas las medidas van en rem y 1rem son 16 px en un móvil. En pantallas grandes (tableta, escritorio)
+ * la raíz crece con el lado corto de la ventana y todo escala a la vez: botones, texto, trazos y márgenes.
+ */
+html {
+  font-size: clamp(16px, 1.25vmin + 7.5px, 27px);
+}
+
 html,
 body {
   margin: 0;
@@ -41,7 +49,6 @@ body {
   color: var(--ink);
   font-family: var(--body);
   font-weight: 700;
-  font-size: 16px;
   overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
@@ -86,9 +93,9 @@ svg {
 }
 
 :focus-visible {
-  outline: 4px solid var(--ink);
-  outline-offset: 3px;
-  border-radius: 12px;
+  outline: 0.25rem solid var(--ink);
+  outline-offset: 0.1875rem;
+  border-radius: 0.75rem;
 }
 
 /* Sobre fondos oscuros (ventanas y el mar del faro) el foco es claro. */
@@ -103,9 +110,9 @@ svg {
 
 .sr {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
@@ -132,11 +139,11 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 18px;
-  border: 3px solid var(--ink);
-  border-radius: 18px;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 1.125rem;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--display);
@@ -145,7 +152,7 @@ svg {
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 5px 0 var(--ink);
+  box-shadow: 0 0.3125rem 0 var(--ink);
   transition: transform 0.09s ease-out;
   isolation: isolate;
 }
@@ -161,8 +168,8 @@ svg {
 
 /* Al pulsar, el botón se hunde en su canto. */
 .btn:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(0.25rem);
+  box-shadow: 0 0.0625rem 0 var(--ink);
 }
 
 .btn:disabled {
@@ -170,21 +177,21 @@ svg {
 }
 
 .btn.primary {
-  min-height: 58px;
-  padding: 0 26px;
+  min-height: 3.625rem;
+  padding: 0 1.625rem;
   background: var(--sun);
   font-size: 1.3rem;
-  border-radius: 22px;
+  border-radius: 1.375rem;
 }
 
 .btn.primary::before {
   content: '';
   position: absolute;
-  left: 10px;
-  right: 10px;
-  top: 5px;
+  left: 0.625rem;
+  right: 0.625rem;
+  top: 0.3125rem;
   height: 34%;
-  border-radius: 99px;
+  border-radius: 6.1875rem;
   background: #fff;
   opacity: 0.35;
   pointer-events: none;
@@ -192,16 +199,16 @@ svg {
 }
 
 .btn.giant {
-  min-height: 76px;
-  min-width: min(260px, 78vw);
+  min-height: 4.75rem;
+  min-width: min(16.25rem, 78vw);
   font-size: 1.9rem;
-  border-radius: 28px;
-  border-width: 4px;
-  box-shadow: 0 7px 0 var(--ink);
+  border-radius: 1.75rem;
+  border-width: 0.25rem;
+  box-shadow: 0 0.4375rem 0 var(--ink);
 }
 
 .btn.giant:active:not(:disabled) {
-  transform: translateY(6px);
+  transform: translateY(0.375rem);
 }
 
 .btn.danger {
@@ -209,28 +216,28 @@ svg {
 }
 
 .btn.small {
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
   font-size: 0.95rem;
-  border-radius: 15px;
-  box-shadow: 0 4px 0 var(--ink);
+  border-radius: 0.9375rem;
+  box-shadow: 0 0.25rem 0 var(--ink);
 }
 
 .btn.icon {
-  width: 48px;
-  min-width: 48px;
+  width: 3rem;
+  min-width: 3rem;
   padding: 0;
-  border-radius: 16px;
+  border-radius: 1rem;
 }
 
 .btn.icon svg {
-  width: 26px;
-  height: 26px;
+  width: 1.625rem;
+  height: 1.625rem;
 }
 
 .btn.icon.small {
-  width: 44px;
-  min-width: 44px;
+  width: 2.75rem;
+  min-width: 2.75rem;
 }
 
 .btn.icon[aria-pressed='false'] {
@@ -251,10 +258,10 @@ svg {
 [data-next]::after {
   content: '';
   position: absolute;
-  inset: -7px;
-  border: 5px solid #fff;
+  inset: -0.4375rem;
+  border: 0.3125rem solid #fff;
   border-radius: inherit;
-  box-shadow: 0 0 0 3px var(--ink);
+  box-shadow: 0 0 0 0.1875rem var(--ink);
   pointer-events: none;
   animation: halo-out 1.05s ease-out infinite;
 }
@@ -275,7 +282,7 @@ svg {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 /* ───────── Ventanas ───────── */
@@ -287,7 +294,7 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+  padding: calc(0.875rem + var(--safe-top)) calc(0.875rem + var(--safe-right)) calc(0.875rem + var(--safe-bottom)) calc(0.875rem + var(--safe-left));
   background: rgba(43, 26, 61, 0.72);
   animation: fade-in 0.18s ease-out;
 }
@@ -296,26 +303,68 @@ svg {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  width: min(100%, 380px);
+  gap: 1rem;
+  width: min(100%, 23.75rem);
   max-height: 100%;
   overflow-y: auto;
-  padding: 22px 20px 24px;
-  border: 4px solid var(--ink);
-  border-radius: 28px;
+  padding: 1.375rem 1.25rem 1.5rem;
+  border: 0.25rem solid var(--ink);
+  border-radius: 1.75rem;
   background: var(--paper);
-  box-shadow: 0 8px 0 var(--ink);
+  box-shadow: 0 0.5rem 0 var(--ink);
   text-align: center;
   animation: pop-in 0.32s var(--pop);
 }
 
 .modal.wide {
-  width: min(100%, 560px);
+  width: min(100%, 35rem);
   align-items: stretch;
 }
 
 .modal h2 {
   font-size: 1.7rem;
+}
+
+/* El pie de un diálogo se queda pegado abajo: su botón no se pierde aunque el contenido se desplace. */
+.dlg-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-self: stretch;
+  margin: -0.25rem -1.25rem -1.5rem;
+  padding: 0.75rem 1.25rem 1.5rem;
+  background: linear-gradient(180deg, rgba(255, 244, 217, 0), var(--paper) 0.75rem);
+}
+
+/* En un móvil apaisado no sobra alto: el botón va a un lado y el contenido usa todo el ancho. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .modal.dlg {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem 1rem;
+    width: min(100%, 43rem);
+    padding: 0.875rem 1.125rem 1rem;
+  }
+  .modal.dlg > * {
+    grid-column: 1;
+  }
+  .modal.dlg > h2 {
+    font-size: 1.35rem;
+    text-align: left;
+  }
+  .modal.dlg > .dlg-foot {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    top: 0.875rem;
+    bottom: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
 }
 
 .modal p {
@@ -341,21 +390,21 @@ svg {
 .ihead {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   min-width: 0;
 }
 
 .ihead > .tk {
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
 }
 
 .ihead .tk.item,
 .ihead .tk.tileicon {
-  border: 3px solid var(--ink);
-  border-radius: 14px;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.875rem;
   background: #fff;
-  padding: 4px;
+  padding: 0.25rem;
 }
 
 .ihead .t {
@@ -384,14 +433,14 @@ svg {
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .stats div {
   display: flex;
   flex-direction: column;
-  padding: 6px 8px;
-  border-radius: 12px;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.75rem;
   background: var(--paper2);
   color: var(--ink2);
   font-size: 0.74rem;
@@ -412,12 +461,12 @@ svg {
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .tags span {
-  padding: 3px 10px;
-  border-radius: 99px;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 6.1875rem;
   background: var(--paper2);
   font-size: 0.8rem;
   line-height: 1.3;
@@ -438,7 +487,7 @@ svg {
 .ability {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
   text-align: left;
   font-size: 0.9rem;
   line-height: 1.3;

@@ -97,7 +97,7 @@ export function confirmDialog(host: HTMLElement, o: { title: string; text: strin
 /** Ventana informativa con un botón para cerrarla. */
 function infoDialog(host: HTMLElement, title: string, body: HTMLElement, kind: string, cls = ''): void {
   let close: Click = () => {};
-  close = modal(host, h('div', { class: `modal ${cls}` }, h('h2', null, title), body, button('primary', 'dlg-ok', IC.check, 'Listo', () => close())), () => close(), kind);
+  close = modal(host, h('div', { class: `modal dlg ${cls}` }, h('h2', null, title), body, h('div', { class: 'dlg-foot' }, button('primary', 'dlg-ok', IC.check, 'Listo', () => close()))), () => close(), kind);
 }
 
 const host = (el: HTMLElement) => document.getElementById('app') ?? el;

@@ -42,14 +42,14 @@
 
 @keyframes drift-x {
   to {
-    transform: translateX(180px);
+    transform: translateX(11.25rem);
   }
 }
 
 .a-glint {
   width: 7vmin;
   height: 1.1vmin;
-  border-radius: 99px;
+  border-radius: 6.1875rem;
   background: #fff;
   opacity: 0;
   animation: glint 7.8s ease-in-out infinite;

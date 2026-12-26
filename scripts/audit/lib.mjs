@@ -114,8 +114,8 @@ export async function open(base, { settings = {}, save = null, viewport = VIEWPO
   const press = async (sel) => {
     const el = page.locator(sel).first();
     await el.waitFor({ state: 'visible', timeout: 10_000 });
-    if (viewport.touch) await el.tap();
-    else await el.click();
+    if (viewport.touch) await el.tap({ timeout: 8000 });
+    else await el.click({ timeout: 8000 });
   };
   return { browser, ctx, page, errors, press };
 }

@@ -18,7 +18,8 @@
     "audit:palabras": "node scripts/audit/palabras.mjs",
     "audit:jerarquia": "node scripts/audit/jerarquia.mjs",
     "audit:guia": "node scripts/audit/solo-late.mjs",
-    "audit:movimiento": "node scripts/audit/movimiento.mjs"
+    "audit:movimiento": "node scripts/audit/movimiento.mjs",
+    "audit:tamanos": "node scripts/audit/tamanos.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

@@ -16,12 +16,12 @@
 }
 
 .pup .p-fig {
-  transform-origin: 50px 104px;
+  transform-origin: 3.125rem 6.5rem;
 }
 
 /* Mirada: los ojos siguen al rival o al objetivo (variables que fija el juego). */
 .pup .p-pp {
-  transform: translate(calc(var(--lx, 0) * 1px), calc(var(--ly, 0) * 1px));
+  transform: translate(calc(var(--lx, 0) * 0.0625rem), calc(var(--ly, 0) * 0.0625rem));
 }
 
 /* Expresiones: solo se ve una pareja de ojos y una boca. */
@@ -55,7 +55,7 @@
 
 /* Listo (elegida): se yergue, levanta el arma y abre bien los ojos. */
 .st-ready .pup .p-fig {
-  transform: translateY(-3px) scale(1.04);
+  transform: translateY(-0.1875rem) scale(1.04);
 }
 
 .st-ready .pup .p-arm {
@@ -86,11 +86,11 @@
 
 /* KO: tumbada, con los ojos en cruz. */
 .st-ko .pup .p-fig {
-  transform: translate(-44px, -10px) rotate(86deg) scale(0.86);
+  transform: translate(-2.75rem, -0.625rem) rotate(86deg) scale(0.86);
 }
 
 .st-ko .pup.flat .p-fig {
-  transform: translateY(2px) scale(1.12, 0.62);
+  transform: translateY(0.125rem) scale(1.12, 0.62);
 }
 
 .st-ko .pup {
@@ -112,7 +112,7 @@
     transform: translateY(0) scale(1.06, 0.92);
   }
   45% {
-    transform: translateY(-12px) scale(0.96, 1.06);
+    transform: translateY(-0.75rem) scale(0.96, 1.06);
   }
 }
 

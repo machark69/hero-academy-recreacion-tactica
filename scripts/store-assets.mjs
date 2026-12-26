@@ -14,7 +14,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = process.argv[2] ?? 'http://localhost:4173/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const SETTINGS = { sound: false, volume: 0.5, fast: true, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: true };
+// Jugador que ya terminó la primera batalla guiada y sin pistas: las capturas muestran una partida normal.
+const SETTINGS = { sound: false, volume: 0.5, fast: true, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: true, guideDone: true, hints: false, games: 9 };
 
 const browser = await chromium.launch();
 
@@ -39,11 +40,16 @@ async function open(viewport, dpr) {
 const ready = async (page) => {
   for (let i = 0; i < 1200; i++) {
     const st = await page.evaluate(() => (window.__cristalia ? { r: window.__cristalia.ready(), o: window.__cristalia.overlay() } : { r: false }));
-    if (st.o === 'tutorial') await page.click('[data-act="tutorial-ok"]');
     if (st.r || st.o === 'result') return st;
     await sleep(50);
   }
   throw new Error('la partida no responde');
+};
+/** Espera a que terminen las animaciones de entrada (las de ambiente no cuentan). */
+const settle = async (page, extra = 150) => {
+  await sleep(120);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  await sleep(extra);
 };
 const center = (page, sel) =>
   page.evaluate((sel) => {
@@ -108,8 +114,12 @@ async function playUntil(page, stop) {
 }
 
 async function startGame(page) {
-  await tap(page, '[data-act="vs-ai"]');
+  await tap(page, '[data-act="play"]');
+  await page.waitForSelector('[data-screen="pick"]');
+  await settle(page);
+  await tap(page, '[data-act="more"]');
   await page.waitForSelector('[data-screen="setup"]');
+  await settle(page);
   await tap(page, '[data-faction="0:forja"]');
   await tap(page, '[data-faction="1:espinas"]');
   await tap(page, '[data-map="faro"]');
@@ -137,7 +147,7 @@ async function shots(dir, viewport, dpr) {
   mkdirSync(dir, { recursive: true });
   const { ctx, page, errors } = await open(viewport, dpr);
   const shot = async (name) => {
-    await sleep(400);
+    await settle(page, 300);
     await page.screenshot({ path: `${dir}/${name}.png` });
   };
   await shot('05-menu');
@@ -159,19 +169,23 @@ async function shots(dir, viewport, dpr) {
   await showAttack(page, attack, true);
   await shot('02-vista-previa');
   await ctx.close();
-  // Preparación y enciclopedia en una página limpia.
+  // Elegir equipo y el álbum de personajes en una página limpia.
   const b = await open(viewport, dpr);
-  await tap(b.page, '[data-act="vs-ai"]');
-  await b.page.waitForSelector('[data-screen="setup"]');
-  await tap(b.page, '[data-faction="0:alba"]');
-  await sleep(400);
-  await b.page.screenshot({ path: `${dir}/03-facciones.png` });
+  await tap(b.page, '[data-act="play"]');
+  await b.page.waitForSelector('[data-screen="pick"]');
+  await settle(b.page);
+  await tap(b.page, '[data-faction="marea"]');
+  await settle(b.page, 500);
+  await b.page.screenshot({ path: `${dir}/03-elegir.png` });
   await tap(b.page, '[data-act="back"]');
+  await b.page.waitForSelector('[data-screen="menu"]');
+  await settle(b.page);
   await tap(b.page, '[data-act="rules"]');
   await b.page.waitForSelector('[data-screen="rules"]');
-  await tap(b.page, '[data-tab="forja"]');
-  await sleep(400);
-  await b.page.screenshot({ path: `${dir}/04-enciclopedia.png` });
+  await settle(b.page);
+  await tap(b.page, '[data-tab="espinas"]');
+  await settle(b.page, 400);
+  await b.page.screenshot({ path: `${dir}/04-personajes.png` });
   await b.ctx.close();
   console.log(dir, errors.length + b.errors.length ? [...errors, ...b.errors] : 'OK');
 }
@@ -181,23 +195,30 @@ async function brand() {
   mkdirSync('store', { recursive: true });
   const { ctx, page } = await open({ width: 1024, height: 1024 }, 1);
   const logo = await page.evaluate(() => document.querySelector('.logo-gem')?.outerHTML ?? '');
-  const bg = 'radial-gradient(circle at 50% 30%, #3b2f7a, #141831 60%, #0b0d18)';
+  const bg = 'radial-gradient(circle at 50% 34%, #fff4d9, #ffd98a 46%, #ffc83d 78%, #f5a623)';
   const icon = (size) => `<div style="width:${size}px;height:${size}px;background:${bg};display:flex;align-items:center;justify-content:center">
-      <div style="width:${size * 0.72}px;height:${size * 0.72}px;filter:drop-shadow(0 ${size * 0.02}px ${size * 0.05}px rgba(123,92,255,.7))">${logo.replace('class="logo-gem"', 'width="100%" height="100%"')}</div></div>`;
+      <div style="width:${size * 0.72}px;height:${size * 0.72}px;filter:drop-shadow(0 ${size * 0.03}px 0 rgba(43,26,61,.28))">${logo.replace('class="logo-gem"', 'width="100%" height="100%"')}</div></div>`;
   for (const size of [1024, 512]) {
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<body style="margin:0">${icon(size)}</body>`);
     await page.screenshot({ path: `store/icon-${size}.png`, clip: { x: 0, y: 0, width: size, height: size } });
   }
+  // Gráfico destacado: el cielo del menú, el nombre y las cuatro capitanas.
   await page.goto(`${BASE}?e2e`);
   await page.waitForSelector('[data-screen="menu"]');
   await page.setViewportSize({ width: 1024, height: 500 });
+  await settle(page, 300);
   await page.evaluate((logo) => {
-    document.body.innerHTML = `<div style="position:fixed;inset:0;background:radial-gradient(700px 420px at 30% 40%, #3b2f7a, #141831 62%, #0b0d18);display:flex;align-items:center;gap:36px;padding:0 70px;font-family:var(--body);color:#fff">
-      <div style="width:230px;height:300px;flex:none;filter:drop-shadow(0 8px 26px rgba(123,92,255,.75))">${logo.replace('class="logo-gem"', 'width="100%" height="100%"')}</div>
-      <div><div style="font-family:var(--display);font-size:92px;letter-spacing:.08em;color:#ffcf5a;line-height:1">CRISTALIA</div>
-      <div style="font-size:31px;font-weight:800;margin-top:18px;color:#e8e9f5">Duelo táctico por turnos</div>
-      <div style="font-size:24px;font-weight:700;margin-top:10px;color:#b7bad6">5 acciones · 4 facciones · sin conexión</div></div></div>`;
+    const heroes = [...document.querySelectorAll('.hill .hero')].map((el) => el.outerHTML).join('');
+    const sky = document.querySelector('.screen > .scene')?.outerHTML ?? '';
+    document.body.innerHTML = `<div style="position:fixed;inset:0;overflow:hidden">${sky}
+      <div style="position:absolute;left:54px;top:92px;display:flex;align-items:center;gap:18px">
+        <div style="width:108px;height:108px;flex:none">${logo.replace('class="logo-gem"', 'width="100%" height="100%"')}</div>
+        <div style="font-family:var(--display);font-weight:800;font-size:104px;line-height:1;color:#2b1a3d;text-shadow:0 5px 0 #fff">Cristalia</div>
+      </div>
+      <div style="position:absolute;left:62px;top:232px;font-family:var(--display);font-weight:800;font-size:40px;line-height:1.12;color:#2b1a3d">Duelo de figuras<br>por turnos</div>
+      <div class="hill" style="--hw:184px;position:absolute;right:14px;bottom:0;width:610px">${heroes}</div></div>`;
+    for (const el of document.querySelectorAll('.hill .hero')) el.style.animation = 'none';
   }, logo);
   await page.evaluate(() => document.fonts.ready);
   await sleep(300);
@@ -205,8 +226,11 @@ async function brand() {
   await ctx.close();
 }
 
+// `node scripts/store-assets.mjs <BASE> marca` regenera solo el icono y el gráfico destacado.
 await brand();
-await shots('store/ios-6.9', { width: 440, height: 956 }, 3);
-await shots('store/ipad-13', { width: 1032, height: 1376 }, 2);
-await shots('store/android', { width: 360, height: 640 }, 3);
+if (process.argv[3] !== 'marca') {
+  await shots('store/ios-6.9', { width: 440, height: 956 }, 3);
+  await shots('store/ipad-13', { width: 1032, height: 1376 }, 2);
+  await shots('store/android', { width: 360, height: 640 }, 3);
+}
 await browser.close();
