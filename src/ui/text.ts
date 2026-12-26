@@ -1,9 +1,7 @@
 // Textos y bloques de información reutilizables (panel de info, reglas, enciclopedia).
-import {
-  cellAt, effMove, effPower, effRes, factionDef, itemDef, unitDef, TILE_ASSAULT,
-} from '../engine';
+import { cellAt, effMove, effPower, effRes, itemDef } from '../engine';
 import type { GameState, ItemDef, UnitDef, UnitState } from '../engine';
-import { crystalSVG, itemSVG, portraitSVG, ROLE_NAMES, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
+import { crystalSVG, itemSVG, portraitSVG, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
 import { abilityLines, itemFacts, itemTarget } from './cast';
 import { h, pct, tk } from './dom';
 
@@ -97,10 +95,6 @@ export function crystalHeader(team: 0 | 1, hp: number, maxHp: number): HTMLEleme
   );
 }
 
-export function factionLine(d: UnitDef): string {
-  return `${factionDef(d.faction).name} · ${ROLE_NAMES[d.role]}`;
-}
-
 export function tileBlock(kind: Exclude<ReturnType<typeof cellAt>['kind'], 'plain'>, team: 0 | 1 | null): HTMLElement {
   const info = TILE_INFO[kind];
   return h(
@@ -109,10 +103,4 @@ export function tileBlock(kind: Exclude<ReturnType<typeof cellAt>['kind'], 'plai
     h('span', { class: `tk tileicon t-${kind}`, html: tileIcon(kind, team) }),
     h('div', { class: 't' }, h('b', null, info.name), h('small', null, info.desc)),
   );
-}
-
-export const ASSAULT_TEXT = `+${TILE_ASSAULT} de daño contra cristales.`;
-
-export function unitDefOf(id: string): UnitDef {
-  return unitDef(id);
 }

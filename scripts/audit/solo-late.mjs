@@ -55,11 +55,11 @@ while (taps < MAX_TAPS && Date.now() - t0 < MAX_MS) {
     wanted[next.kind]--;
     await settle(page, 250);
     // Sin leer: se oculta todo el texto (las formas, los colores y la mano se quedan).
-    await page.addStyleTag({ content: '#app *{color:transparent!important;text-shadow:none!important} #app svg{color:initial} .pointer{visibility:hidden!important} [data-next]::after{display:none!important}' }).then(async (tag) => {
+    await page.addStyleTag({ content: '#app *{-webkit-text-fill-color:transparent!important;text-shadow:none!important} .pointer{visibility:hidden!important} [data-next]::after{display:none!important}' }).then(async (tag) => {
       const n = String(moments.length + 1).padStart(2, '0');
       await page.screenshot({ path: `${shotsDir}/${n}-sin-pista.png` });
       await tag.evaluate((t) => t.remove());
-      await page.addStyleTag({ content: '#app *{color:transparent!important;text-shadow:none!important} #app svg{color:initial}' }).then(async (tag2) => {
+      await page.addStyleTag({ content: '#app *{-webkit-text-fill-color:transparent!important;text-shadow:none!important}' }).then(async (tag2) => {
         await page.screenshot({ path: `${shotsDir}/${n}-con-pista.png` });
         await tag2.evaluate((t) => t.remove());
       });

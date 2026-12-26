@@ -1,5 +1,5 @@
 import { factionDef, isUnitTile, itemDef, mapDef, sanitizeFirstTurnAp, unitDef, W, H } from '../engine';
-import type { GameState, PlayerId } from '../engine';
+import type { GameState } from '../engine';
 import type { Difficulty } from '../ai/levels';
 
 export interface Settings {
@@ -229,8 +229,4 @@ export function saveGame(g: SavedGame): void {
 
 export function clearGame(): void {
   safeSet(SAVE_KEY, null);
-}
-
-export function humanPlayers(g: Pick<SavedGame, 'ai'>): PlayerId[] {
-  return ([0, 1] as PlayerId[]).filter((p) => !g.ai[p]);
 }

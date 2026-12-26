@@ -6,21 +6,27 @@ cristales** del rival o dejarlo sin unidades. Cuatro facciones originales, tres 
 tres niveles y partida a dos en el mismo dispositivo. Funciona en móvil y escritorio, se instala
 como app (PWA) y se juega sin conexión.
 
+Está hecho para jugarse **sin leer**: veinte figuras con carácter propio, un tablero dentro de
+un paisaje, una mano que señala qué tocar en la primera batalla y un solo botón principal por
+pantalla. De abrir el juego a estar jugando hay dos toques.
+
 Recrea las **mecánicas** de *Hero Academy* (Robot Entertainment, 2012): tablero, economía de
 acciones, mano y bolsa, casillas especiales, KO/revivir/pisotear y roles de unidad. Nombres,
 facciones, arte, sonidos, textos y mapas son originales (arte SVG y sonido generados por código).
 
 <p align="center">
-  <img src="docs/screenshots/movil-partida.webp" width="230" alt="Partida en el móvil">
-  <img src="docs/screenshots/movil-vista-previa.webp" width="230" alt="Vista previa de una curación antes de confirmar">
-  <img src="docs/screenshots/movil-resultado.webp" width="230" alt="Pantalla de resultado">
+  <img src="docs/screenshots/movil-menu.webp" width="200" alt="Menú: las cuatro capitanas y un botón «Jugar»">
+  <img src="docs/screenshots/movil-elegir.webp" width="200" alt="Elegir equipo tocando a una capitana">
+  <img src="docs/screenshots/movil-primera-batalla.webp" width="200" alt="Primera batalla: una mano señala la casilla que hay que tocar">
+  <img src="docs/screenshots/movil-vista-previa.webp" width="200" alt="Vista previa de una curación con el botón «Curar»">
 </p>
 <p align="center">
-  <img src="docs/screenshots/escritorio-partida.webp" width="700" alt="Partida contra la IA en escritorio, con registro de jugadas y vista previa de una curación">
+  <img src="docs/screenshots/escritorio-partida.webp" width="700" alt="Partida en escritorio con la vista previa de una curación">
 </p>
 
-Más capturas (menú, preparación, introducción, cortina entre turnos, enciclopedia, tableta, móvil
-en horizontal, móvil pequeño de 360 × 640 y hoja del registro) en [`docs/screenshots/`](docs/screenshots/).
+Más capturas (partida, resultado, cómo se juega, álbum de personajes, tableta y móvil en
+horizontal) en [`docs/screenshots/`](docs/screenshots/). Se regeneran con
+`npm run build && node scripts/docs-shots.mjs`.
 
 ## Jugar
 
@@ -59,25 +65,29 @@ el móvil (sin modo offline, porque no es HTTPS).
 
 ## Cómo se juega (resumen)
 
-- **Despliega** una ficha de unidad de tu mano en una de tus dos casillas con flechas (el rival
-  no puede pisarlas).
-- **Toca una unidad**: azul = mover (salta por encima de todo), rojo = atacar, verde = curar.
-  Toca el objetivo para ver la **vista previa exacta** y confirma (con ratón: pasa por encima y
-  haz clic).
+- **Saca figuras** de tu mano a una de tus dos casillas con flechas (el rival no puede pisarlas).
+- **Toca una figura**: pisadas = mover (salta por encima de todo), rojo = atacar, verde = curar.
+  Toca el objetivo para ver la **vista previa exacta** y pulsa el botón amarillo (con ratón:
+  pasa por encima y haz clic).
 - **Línea de visión**: las unidades y cristales enemigos tapan los disparos; las casillas en
   alcance pero tapadas se ven rayadas. Curar y usar objetos no la necesita.
 - Tienes **5 acciones** por turno (quien empieza, 3 en su primer turno). Puedes **deshacer**
   dentro del turno. Al terminar robas hasta tener 6 fichas.
-- Unidad a 0 de vida = **KO**: puede revivirse durante tu siguiente turno; si alguien se mueve
+- Figura a 0 de vida = **KO**: puede revivirse durante tu siguiente turno; si alguien se mueve
   encima la **pisotea** para siempre.
 - Casillas: **Fuerza** (+100 poder), **Bastión** (+20 % res. física), **Égida** (+20 % res.
   mágica), **Asedio** (+300 a todos tus ataques contra cristales por cada unidad tuya encima).
 - **Erosión**: desde el turno 80 los cristales se desgastan cada turno, así que nadie se
   atrinchera para siempre.
 
+En el tablero la vida es una barra y los cristales se agrietan; las cifras exactas están en la
+vista previa y en la hoja de cada figura (botón ⓘ). Si pasan 6 s sin tocar nada, una mano
+sugiere una jugada (se apaga en *Ajustes → Pistas*).
+
 También se juega con teclado (flechas, Intro, Escape) y con lector de pantalla.
 
-Reglas completas y enciclopedia dentro del juego (*Cómo se juega · Facciones*).
+Las cinco tarjetas de reglas, el álbum de personajes y las reglas completas están dentro del
+juego (*Cómo se juega*).
 
 ## Desarrollo
 
@@ -90,6 +100,18 @@ Reglas completas y enciclopedia dentro del juego (*Cómo se juega · Facciones*)
 | `npm run docs` | Regenera `docs/FACTIONS.md` desde los datos |
 | `npm run build:native` | Build para empaquetar con Capacitor (`dist-native/`, sin service worker) |
 | `npm run store` | Iconos, gráfico destacado y capturas para las tiendas en `store/` (con `vite preview` en marcha; necesita Playwright) |
+| `npm run audit:palabras` | Cuenta las palabras visibles por pantalla y las compara con la versión anterior (menú ≤ 12, partida en reposo ≤ 15, recorrido completo al menos un 60 % menos) |
+| `npm run audit:jerarquia` | Recorre cada pantalla y estado y comprueba que hay exactamente un botón principal |
+| `npm run audit:guia` | «Solo toco lo que late»: un bot que solo toca el elemento `data-next` termina la primera batalla |
+| `npm run audit:movimiento` | Solo se animan `transform` y `opacity`; nada se mueve en bucle con «reducir movimiento» ni con la pestaña oculta |
+| `npm run audit:tamanos` | 18 tamaños de 320 × 568 a 2560 × 1440, con giro: nada cortado, tapado ni fuera de los márgenes seguros |
+| `npm run audit:accesibilidad` | axe-core en todas las pantallas y diálogos, y recorrido con teclado (necesita `axe-core` en `NODE_PATH` o `AXE_PATH`) |
+| `npm run audit:sin-conexion` | Partida completa sin conexión con las cabeceras de `public/_headers`: 0 bloqueos de CSP |
+| `npm run audit:peso` | Peso de `dist/`: JS inicial ≤ 80 kB gzip, CSS ≤ 20 kB gzip, total ≤ 1,5 MB |
+| `npm run audit:lighthouse` | Lighthouse móvil, mediana de 3 pasadas (necesita `lighthouse`: `LIGHTHOUSE_BIN`) |
+
+Las auditorías trabajan sobre `dist/` (`npm run build` antes) y usan Playwright, que no es
+dependencia del proyecto.
 
 Documentación:
 
@@ -97,6 +119,10 @@ Documentación:
   marcado [CONFIRMADO], [SUPUESTO] o [PROPIO], sus fuentes y las correcciones de la auditoría.
 - [`docs/DESIGN.md`](docs/DESIGN.md): arquitectura, modelo de datos, máquinas de estados,
   pantallas, IA y criterios de terminado.
+- [`docs/ARTE.md`](docs/ARTE.md): dirección de arte: referencias y principios, paleta, formas,
+  tipografía y reglas de movimiento.
+- [`docs/PERSONAJES.md`](docs/PERSONAJES.md): las 20 figuras, con epíteto, carácter, frase,
+  silueta y gesto propio.
 - [`docs/FACTIONS.md`](docs/FACTIONS.md): todas las unidades, objetos y mapas con sus cifras.
 - [`docs/BALANCE.md`](docs/BALANCE.md): resultados de las simulaciones de equilibrio.
 - [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md): veredicto, pasos para la web, Google Play y el
@@ -104,7 +130,7 @@ Documentación:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): próximas versiones para que la gente siga jugando.
 
 Privacidad: el juego no recoge datos ([`public/privacidad.html`](public/privacidad.html)).
-Fuentes Cinzel y Nunito bajo SIL Open Font License ([`public/licencias.txt`](public/licencias.txt)).
+Fuentes Grandstander y Nunito bajo SIL Open Font License ([`public/licencias.txt`](public/licencias.txt)).
 
 Estructura: `src/engine` (motor puro, determinista y serializable), `src/ai` (evaluación,
 búsqueda y Web Worker), `src/ui` (DOM + SVG + Web Animations API, sin framework).

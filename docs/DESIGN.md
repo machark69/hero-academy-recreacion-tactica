@@ -11,6 +11,11 @@ Nombre, facciones, unidades, ítems, mapas, arte y sonido son originales.
    quién salpica. El motor es determinista: la vista previa nunca miente.
 3. **Riesgo y rescate.** Una unidad KO puede revivirse un turno; el rival puede pisotearla.
 4. **Facciones con identidad**, todas con los mismos 5 roles para que se aprendan rápido.
+5. **Un juguete vivo.** Figuras con carácter sobre peanas, un tablero dentro de un paisaje y una
+   interfaz que parece un objeto. Nada debe recordar a un panel de control (`ARTE.md`,
+   `PERSONAJES.md`).
+6. **Sin leer.** Quien aún no lee juega su primer turno sin ayuda: iconos, una mano que señala y
+   un solo botón principal por pantalla. Las cifras exactas están a un toque, no a la vista.
 
 ## 2. Arquitectura
 
@@ -35,32 +40,49 @@ src/
   main.ts          Arranque y enrutado entre pantallas, botón Atrás del sistema (historial) y
                    registro del service worker con aviso de versión nueva.
   ui/              DOM + SVG + Web Animations API (sin framework).
-    game.ts        Vista y controlador de la partida: tablero, mano, HUD, selección, vista
-                   previa, deshacer, turnos de la IA, cortina, pausa, resultado y registro.
-    screens.ts     Menú, preparación, reglas + enciclopedia y ajustes.
-    fx.ts          Animaciones a partir de los eventos del motor.
-    art.ts         Arte SVG procedural de unidades, ítems, casillas, cristales y logotipo.
+    game.ts        Vista y controlador de la partida: tablero, mano, marcador, selección, vista
+                   previa, deshacer, turnos del rival, cortina, pausa, resultado, registro y
+                   la mano que guía (primera batalla y pistas).
+    screens.ts     Menú, elegir equipo, «Más opciones», álbum + cinco tarjetas de reglas y
+                   ajustes.
+    puppets.ts     Las 20 figuras: muñecos SVG por partes (cuerpo, cabeza, ojos, boca, brazo o
+                   arma) con dos niveles de detalle, ficha de tablero y retrato.
+    cast.ts        Carácter de cada figura: epíteto, tres rasgos, frase y una línea por
+                   habilidad y objeto (todas de 12 palabras o menos).
+    world.ts       Escenario de cada mapa en capas y sus detalles vivos; pausa las animaciones
+                   de ambiente con la pestaña oculta.
+    life.ts        Parpadeo y gestos de reposo de las figuras.
+    guide.ts       Primera batalla guiada: semilla, mapa y rival fijos; semillas de las pistas.
+    fx.ts          Animaciones a partir de los eventos del motor. Un único ayudante (`anim`)
+                   decide qué se ve con «reducir movimiento».
+    art.ts         Iconos, objetos, casillas, cristales (tres fases de grietas) y logotipo.
     text.ts        Bloques de información (estadísticas, habilidades, casillas).
     audio.ts       Efectos sintetizados con Web Audio API.
     storage.ts     Guardado automático y ajustes (localStorage, con memoria de respaldo).
                    Cada partida guardada lleva `SAVE_VERSION`; al abrirla se migra
                    (`MIGRATIONS`) y se valida. Si es ilegible se aparta en
                    `cristalia.save.rescue` y el menú lo avisa.
-    styles.css     Estilos y diseños: vertical (normal, compacto y apretado), tableta y
-                   horizontal (normal y bajo).
+    styles.css     Base: colores, tipografía, botones y diálogos. Todas las medidas van en
+                   rem y la raíz crece con el lado corto de la ventana.
+    screens.css, game.css, puppets.css, world.css
+                   Pantallas, partida, figuras y escenarios.
 scripts/
   simulate.ts      Partidas IA vs IA en paralelo (worker_threads), informe de balance.
   gen-docs.ts      Genera docs/FACTIONS.md desde los datos.
   gen-icons.ts     Genera los iconos PNG de la PWA desde el emblema SVG.
   e2e.mjs          Partidas completas con Playwright (móvil y escritorio), offline y capturas.
   store-assets.mjs Iconos, gráfico destacado y capturas para las tiendas (`npm run store`).
+  audit/           Comprobaciones repetibles de la interfaz (ver § 10): palabras, jerarquía,
+                   «solo toco lo que late», movimiento, tamaños, accesibilidad, sin conexión,
+                   peso y Lighthouse.
 public/            privacidad.html, licencias.txt (fuentes OFL), _headers (CSP y caché para
                    Netlify/Cloudflare Pages), manifest e iconos.
 vite.config.ts     Build con `base: './'` y plugin que genera `sw.js` con todo precacheado
                    (lista ordenada: el mismo código da el mismo `sw.js`). `--mode native`
                    (`npm run build:native`) genera `dist-native/` sin service worker para
                    empaquetar con Capacitor.
-tests/             Vitest: reglas, ítems, KO, victoria, IA y ramas defensivas del motor.
+tests/             Vitest: reglas, ítems, KO, victoria, IA y ramas defensivas del motor;
+                   `ui.test.ts` comprueba el elenco y que la primera batalla guiada se gana.
 ```
 
 El motor no conoce la interfaz. La interfaz solo llama a `legalActions`, `applyAction`,
@@ -123,6 +145,13 @@ Fin de turno ──► Transición (en pasar-y-jugar, pantalla de "pasa el dispo
 
 Deshacer solo actúa dentro del turno actual. Es justo porque dentro del turno no hay azar: solo se
 roba al terminar.
+
+**La mano que guía.** En la primera batalla una mano animada señala qué tocar y un único
+elemento late (`data-next`): la ficha de la mano, la casilla, «Usar» o «Terminar». La jugada que
+señala es la que propone la IA en nivel Veterano para ese estado, con una semilla que depende
+solo del turno y de las acciones que quedan, así que la batalla es reproducible. En cualquier
+otra partida, tras 6 s sin tocar nada, la misma mano sugiere una jugada legal; tocar otra cosa
+la esconde y se apaga en Ajustes («Pistas»).
 
 ## 5. Reglas propias de Cristalia (resumen)
 
@@ -193,24 +222,31 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
 
 ## 8. Pantallas
 
-1. **Menú**: Continuar (si hay partida guardada), Contra la IA, Dos jugadores, Cómo se juega,
-   Ajustes.
-2. **Preparación**: facción de cada jugador (con su plantel), mapa (con minimapa), dificultad de
-   la IA, quién empieza.
-3. **Partida**: HUD (facción, vida de cada cristal, unidades restantes, turno, erosión),
-   tablero, panel de información (ficha de unidad/ítem/casilla, vista previa con confirmar),
-   contador de acciones, deshacer, terminar turno (pide confirmación si sobran acciones), mano y
-   bolsa. Registro de jugadas: en el panel lateral en horizontal; en vertical, la última jugada
-   bajo la pista y el registro completo en una hoja al tocarla. Introducción de 4 pasos la
-   primera vez.
-4. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
+De abrir el juego a estar jugando hay dos toques: «Jugar» y «¡Vamos!».
+
+1. **Menú**: «Jugar» gigante (o «Seguir» si hay partida guardada), «2 jugadores» como
+   secundario y dos iconos: cómo se juega y ajustes. Las cuatro capitanas en la colina.
+2. **Elegir equipo**: se toca una de las cuatro capitanas, que saluda con su frase. Rival, mapa
+   y nivel se eligen solos (Aprendiz en las tres primeras partidas). Con dos jugadores elige
+   primero Azul y después Rojo.
+3. **Más opciones**: facción de cada bando, mapa, nivel y quién empieza. Es la preparación
+   completa de antes, a un toque de «Elegir equipo».
+4. **Partida**: marcador con las dos capitanas y sus cristales (la vida se ve en el brillo y en
+   las grietas, sin cifras), tablero dentro del escenario del mapa, figuras con barra de vida,
+   panel de la ficha elegida con una frase y el botón ⓘ que abre la hoja con los números, gemas
+   de acción, deshacer, «Terminar» y la mano de fichas. Con una vista previa abierta el botón
+   principal es «Usar»; «Terminar» solo pasa a principal cuando quedan 0 acciones.
+5. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
    tablero hacia el jugador activo.
-5. **Pausa**: continuar, reglas, sonido, velocidad, guardar y salir, rendirse.
-6. **Victoria/derrota**: ganador, motivo, estadísticas de ambos bandos, revancha, menú.
-7. **Reglas/tutorial**: guía ilustrada y enciclopedia de las 4 facciones (unidades e ítems).
-8. **Ajustes**: sonido, volumen, animaciones rápidas, acciones del primer turno, amenaza rival,
-   girar tablero, borrar partida guardada. *Acerca de*: versión, política de privacidad y
-   licencias.
+6. **Pausa**: seguir, sonido, velocidad, pistas, cómo se juega, registro, salir y rendirse (lo
+   destructivo solo vive aquí).
+7. **Resultado**: fiesta de tres figuras con confeti o consuelo de la capitana propia; «Otra
+   vez», salir y los números de la partida detrás de un icono.
+8. **Cómo se juega**: cinco tarjetas ilustradas de 8 palabras o menos y el álbum de las 20
+   figuras (epíteto y frase); la hoja de cada figura y de cada objeto, y las reglas completas,
+   están a un toque.
+9. **Ajustes**: sonido, volumen, pistas, rápido, ver peligro, girar tablero, acciones del primer
+   turno y borrar la partida guardada. *Acerca de*: versión, privacidad y licencias.
 
 Diálogos: empezar una partida nueva con otra guardada pide confirmación; si la IA no se puede
 cargar aparece «La IA no ha podido jugar» con *Reintentar*, *Recargar* y *Salir al menú*.
@@ -227,11 +263,16 @@ Diseños: **vertical** (tablero 5 × 9 con el jugador abajo), **horizontal** (9 
 lateral) y **horizontal compacto** para móviles tumbados. En vertical el panel de información
 tiene altura fija (el tablero no cambia de tamaño al seleccionar) y los detalles se abren en una
 hoja flotante; en pantallas bajas (< 720 px) un modo apretado compacta marcador, panel, barra y
-mano para dar más sitio al tablero. Probado de 280 × 653 a 2560 × 1440, con giro de pantalla.
+mano para dar más sitio al tablero. Todas las medidas van en rem: en un móvil 1 rem son 16 px
+y en tableta y escritorio la raíz crece con el lado corto de la ventana, así que botones, texto
+y trazos escalan a la vez. Probado de 320 × 568 a 2560 × 1440, con giro de pantalla
+(`scripts/audit/tamanos.mjs`).
 
 Accesibilidad: diálogos modales con el foco atrapado y devuelto al cerrar, fondo inerte, tablero
-manejable con flechas, Intro y Escape, cada casilla con su descripción para lectores de pantalla,
-contraste AA y respeto a «reducir movimiento» (sin sacudidas ni partículas).
+manejable con flechas, Intro y Escape (Escape suelta la selección, abre y cierra la pausa y
+vuelve atrás fuera de la partida), cada casilla con su descripción para lectores de pantalla,
+contraste AA y respeto a «reducir movimiento» (sin bucles ni sacudidas, solo fundidos). Cada
+texto que el rediseño quitó de la vista sigue en el `aria-label` de su elemento.
 
 ## 9. Criterios de "terminado"
 
