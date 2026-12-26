@@ -24,7 +24,9 @@ type Prop = [svg: string, css: string];
  * En vertical los objetos asoman por los bordes, a los lados del tablero. En apaisado (`land`) ese sitio no existe:
  * se agrupan enteros en la columna de la derecha, sobre el panel.
  */
-const SCENES: Record<string, { props: Prop[]; land: Prop[]; amb: string }> = {
+type SideProp = [svg: string, cls: 'big' | 'low', css: string];
+
+const SCENES: Record<string, { props: Prop[]; land: SideProp[]; amb: string }> = {
   vado: {
     props: [
       [PROPS.tree('#ffb347', '#f08a3c'), 'left:-7vmin;top:9%;width:26vmin'],
@@ -37,10 +39,10 @@ const SCENES: Record<string, { props: Prop[]; land: Prop[]; amb: string }> = {
       [PROPS.tree('#ff9f4a', '#e0782e'), 'right:-9vmin;top:80%;width:28vmin'],
     ],
     land: [
-      [PROPS.tree('#ffcf5a', '#f6a23c'), 'right:2vmin;top:11%;width:23vmin'],
-      [PROPS.reeds, 'right:21vmin;top:25%;width:9vmin'],
-      [PROPS.rock('#b9a7a0', '#8f7d80'), 'right:13vmin;top:36%;width:15vmin'],
-      [PROPS.lily, 'right:1vmin;top:39%;width:11vmin'],
+      [PROPS.tree('#ffcf5a', '#f6a23c'), 'big', 'right:3%'],
+      [PROPS.reeds, 'low', 'left:3%;width:25%;margin-bottom:1.25rem'],
+      [PROPS.rock('#b9a7a0', '#8f7d80'), 'low', 'left:20%;width:42%'],
+      [PROPS.lily, 'low', 'right:2%;width:31%'],
     ],
     amb:
       [8, 22, 37, 55, 71, 88].map((y, i) => `<i class="amb a-glint" style="top:${y}%;left:${[6, 84, 3, 90, 10, 80][i]}%;animation-delay:${-i * 1.3}s"></i>`).join('') +
@@ -56,9 +58,9 @@ const SCENES: Record<string, { props: Prop[]; land: Prop[]; amb: string }> = {
       [PROPS.rock('#7f86a6', '#565c7d'), 'left:-4vmin;top:80%;width:18vmin'],
     ],
     land: [
-      [PROPS.lighthouse, 'right:5vmin;top:10%;width:13vmin'],
-      [PROPS.rock('#8d93b3', '#5e6488'), 'right:15vmin;top:36%;width:16vmin'],
-      [PROPS.post, 'right:3vmin;top:33%;width:7vmin'],
+      [PROPS.lighthouse, 'big', 'right:14%'],
+      [PROPS.rock('#8d93b3', '#5e6488'), 'low', 'left:4%;width:46%'],
+      [PROPS.post, 'low', 'right:8%;width:19%'],
     ],
     amb:
       `<i class="amb a-beam"></i>` +
@@ -76,9 +78,9 @@ const SCENES: Record<string, { props: Prop[]; land: Prop[]; amb: string }> = {
       [PROPS.bush, 'right:-8vmin;top:84%;width:26vmin'],
     ],
     land: [
-      [PROPS.column, 'right:4vmin;top:10%;width:12vmin'],
-      [PROPS.fern, 'right:14vmin;top:27%;width:17vmin'],
-      [PROPS.bush, 'right:1vmin;top:36%;width:16vmin'],
+      [PROPS.column, 'big', 'right:16%'],
+      [PROPS.fern, 'low', 'left:0;width:52%'],
+      [PROPS.bush, 'low', 'right:0;width:47%'],
     ],
     amb:
       `<i class="amb a-shaft" style="left:8%"></i><i class="amb a-shaft" style="left:58%;animation-delay:-4s"></i>` +
@@ -90,8 +92,17 @@ const SCENES: Record<string, { props: Prop[]; land: Prop[]; amb: string }> = {
 /** Escenario de un mapa. */
 export function sceneHTML(mapId: string): string {
   const sc = SCENES[mapId] ?? SCENES.vado;
-  const props = (list: Prop[], cls: string) => list.map(([s, css]) => `<span class="sc-prop ${cls}" style="${css}">${s}</span>`).join('');
-  return `<div class="scene sc-${SCENES[mapId] ? mapId : 'vado'}" aria-hidden="true">${props(sc.props, 'pt')}${props(sc.land, 'ls')}${sc.amb}</div>`;
+  const props = sc.props.map(([s, css]) => `<span class="sc-prop pt" style="${css}">${s}</span>`).join('');
+  return `<div class="scene sc-${SCENES[mapId] ? mapId : 'vado'}" aria-hidden="true">${props}${sc.amb}</div>`;
+}
+
+/**
+ * Decorado de la columna derecha en apaisado: un objeto alto arriba (`big`) y los bajos (`low`) apoyados justo
+ * encima de la tarjeta de información.
+ */
+export function sideSceneHTML(mapId: string): string {
+  const sc = SCENES[mapId] ?? SCENES.vado;
+  return sc.land.map(([s, cls, css]) => `<span class="sc-side ${cls}" style="${css}">${s}</span>`).join('');
 }
 
 /** Fondo del menú: cielo de tarde, sol y nubes. */

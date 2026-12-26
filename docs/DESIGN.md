@@ -235,7 +235,10 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y «¡Vamos!».
    las grietas, sin cifras), tablero dentro del escenario del mapa, figuras con barra de vida,
    panel de la ficha elegida con una frase y el botón ⓘ que abre la hoja con los números, gemas
    de acción, deshacer, «Terminar» y la mano de fichas. Con una vista previa abierta el botón
-   principal es «Usar»; «Terminar» solo pasa a principal cuando quedan 0 acciones.
+   principal es «Usar»; «Terminar» solo pasa a principal cuando quedan 0 acciones. El equipo de
+   una figura es una pilita de pegatinas junto a su peana (la última encima); cuáles son se ve
+   junto al nombre al tocarla. Sin nada elegido, el panel es una píldora con tres dibujos: mano,
+   figura y losa.
 5. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
    tablero hacia el jugador activo.
 6. **Pausa**: seguir, sonido, velocidad, pistas, cómo se juega, registro, salir y rendirse (lo
@@ -260,7 +263,9 @@ con sus archivos (también los de la IA) y el menú ofrece «Actualizar». Al ac
 nuevo se activa, borra la caché anterior y la página se recarga; la partida guardada continúa.
 
 Diseños: **vertical** (tablero 5 × 9 con el jugador abajo), **horizontal** (9 × 5 con panel
-lateral) y **horizontal compacto** para móviles tumbados. En vertical el panel de información
+lateral) y **horizontal compacto** para móviles tumbados. Cada mapa tiene dos decorados: en
+vertical los objetos asoman por los bordes del tablero; en horizontal se agrupan enteros en la
+columna derecha, sobre la tarjeta de información, que se apoya en las gemas y en «Terminar». En vertical el panel de información
 tiene altura fija (el tablero no cambia de tamaño al seleccionar) y los detalles se abren en una
 hoja flotante; en pantallas bajas (< 720 px) un modo apretado compacta marcador, panel, barra y
 mano para dar más sitio al tablero. Todas las medidas van en rem: en un móvil 1 rem son 16 px

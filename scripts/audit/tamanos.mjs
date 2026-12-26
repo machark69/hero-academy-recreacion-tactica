@@ -57,9 +57,13 @@ function probe({ inside = [], apart = [], text = [], scrolls = false }) {
       const st = getComputedStyle(e);
       if (st.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) out.push(`texto recortado en ${name(e)}`);
       if (st.overflowY !== 'visible' && e.scrollHeight > e.clientHeight + 1) out.push(`texto recortado en ${name(e)}`);
+      // Se mide solo lo que se ve: el texto para lectores de pantalla no ocupa sitio.
+      const hidden = [...e.querySelectorAll('.sr')];
+      for (const x of hidden) x.style.display = 'none';
       const range = document.createRange();
       range.selectNodeContents(e);
       const r = range.getBoundingClientRect();
+      for (const x of hidden) x.style.display = '';
       if (r.width && (r.left < -1 || r.right > vw + 1)) out.push(`el texto de ${name(e)} se sale por un lado`);
     }
   }

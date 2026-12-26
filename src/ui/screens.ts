@@ -452,7 +452,7 @@ function albumPage(root: HTMLElement, fid: string): HTMLElement {
         { class: 'acard', 'data-unit': id, onclick: tap(() => unitDialog(root, id)) },
         h('span', { class: 'afig', 'aria-hidden': 'true', html: puppetSVG(id, d.faction, { lod: 1 }) }),
         h('b', null, d.name),
-        h('small', null, c.epithet),
+        h('small', { class: 'sr' }, `${c.epithet}.`),
         h('q', null, c.phrase),
         h('span', { class: 'sr' }, 'Ver los números.'),
       ),

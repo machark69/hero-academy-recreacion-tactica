@@ -424,19 +424,19 @@ svg {
   text-overflow: ellipsis;
 }
 
+/* Lo que lleva puesto la figura elegida: pegatinas bajo el nombre. */
 .ihead .kit {
-  display: inline-flex;
-  gap: 0.1875rem;
-  margin-left: 0.4375rem;
-  vertical-align: -0.28em;
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.1875rem;
 }
 
 .ihead .kit i {
   display: block;
-  width: 1.4em;
-  height: 1.4em;
-  padding: 0.14em;
-  border: 0.0938rem solid var(--ink);
+  width: 1.625rem;
+  height: 1.625rem;
+  padding: 0.1875rem;
+  border: 0.125rem solid var(--ink);
   border-radius: 50%;
   background: #fff;
 }

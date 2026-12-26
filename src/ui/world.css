@@ -19,14 +19,44 @@
 }
 
 /* Cada orientación tiene su decorado; en un móvil tumbado no hay sitio y se queda el fondo. */
-.sc-prop.ls,
 .game.landscape .sc-prop.pt,
-.game.short .sc-prop.ls {
+.side-scene {
   display: none;
 }
 
-.game.landscape:not(.short) .sc-prop.ls {
+/*
+ * En apaisado el decorado ocupa la columna derecha, entre el marcador y las gemas: un objeto alto arriba y
+ * los bajos apoyados justo encima de la tarjeta (que mide siempre `--card-h`), así nunca los corta.
+ */
+.game.landscape:not(.short) .side-scene {
+  grid-area: info;
   display: block;
+  pointer-events: none;
+}
+
+.sc-side {
+  position: absolute;
+  display: block;
+}
+
+.sc-side svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sc-side.big {
+  top: 0;
+  height: min(100% - var(--card-h) - 1.5rem, 27vmin);
+}
+
+.sc-side.big svg {
+  width: auto;
+  height: 100%;
+}
+
+.sc-side.low {
+  bottom: calc(var(--card-h) + 0.125rem);
 }
 
 .amb {

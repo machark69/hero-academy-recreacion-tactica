@@ -18,7 +18,7 @@ import { puppetSVG } from './puppets';
 import { clearGame, saveGame, type SavedGame, type Settings } from './storage';
 import { abilityBlock, crystalHeader, itemBlock, itemHeader, tileBlock, unitHeader, unitStatsGrid, unitTags } from './text';
 import { ROLE_NAMES } from './art';
-import { sceneHTML } from './world';
+import { sceneHTML, sideSceneHTML } from './world';
 
 export interface AppApi {
   settings: Settings;
@@ -176,7 +176,9 @@ export class GameView implements Stage {
     this.barEl = h('div', { class: 'bar' });
     this.handEl = h('div', { class: 'hand' });
     this.root.innerHTML = sceneHTML(this.s.mapId);
-    this.root.append(this.hudEl, this.wrapEl, this.infoEl, this.barEl, this.handEl);
+    // En apaisado el decorado vive en la columna derecha, apoyado sobre la tarjeta: nunca queda cortado por ella.
+    const sideEl = h('div', { class: 'side-scene', 'aria-hidden': 'true', html: sideSceneHTML(this.s.mapId) });
+    this.root.append(this.hudEl, this.wrapEl, sideEl, this.infoEl, this.barEl, this.handEl);
 
     for (let x = 0; x < W; x++) {
       for (let y = 0; y < H; y++) {
@@ -403,6 +405,8 @@ export class GameView implements Stage {
     const rows = this.portrait ? W : H;
     // Mínimo de 20 px: en pantallas diminutas es preferible un tablero pequeño a uno que se salga de su sitio.
     const cell = Math.max(20, Math.floor(Math.min(rect.width / cols, rect.height / rows, 132)));
+    // Cuántas pegatinas de equipo caben junto a una figura depende del tamaño de la losa.
+    this.root.dataset.cells = cell < 50 ? 's' : cell < 80 ? 'm' : 'l';
     if (!force && cell === this.cell && this.boardEl.dataset.o === `${this.portrait}${this.viewer}`) return;
     this.cell = cell;
     this.boardEl.dataset.o = `${this.portrait}${this.viewer}`;
@@ -1359,17 +1363,22 @@ export class GameView implements Stage {
     const moreBtn = () =>
       h('button', { class: 'btn icon small more', 'data-act': 'details', 'aria-label': 'Ver los números', 'aria-controls': 'isheet', 'aria-expanded': String(this.infoExpanded), html: IC.info, onclick: toggleSheet });
     const sheet = (...kids: HTMLElement[]) => h('div', { class: 'imore', id: 'isheet' }, ...kids);
+    // En el panel, dibujo y nombre: la frase queda para el lector de pantalla y la explicación, tras la ⓘ.
+    const quiet = (head: HTMLElement) => {
+      head.querySelector('.t small')?.classList.add('sr');
+      return head;
+    };
     const who = (id: string) => h('div', { class: 'tags' }, h('span', { class: 'epi' }, CAST[id].epithet), h('span', null, factionDef(unitDef(id).faction).name), h('span', null, ROLE_NAMES[unitDef(id).role]));
     if (this.sel.kind === 'unit') {
       const u = unitById(s, this.sel.id);
       if (u) {
         const d = unitDef(u.def);
-        const head = unitHeader(d, u.owner, CAST[d.id].does);
-        // Lo que lleva puesto, junto al nombre y a un tamaño que se distingue.
+        const head = quiet(unitHeader(d, u.owner, CAST[d.id].does));
+        // Lo que lleva puesto, bajo el nombre y a un tamaño que se distingue.
         if (u.items.length) {
           const kit = h('span', { class: 'kit', role: 'img', 'aria-label': `Lleva: ${u.items.map((it) => itemDef(it).name).join(', ')}` });
           for (const it of u.items) kit.append(h('i', { html: itemSVG(it) }));
-          head.querySelector('.t b')!.append(kit);
+          head.querySelector('.t')!.append(kit);
         }
         head.append(moreBtn());
         this.infoEl.append(head, sheet(who(d.id), unitStatsGrid(d, s, u), abilityBlock(d), unitTags(s, u)));
@@ -1393,13 +1402,13 @@ export class GameView implements Stage {
           });
         if (isUnitTile(tile)) {
           const d = unitDef(tile);
-          const head = unitHeader(d, p, CAST[d.id].does);
+          const head = quiet(unitHeader(d, p, CAST[d.id].does));
           if (canAct) head.append(discard());
           head.append(moreBtn());
           this.infoEl.append(head, sheet(who(d.id), unitStatsGrid(d), abilityBlock(d)));
         } else {
           const it = itemDef(tile);
-          const head = itemHeader(it, itemShort(it));
+          const head = quiet(itemHeader(it, itemShort(it)));
           if (canAct) head.append(discard());
           head.append(moreBtn());
           this.infoEl.append(head, sheet(itemBlock(it)));
@@ -1411,12 +1420,12 @@ export class GameView implements Stage {
       const { x, y } = this.sel;
       const c = crystalAt(s, x, y);
       if (c) {
-        this.infoEl.append(crystalHeader(c.owner as 0 | 1, c.hp, c.maxHp));
+        this.infoEl.append(quiet(crystalHeader(c.owner as 0 | 1, c.hp, c.maxHp)));
         return;
       }
       const cell = cellAt(s.mapId, x, y);
       if (cell.kind !== 'plain') {
-        const head = tileBlock(cell.kind, cell.owner);
+        const head = quiet(tileBlock(cell.kind, cell.owner));
         head.append(moreBtn());
         this.infoEl.append(head, sheet(h('div', { class: 'ability' }, TILE_INFO[cell.kind].more)));
         return;
@@ -1597,10 +1606,12 @@ export class GameView implements Stage {
     }
     const r = el.getBoundingClientRect();
     const g = this.root.getBoundingClientRect();
-    // Abajo del todo la mano no cabe por debajo: señala desde arriba.
-    const fromAbove = r.bottom > g.bottom - 70;
-    this.pointerEl.classList.toggle('up', fromAbove);
-    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round(r.top - g.top + r.height * (fromAbove ? 0.55 : 0.56))}px)`;
+    // Abajo del todo la mano no cabe por debajo: entra tumbada, por el lado con sitio, sin tapar lo de arriba.
+    const low = r.bottom > g.bottom - 70;
+    const cx = r.left - g.left + r.width / 2;
+    this.pointerEl.classList.toggle('side', low);
+    this.pointerEl.classList.toggle('flip', low && cx > g.width * 0.7);
+    this.pointerEl.style.transform = `translate(${Math.round(cx)}px, ${Math.round(r.top - g.top + r.height * (low ? 0.5 : 0.56))}px)`;
     this.pointerEl.classList.add('on');
   }
 
@@ -1734,7 +1745,7 @@ export class GameView implements Stage {
     const logBox = this.logBlock();
     logBox.id = 'plog';
     logBox.hidden = true;
-    const logBtn = h('button', { class: 'btn icon', 'data-act': 'log', 'aria-label': 'Registro de jugadas', 'aria-expanded': 'false', 'aria-controls': 'plog', html: IC.list });
+    const logBtn = h('button', { class: 'btn icon', 'data-act': 'log', 'aria-label': 'Registro de jugadas', 'aria-expanded': 'false', 'aria-controls': 'plog', html: IC.clock });
     logBtn.onclick = () => {
       logBox.hidden = !logBox.hidden;
       logBtn.setAttribute('aria-expanded', String(!logBox.hidden));
@@ -1749,8 +1760,8 @@ export class GameView implements Stage {
           'div',
           { class: 'row tools' },
           h('div', { class: 'togs', role: 'group', 'aria-label': 'Ajustes rápidos' }, sound, fast, hints),
-          h('button', { class: 'btn icon', 'data-act': 'rules', 'aria-label': 'Cómo se juega', html: IC.book, onclick: () => this.app.openRules() }),
-          logBtn,
+          // Lo que abre otra cosa va aparte; si no caben los cinco en una fila, estos dos bajan juntos.
+          h('div', { class: 'opens' }, h('button', { class: 'btn icon', 'data-act': 'rules', 'aria-label': 'Cómo se juega', html: IC.book, onclick: () => this.app.openRules() }), logBtn),
         ),
         logBox,
         h(

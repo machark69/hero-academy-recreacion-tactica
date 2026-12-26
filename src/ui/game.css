@@ -412,28 +412,38 @@
   position: absolute;
 }
 
-/* El equipo: una pilita de pegatinas junto a la peana, la última encima. Cuáles son, al tocar la figura. */
+/*
+ * El equipo: pegatinas redondas en fila por el borde derecho de la losa, de abajo arriba, enteras y dentro de
+ * la casilla. Caben tres en losas grandes, dos en las medianas y una en las pequeñas (siempre las últimas);
+ * cuáles son todas, al tocar la figura.
+ */
 .piece .gear {
-  right: -5%;
-  bottom: 11%;
-  width: 33%;
-  aspect-ratio: 1;
-}
-
-.piece .gear i {
-  position: absolute;
-  inset: 0;
-}
-
-.piece .gear i:nth-last-child(2) {
-  transform: translate(-34%, 4%) scale(0.86);
-}
-
-.piece .gear i:nth-last-child(3) {
-  transform: translate(-64%, 8%) scale(0.74);
+  right: 1%;
+  bottom: 15%;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.0625rem;
+  width: 27%;
 }
 
 .piece .gear i:nth-last-child(n + 4) {
+  display: none;
+}
+
+.game[data-cells='m'] .piece .gear {
+  width: 31%;
+}
+
+.game[data-cells='m'] .piece .gear i:nth-last-child(n + 3) {
+  display: none;
+}
+
+.game[data-cells='s'] .piece .gear {
+  bottom: 12%;
+  width: 38%;
+}
+
+.game[data-cells='s'] .piece .gear i:nth-last-child(n + 2) {
   display: none;
 }
 
@@ -992,11 +1002,16 @@
   flex-direction: column;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 4.125rem;
+  min-height: 4.625rem;
   padding: 0.375rem 0.625rem;
   border: 0.1875rem solid var(--ink);
   border-radius: 1.25rem;
   background: var(--paper);
+}
+
+/* En vertical mide siempre lo mismo, con figura, objeto, vista previa o nada: el tablero no se mueve al tocar. */
+.game:not(.landscape) .info {
+  height: 4.625rem;
 }
 
 .game.landscape .info {
@@ -1005,6 +1020,53 @@
   justify-content: flex-start;
   padding: 0.75rem;
   overflow-y: auto;
+}
+
+/* En apaisado la tarjeta mide siempre lo mismo; el decorado se apoya encima. */
+.game.landscape:not(.short) {
+  --card-h: 16rem;
+}
+
+.game.landscape:not(.short) .info {
+  min-height: var(--card-h);
+}
+
+.game.landscape:not(.short) .info:not(.expanded) {
+  justify-content: center;
+}
+
+/* Sin nada elegido no hay caja: los tres dibujos, grandes, sobre el suelo del mapa. */
+.game.landscape:not(.short) .info.is-idle {
+  border-color: transparent;
+  background: none;
+}
+
+.game.landscape:not(.short) .idle {
+  gap: 1.125rem;
+}
+
+.game.landscape:not(.short) .idle > .tk {
+  width: 5rem;
+  height: 5rem;
+}
+
+.game.landscape:not(.short) .idle .cue.tap {
+  width: 3.75rem;
+  height: 3.75rem;
+}
+
+.game.landscape:not(.short) .idle .cue.fig {
+  width: 4.75rem;
+}
+
+.game.landscape:not(.short) .idle .cue.tile {
+  width: 4rem;
+  height: 4rem;
+}
+
+.game.landscape:not(.short) .idle .cue.go {
+  width: 3.5rem;
+  height: 3.5rem;
 }
 
 .game.landscape:not(.short) .hud .face {
@@ -1029,14 +1091,14 @@
 
 .game.landscape:not(.short) .info .ihead > .tk {
   flex-basis: 100%;
-  width: 7.75rem;
-  height: 7.75rem;
+  width: 6.25rem;
+  height: 6.25rem;
   display: flex;
   justify-content: center;
 }
 
 .game.landscape:not(.short) .info .ihead > .tk svg {
-  width: 7.75rem;
+  width: 6.25rem;
 }
 
 .game.landscape:not(.short) .info .ihead > .tk.item,
@@ -1054,7 +1116,13 @@
 
 .game.landscape:not(.short) .info .ihead .t {
   flex-basis: 100%;
+  align-items: center;
   text-align: center;
+}
+
+.game.landscape:not(.short) .info .ihead .kit i {
+  width: 2rem;
+  height: 2rem;
 }
 
 .game.landscape:not(.short) .info .ihead .t b {
@@ -1135,7 +1203,7 @@
   background: var(--tile, #f3dca6);
   box-shadow:
     inset 0 -0.1875rem 0 var(--tile-d, #d9b876),
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.3);
+    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.55);
 }
 
 /* Con la partida terminada no hay nada que decir: el panel guarda su sitio y no se ve. */
@@ -1261,6 +1329,81 @@
   flex-wrap: wrap;
 }
 
+/* En la tarjeta de apaisado la vista previa se lee de lejos: retratos y cifra grandes y centrados. */
+.game.landscape:not(.short) .confirm {
+  justify-content: center;
+  row-gap: 0.875rem;
+}
+
+.game.landscape:not(.short) .confirm .what {
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.game.landscape:not(.short) .confirm .pv {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.game.landscape:not(.short) .confirm .pv-arrow {
+  width: 2rem;
+  height: 2rem;
+}
+
+.game.landscape:not(.short) .confirm .pv-nums {
+  flex-basis: 100%;
+  justify-content: center;
+  margin: 0.25rem 0 0;
+  font-size: 1.75rem;
+}
+
+/*
+ * En vertical caben a quién le toca, la cifra y los dos botones. Quién actúa ya se ve en el tablero, así que
+ * su retrato no se repite; los iconos de derribo y victoria bajan a una segunda línea.
+ */
+.game:not(.landscape) .confirm .what:has(.pv ~ .pv) > .pv:first-child {
+  display: none;
+}
+
+.game:not(.landscape) .confirm .pv-nums {
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  max-width: 4.5rem;
+  line-height: 1.05;
+}
+
+@media (max-width: 480px) {
+  .game:not(.landscape) .confirm .pv {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .game:not(.landscape) .confirm .pv-arrow {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .game:not(.landscape) .confirm .pv-nums {
+    max-width: 3.75rem;
+    font-size: 1.15rem;
+  }
+  .game:not(.landscape) .confirm .pv-nums .k,
+  .game:not(.landscape) .confirm .pv-nums .w {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .game:not(.landscape) .confirm {
+    gap: 0.375rem;
+  }
+  .game:not(.landscape) .confirm .pv-arrow {
+    display: none;
+  }
+  .game:not(.landscape) .confirm .btn.primary {
+    padding: 0 0.75rem;
+  }
+}
+
 /* ───────── Barra de acciones ───────── */
 
 .bar {
@@ -1322,6 +1465,15 @@
   white-space: nowrap;
 }
 
+/* Apagados, los botones de la barra siguen siendo opacos: el paisaje no se transparenta. */
+.bar .btn:disabled {
+  opacity: 1;
+  border-color: #a98a78;
+  background: #f1cfa5;
+  color: #a98a78;
+  box-shadow: 0 0.25rem 0 #a98a78;
+}
+
 .bar .end.primary {
   font-size: 1.15rem;
 }
@@ -1349,6 +1501,15 @@
   justify-content: center;
 }
 
+.game.landscape:not(.short) .bar .ap {
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
+}
+
+.game.landscape:not(.short) .bar .ap i {
+  flex-basis: 2.5rem;
+}
+
 .game.landscape .bar .end {
   flex: 1;
 }
@@ -1361,12 +1522,14 @@
   grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
   gap: 0.375rem;
   align-items: end;
+  /* La fila mide lo que las fichas aunque su hueco sea más alto: la bolsa no crece más que ellas. */
+  align-content: end;
 }
 
 /* En apaisado las fichas van juntas, del tamaño de su alto, y la bolsa a continuación. */
 .game.landscape .hand {
   grid-template-columns: repeat(6, minmax(0, 5.75rem)) auto;
-  justify-content: start;
+  justify-content: center;
   gap: 0.5rem;
 }
 
@@ -1422,13 +1585,18 @@
   background: var(--wood);
 }
 
+/* La bolsa, en su propia ficha de papel: se lee sobre cualquier paisaje. */
 .hand .bag {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  align-self: stretch;
+  justify-content: center;
   width: 2.5rem;
-  padding-bottom: 0.125rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.75rem;
+  background: var(--paper2);
 }
 
 .hand .bag .ic {
@@ -1515,12 +1683,33 @@
   box-shadow: 0 0.1875rem 0 var(--ink);
 }
 
+/* Encendido, verde como en Ajustes; apagado, pálido. */
+.pause .togs .btn.icon[aria-pressed='true'] {
+  background: var(--good);
+}
+
 .pause .togs .btn.icon[aria-pressed='false'] {
   background: #fff;
   color: #8d7a8f;
+  box-shadow: 0 0.1875rem 0 #8d7a8f;
+  border-color: #8d7a8f;
+}
+
+/* «Rendirse» no es el botón más vistoso de la pausa: solo su bandera es roja hasta que se pide confirmar. */
+.pause .btn.danger:not([data-sure]) {
+  background: var(--paper);
+}
+
+.pause .btn.danger:not([data-sure]) .ic {
+  color: var(--p1d);
 }
 
 .pause .row.tools {
+  gap: 0.625rem;
+}
+
+.pause .opens {
+  display: flex;
   gap: 0.625rem;
 }
 
@@ -1711,8 +1900,13 @@
 }
 
 .game.tight .info {
-  min-height: 3.5rem;
+  height: 4.375rem;
+  min-height: 0;
   padding: 0.25rem 0.5rem;
+}
+
+.game.tight .idle .cue.fig {
+  width: 2.5rem;
 }
 
 .game.tight .ihead > .tk,
@@ -1826,16 +2020,108 @@
   width: 100%;
 }
 
-/* La bolsa, en su propia ficha de papel: se lee sobre cualquier paisaje. */
 .game.roomy .hand .bag,
 .game.landscape:not(.short) .hand .bag {
-  align-self: stretch;
-  justify-content: center;
   width: 4.5rem;
   padding: 0.25rem 0;
-  border: 0.1875rem solid var(--ink);
   border-radius: 1.125rem;
-  background: var(--paper2);
+}
+
+/* Tableta: panel, gemas y «Terminar» crecen hacia la escala de las fichas y se recogen hacia el centro. */
+.game.roomy .info,
+.game.roomy .bar {
+  justify-self: center;
+  width: min(100%, max(var(--cell) * 5 + 1.5rem, 28.5rem));
+}
+
+.game.roomy .info {
+  height: 5.5rem;
+  padding: 0.4375rem 0.75rem;
+}
+
+.game.roomy .info.is-idle {
+  width: auto;
+  min-width: 16rem;
+}
+
+.game.roomy .ihead > .tk,
+.game.roomy .idle > .tk {
+  width: 3.75rem;
+  height: 3.75rem;
+}
+
+.game.roomy .ihead .t b {
+  font-size: 1.35rem;
+}
+
+.game.roomy .ihead .kit i {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+.game.roomy .info .ihead .btn.icon {
+  width: 3.25rem;
+  min-width: 3.25rem;
+  height: 3.25rem;
+  min-height: 3.25rem;
+}
+
+.game.roomy .idle {
+  gap: 1rem;
+  min-height: 3.75rem;
+}
+
+.game.roomy .idle .cue.tap {
+  width: 2.875rem;
+  height: 2.875rem;
+}
+
+.game.roomy .idle .cue.fig {
+  width: 3.25rem;
+}
+
+.game.roomy .confirm .pv {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.game.roomy .confirm .pv-nums {
+  max-width: 5.75rem;
+  font-size: 1.5rem;
+}
+
+.game.roomy .idle .cue.tile {
+  width: 3rem;
+  height: 3rem;
+}
+
+.game.roomy .idle .cue.go {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.game.roomy .bar .ap {
+  flex: none;
+  gap: 0.1875rem;
+  padding: 0.375rem 0.75rem;
+}
+
+.game.roomy .bar .ap i {
+  flex: none;
+  width: 2.125rem;
+}
+
+.game.roomy .bar .undo {
+  width: 4rem;
+  min-width: 4rem;
+  height: 4rem;
+  min-height: 4rem;
+}
+
+.game.roomy .bar .end {
+  min-height: 4rem;
+  padding: 0 1.5rem;
+  font-size: 1.3rem;
 }
 
 .game.roomy .hand .bag .ic,
@@ -1952,17 +2238,32 @@
   }
 }
 
-.pointer.up i {
-  animation-name: point-up;
+/* Abajo del todo entra tumbada: la muñeca queda sobre la fila de la mano, no sobre lo que hay encima. */
+.pointer.side i {
+  animation-name: point-side;
 }
 
-@keyframes point-up {
+@keyframes point-side {
   0%,
   100% {
-    transform: translate(-0.5rem, -0.875rem) rotate(170deg);
+    transform: translate(0.875rem, 0.125rem) rotate(-76deg);
   }
   50% {
-    transform: translate(0, 0) rotate(170deg) scale(0.92);
+    transform: translate(0, 0) rotate(-76deg) scale(0.92);
+  }
+}
+
+.pointer.side.flip i {
+  animation-name: point-side-flip;
+}
+
+@keyframes point-side-flip {
+  0%,
+  100% {
+    transform: translate(-0.875rem, 0.125rem) rotate(76deg);
+  }
+  50% {
+    transform: translate(0, 0) rotate(76deg) scale(0.92);
   }
 }
 
@@ -1982,7 +2283,10 @@
   .pointer i {
     animation: none;
   }
-  .pointer.up i {
-    transform: rotate(170deg);
+  .pointer.side i {
+    transform: rotate(-76deg);
+  }
+  .pointer.side.flip i {
+    transform: rotate(76deg);
   }
 }
