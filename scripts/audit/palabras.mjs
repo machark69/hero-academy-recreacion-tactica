@@ -88,10 +88,24 @@ const isOld = (page) => page.evaluate(() => !!document.querySelector('[data-act=
   await press('[data-act="rules"]');
   await page.waitForSelector('[data-screen="rules"]');
   await measure(page, 'reglas');
+  // Las hojas que se abren con un toque (reglas completas, cada personaje y cada objeto) también cuentan.
+  const sheet = async (opener, name) => {
+    await opener.tap();
+    await page.waitForSelector('.overlay');
+    await measure(page, name);
+    await press('.overlay [data-act="dlg-ok"]');
+    await page.waitForSelector('.overlay', { state: 'detached' });
+  };
+  if (!old) await sheet(page.locator('[data-act="all-rules"]'), 'hoja-reglas');
   const tabs = page.locator('[data-screen="rules"] [data-tab]');
   for (let i = 1; i < (await tabs.count()); i++) {
     await tabs.nth(i).tap();
     await measure(page, `reglas-${await tabs.nth(i).getAttribute('data-tab')}`);
+    if (old) continue;
+    for (const kind of ['unit', 'item']) {
+      const cards = page.locator(`[data-screen="rules"] [data-${kind}]`);
+      for (let k = 0; k < (await cards.count()); k++) await sheet(cards.nth(k), `hoja-${await cards.nth(k).getAttribute(`data-${kind}`)}`);
+    }
   }
   await press('[data-act="back"]');
   await press('[data-act="settings"]');
@@ -123,8 +137,9 @@ if (baseDir) {
 
 const base = existsSync(BASE_FILE) ? JSON.parse(readFileSync(BASE_FILE, 'utf8')) : null;
 let fail = 0;
+const sheets = Object.entries(out).filter(([k]) => k.startsWith('hoja-'));
 for (const [k, v] of Object.entries(out)) {
-  console.log(row(k, v, base?.screens[k]));
+  if (!k.startsWith('hoja-')) console.log(row(k, v, base?.screens[k]));
   if (LIMITS[k] !== undefined && v.words > LIMITS[k]) {
     fail++;
     console.log(`   ✗ supera el tope de ${LIMITS[k]} palabras`);
@@ -133,6 +148,10 @@ for (const [k, v] of Object.entries(out)) {
     fail++;
     console.log(`   ✗ párrafo de ${v.longest} palabras: «${v.longestText}»`);
   }
+}
+if (sheets.length) {
+  const worst = sheets.map(([k, v]) => ({ k, n: v.longest })).sort((a, b) => b.n - a.n)[0];
+  console.log(`${String(sheets.length).padStart(3)} hojas de detalle (reglas, personajes y objetos): párrafo más largo ${worst.n} palabras (${worst.k})`);
 }
 if (base) {
   const cut = 1 - journey / base.journey;

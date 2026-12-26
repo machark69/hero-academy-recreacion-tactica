@@ -2,7 +2,7 @@
 //
 //   node scripts/audit/capturas.mjs <carpeta-de-salida> [carpeta-construida=dist] [escala=1]
 import { mkdirSync } from 'node:fs';
-import { FIRST_RUN, fixture, open, serve, sleep, VIEWPORTS, waitReady } from './lib.mjs';
+import { FIRST_RUN, fixture, open, serve, settle, sleep, VIEWPORTS, waitReady } from './lib.mjs';
 
 const [outDir = 'screenshots/audit', dist = 'dist', scale = '1'] = process.argv.slice(2);
 const srv = await serve(dist);
@@ -13,7 +13,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
   mkdirSync(dir, { recursive: true });
   let n = 0;
   const shot = async (page, label) => {
-    await sleep(700);
+    await settle(page, 350);
     await page.screenshot({ path: `${dir}/${String(++n).padStart(2, '0')}-${label}.png` });
   };
 

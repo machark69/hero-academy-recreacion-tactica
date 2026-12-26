@@ -86,7 +86,19 @@ export function skyHTML(): string {
 
 /** Pausa los detalles vivos cuando la pestaña no se ve (y los reanuda al volver). */
 export function watchVisibility(): void {
-  const set = () => document.documentElement.classList.toggle('asleep', document.visibilityState !== 'visible');
+  // Las animaciones hechas por código no obedecen a la hoja de estilos: se pausan aparte.
+  let held: Animation[] = [];
+  const set = () => {
+    const hidden = document.visibilityState !== 'visible';
+    document.documentElement.classList.toggle('asleep', hidden);
+    if (hidden) {
+      held = document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSAnimation));
+      for (const a of held) a.pause();
+    } else {
+      for (const a of held) if (a.playState === 'paused') a.play();
+      held = [];
+    }
+  };
   document.addEventListener('visibilitychange', set);
   set();
 }

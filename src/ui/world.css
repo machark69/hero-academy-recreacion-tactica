@@ -263,10 +263,10 @@
   }
 }
 
-/* Pestaña oculta o «reducir movimiento»: el mundo se queda quieto. */
-.asleep .scene *,
-.asleep .scene::after,
-.asleep .life * {
+/* Pestaña oculta: todo se queda quieto (ambiente, latidos, respiración) y se reanuda al volver. */
+.asleep *,
+.asleep *::before,
+.asleep *::after {
   animation-play-state: paused !important;
 }
 

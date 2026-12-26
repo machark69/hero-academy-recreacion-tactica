@@ -20,7 +20,7 @@ export const CAST: Record<string, Persona> = {
   alba_paladina: { epithet: 'Corazón del Alba', traits: ['noble', 'serena', 'incansable'], phrase: 'Juntos no caemos.', does: 'Cada turno cura a los aliados de al lado.' },
   marea_coloso: { epithet: 'Arrecife con patas', traits: ['lento', 'tierno', 'inamovible'], phrase: 'Mmm… aquí estoy bien.', does: 'Se cura un poco cada turno.' },
   marea_arponera: { epithet: 'Pescadora de problemas', traits: ['atrevida', 'risueña', 'cabezota'], phrase: '¡Ven aquí, pececito!', does: 'Su arpón arrastra al enemigo hacia ella.' },
-  marea_sirena: { epithet: 'Voz de la marea', traits: ['coqueta', 'cariñosa', 'dramática'], phrase: 'La, la, la… ¡duerme!', does: 'Cura a los suyos; su canto debilita al rival.' },
+  marea_sirena: { epithet: 'Voz del oleaje', traits: ['coqueta', 'cariñosa', 'dramática'], phrase: 'La, la, la… ¡duerme!', does: 'Cura a los suyos; su canto debilita al rival.' },
   marea_hechicera: { epithet: 'Farol del fondo', traits: ['misteriosa', 'golosa', 'tímida'], phrase: 'Tu fuerza… ¡qué rica!', does: 'Roba vida: se cura al hacer daño.' },
   marea_leviatan: { epithet: 'Hambre con aletas', traits: ['glotón', 'juguetón', 'bruto'], phrase: '¿Eso se come?', does: 'Se come a los caídos y crece.' },
   forja_automata: { epithet: 'Lata con corazón', traits: ['obediente', 'curioso', 'torpe'], phrase: 'Bip. Rompo cristal. Bop.', does: 'Golpea más fuerte a los cristales.' },

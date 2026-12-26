@@ -58,6 +58,28 @@ export class Fx {
     return sleep(this.ms(v));
   }
 
+  /**
+   * Lanza una animación. Con «reducir movimiento» nada se desplaza: solo cambia la opacidad.
+   * - 'fx': elemento de usar y tirar; se queda quieto donde más se ve y aparece y desaparece.
+   * - 'move': una figura que cambia de casilla; salta a su sitio y aparece.
+   * - 'keep': cualquier otro; conserva solo sus cambios de opacidad.
+   */
+  private anim(el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions, mode: 'fx' | 'move' | 'keep' = 'keep'): Animation {
+    if (!this.calm) return el.animate(frames, opts);
+    if (mode === 'move') return el.animate([{ opacity: 0.25 }, { opacity: 1 }], opts);
+    const op = (f: Keyframe) => (f.opacity === undefined ? 1 : Number(f.opacity));
+    const hasOpacity = frames.some((f) => f.opacity !== undefined);
+    if (mode === 'fx') {
+      const peak = hasOpacity ? frames.reduce((a, b) => (op(b) > op(a) ? b : a)) : frames[frames.length - 1];
+      if (peak.transform !== undefined) (el as HTMLElement).style.transform = String(peak.transform);
+      if (!hasOpacity) return el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], opts);
+    }
+    return el.animate(
+      frames.map((f) => (f.offset === undefined || f.offset === null ? { opacity: op(f) } : { opacity: op(f), offset: f.offset })),
+      opts,
+    );
+  }
+
   private sfx(name: Sfx): void {
     audio.play(name);
   }
@@ -80,7 +102,8 @@ export class Fx {
     el.style.top = `${c.y - this.st.cell * 0.15 + dy}px`;
     this.st.fxLayer.append(el);
     const rise = this.st.cell * 0.55;
-    const anim = el.animate(
+    const anim = this.anim(
+      el,
       [
         { transform: 'translate(-50%, -50%) scale(0.5)', opacity: 0 },
         { transform: 'translate(-50%, -80%) scale(1.15)', opacity: 1, offset: 0.18 },
@@ -88,11 +111,13 @@ export class Fx {
         { transform: `translate(-50%, calc(-90% - ${rise}px)) scale(0.95)`, opacity: 0 },
       ],
       { duration: this.ms(1100), delay: this.ms(delay), easing: 'ease-out', fill: 'backwards' },
+      'fx',
     );
     anim.onfinish = () => el.remove();
   }
 
   private burst(x: number, y: number, color: string, scale = 1.4, dur = 420): void {
+    if (this.calm) return;
     const c = this.st.center(x, y);
     const el = h('div', { class: 'burst' });
     el.style.left = `${c.x}px`;
@@ -137,7 +162,7 @@ export class Fx {
     el.style.top = `${c.y}px`;
     el.style.background = color;
     this.st.fxLayer.append(el);
-    el.animate([{ opacity: 0.85, transform: 'translate(-50%, -50%) scale(0.5)' }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)' }], { duration: this.ms(320), easing: 'ease-out' }).onfinish = () => el.remove();
+    this.anim(el, [{ opacity: 0.85, transform: 'translate(-50%, -50%) scale(0.5)' }, { opacity: 0.85, transform: 'translate(-50%, -50%) scale(1)', offset: 0.5 }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)' }], { duration: this.ms(320), easing: 'ease-out' }, 'fx').onfinish = () => el.remove();
   }
 
   private glow(el: HTMLElement | undefined, color: string): void {
@@ -191,7 +216,7 @@ export class Fx {
         ];
       }
       const dur = this.ms(span > 1 ? 170 + span * 70 : 150);
-      const a = el.animate(frames, { duration: dur, easing: 'ease-in-out' });
+      const a = this.anim(el, frames, { duration: dur, easing: 'ease-in-out' }, 'move');
       this.st.setPos(el, b0.x, b0.y);
       if (!this.calm) {
         el.querySelector<HTMLElement>('.body')?.animate(
@@ -226,7 +251,7 @@ export class Fx {
     } else {
       frames = [{ transform: `translate(${a.x}px, ${a.y}px)${rot}` }, { transform: `translate(${b.x}px, ${b.y}px)${rot}` }];
     }
-    const anim = el.animate(frames, { duration: style === 'mortar' ? dur * 1.6 : dur, easing: style === 'mortar' ? 'ease-in-out' : 'linear' });
+    const anim = this.anim(el, frames, { duration: style === 'mortar' ? dur * 1.6 : dur, easing: style === 'mortar' ? 'ease-in-out' : 'linear' }, 'fx');
     await anim.finished.catch(() => undefined);
     el.remove();
     if (style === 'mortar') {
@@ -333,13 +358,15 @@ export class Fx {
     el.style.height = `${size}px`;
     el.style.background = `radial-gradient(circle, ${color}cc, ${color}55 55%, transparent 72%)`;
     this.st.fxLayer.append(el);
-    el.animate(
+    this.anim(
+      el,
       [
         { transform: 'scale(0.2) rotate(-20deg)', opacity: 0.2 },
         { transform: 'scale(1.05) rotate(0deg)', opacity: 1, offset: 0.4 },
         { transform: 'scale(1.15)', opacity: 0 },
       ],
       { duration: this.ms(650), easing: 'ease-out' },
+      'fx',
     ).onfinish = () => el.remove();
   }
 
@@ -368,7 +395,7 @@ export class Fx {
               ],
           { duration: this.ms(480), easing: 'ease-out' },
         );
-        el?.querySelector<HTMLElement>('.ped')?.animate([{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)', opacity: 1 }], { duration: this.ms(300), easing: 'ease-out' });
+        el?.querySelector<HTMLElement>('.ped')?.animate(this.calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)', opacity: 1 }], { duration: this.ms(300), easing: 'ease-out' });
         window.setTimeout(() => this.burst(e.x, e.y, TEAM_COLORS[e.owner], 1.3), this.ms(260));
         await this.wait(440);
         break;
@@ -381,7 +408,8 @@ export class Fx {
       case 'stomp': {
         const v = st.unitEl(e.victim);
         this.sfx('stomp');
-        v?.querySelector<HTMLElement>('.body')?.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.3,0.2)', opacity: 0 }], { duration: this.ms(260), fill: 'forwards' });
+        const flat = v?.querySelector<HTMLElement>('.body');
+        if (flat) this.anim(flat, [{ transform: 'scale(1,1)' }, { transform: 'scale(1.3,0.2)', opacity: 0 }], { duration: this.ms(260), fill: 'forwards' });
         this.burst(e.x, e.y, '#ffb347', 1.6);
         this.float(e.x, e.y, '', 'info', 0, 0, IC.spark);
         await this.wait(260);
@@ -466,7 +494,7 @@ export class Fx {
         if (el) {
           const to = this.translateFor(e.to.x, e.to.y);
           const from = el.style.transform;
-          el.animate([{ transform: from }, { transform: to }], { duration: this.ms(170), easing: 'cubic-bezier(.2,.9,.3,1.2)' });
+          this.anim(el, [{ transform: from }, { transform: to }], { duration: this.ms(170), easing: 'cubic-bezier(.2,.9,.3,1.2)' }, 'move');
           st.setPos(el, e.to.x, e.to.y);
           await this.wait(170);
         }
@@ -495,16 +523,16 @@ export class Fx {
         icon.style.borderRadius = '0';
         st.fxLayer.append(icon);
         this.sfx('equip');
-        await icon
-          .animate(
-            [
-              { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.9}px) scale(1.4)`, opacity: 0 },
-              { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.6}px) scale(1.3)`, opacity: 1, offset: 0.4 },
-              { transform: `translate(${c.x}px, ${c.y}px) scale(0.4)`, opacity: 0.2 },
-            ],
-            { duration: this.ms(420), easing: 'ease-in' },
-          )
-          .finished.catch(() => undefined);
+        await this.anim(
+          icon,
+          [
+            { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.9}px) scale(1.4)`, opacity: 0 },
+            { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.6}px) scale(1.3)`, opacity: 1, offset: 0.4 },
+            { transform: `translate(${c.x}px, ${c.y}px) scale(0.4)`, opacity: 0.2 },
+          ],
+          { duration: this.ms(420), easing: 'ease-in' },
+          'fx',
+        ).finished.catch(() => undefined);
         icon.remove();
         this.glow(st.unitEl(e.unit), '#ffe066');
         st.refreshDecor(e.unit);
@@ -527,7 +555,8 @@ export class Fx {
           this.burst(e.x, e.y, '#ffb347', 1.4);
           this.float(e.x, e.y, '', 'info', 0, 0, IC.spark);
         }
-        el?.querySelector<HTMLElement>('.body')?.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.4) rotate(30deg)' }], { duration: this.ms(320), fill: 'forwards' });
+        const gone = el?.querySelector<HTMLElement>('.body');
+        if (gone) this.anim(gone, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.4) rotate(30deg)' }], { duration: this.ms(320), fill: 'forwards' });
         await this.wait(e.reason === 'expired' ? 200 : 260);
         st.removeUnitEl(e.unit);
         break;

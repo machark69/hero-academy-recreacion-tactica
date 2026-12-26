@@ -17,7 +17,8 @@
     "store": "node scripts/store-assets.mjs",
     "audit:palabras": "node scripts/audit/palabras.mjs",
     "audit:jerarquia": "node scripts/audit/jerarquia.mjs",
-    "audit:guia": "node scripts/audit/solo-late.mjs"
+    "audit:guia": "node scripts/audit/solo-late.mjs",
+    "audit:movimiento": "node scripts/audit/movimiento.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

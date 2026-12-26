@@ -9,6 +9,29 @@
   animation: fade-in 0.22s ease-out;
 }
 
+/* Entre pantallas: lo nuevo entra desde el lado hacia el que se avanza. */
+.screen.fwd:not(.menu) > :not(.scene):not(.overlay) {
+  animation: slide-fwd 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+.screen.back:not(.menu) > :not(.scene):not(.overlay) {
+  animation: slide-back 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes slide-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+@keyframes slide-back {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+
 .screen > :not(.scene):not(.overlay) {
   position: relative;
   z-index: 1;
@@ -1089,7 +1112,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen,
+  .screen.fwd:not(.menu) > :not(.scene):not(.overlay),
+  .screen.back:not(.menu) > :not(.scene):not(.overlay),
   .logo,
   .hill .hero,
   .menu .cta .giant,

@@ -24,7 +24,7 @@ Todas las figuras están hechas por partes (cuerpo, cabeza, ojos, boca y brazo c
 |---|---|---|---|---|---|
 | Coloso de coral | Arrecife con patas | lento, tierno, inamovible | «Mmm… aquí estoy bien.» | Roca ancha con ramas de coral por cuernos. | Suelta burbujas. |
 | Arponera | Pescadora de problemas | atrevida, risueña, cabezota | «¡Ven aquí, pececito!» | Arpón largo en diagonal y coleta de pez. | Hace girar el arpón. |
-| Sirena | Voz de la marea | coqueta, cariñosa, dramática | «La, la, la… ¡duerme!» | Cola en curva hacia un lado y melena larga. | Da un coletazo y canta. |
+| Sirena | Voz del oleaje | coqueta, cariñosa, dramática | «La, la, la… ¡duerme!» | Cola en curva hacia un lado y melena larga. | Da un coletazo y canta. |
 | Hechicera abisal | Farol del fondo | misteriosa, golosa, tímida | «Tu fuerza… ¡qué rica!» | Capucha honda con un farolillo colgando delante. | El farol se balancea. |
 | Leviatán | Hambre con aletas | glotón, juguetón, bruto | «¿Eso se come?» | Una boca enorme con aleta y patas cortas. | Da un mordisco al aire. |
 

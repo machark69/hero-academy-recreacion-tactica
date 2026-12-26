@@ -58,6 +58,9 @@ class App implements AppApi {
       this.game.dispose();
       this.game = null;
     }
+    // Avanzar entra por la derecha; volver, por la izquierda.
+    const depth: Record<ScreenName, number> = { menu: 0, rules: 1, settings: 1, pick: 1, setup: 2, game: 3 };
+    el.classList.add(depth[screen] >= depth[this.screen] ? 'fwd' : 'back');
     this.root.replaceChildren(el);
     this.screen = screen;
     if (screen !== 'menu') this.trap();

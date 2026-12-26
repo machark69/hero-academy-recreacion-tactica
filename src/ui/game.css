@@ -1768,6 +1768,20 @@
   }
 }
 
+.pointer.up i {
+  animation-name: point-up;
+}
+
+@keyframes point-up {
+  0%,
+  100% {
+    transform: translate(-8px, -14px) rotate(170deg);
+  }
+  50% {
+    transform: translate(0, 0) rotate(170deg) scale(0.92);
+  }
+}
+
 .cell[data-next]::after {
   inset: 3%;
   border-radius: 24%;
@@ -1783,5 +1797,8 @@
   }
   .pointer i {
     animation: none;
+  }
+  .pointer.up i {
+    transform: rotate(170deg);
   }
 }

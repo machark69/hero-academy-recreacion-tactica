@@ -12,6 +12,7 @@ import { IC, TILE_INFO, crystalPhase, crystalSVG, figureHTML, itemSVG, pedestalS
 import { CAST, itemShort, leaderOf } from './cast';
 import { clear, h, sleep, tk } from './dom';
 import { Fx, type Pose, type Stage } from './fx';
+import { hintSeed, rivalSeed } from './guide';
 import { enliven } from './life';
 import { puppetSVG } from './puppets';
 import { clearGame, saveGame, type SavedGame, type Settings } from './storage';
@@ -957,7 +958,7 @@ export class GameView implements Stage {
     this.thinkEl = think;
     this.root.append(think);
     const t0 = performance.now();
-    const seed = (this.s.rng ^ (this.s.turn * 2654435761)) >>> 0;
+    const seed = rivalSeed(this.s);
     const plan = await this.ai.plan(this.s, this.save0.difficulty, seed);
     const elapsed = performance.now() - t0;
     if (live() && elapsed < 450 * this.speed) await sleep(450 * this.speed - elapsed);
@@ -1529,7 +1530,7 @@ export class GameView implements Stage {
     this.hintBusy = true;
     let plan: Action[] = [];
     try {
-      plan = await this.ai.plan(s, 'medium', (s.turn * 131 + s.ap * 17 + 5) >>> 0);
+      plan = await this.ai.plan(s, 'medium', hintSeed(s));
     } catch {
       plan = [];
     }
@@ -1583,7 +1584,10 @@ export class GameView implements Stage {
     }
     const r = el.getBoundingClientRect();
     const g = this.root.getBoundingClientRect();
-    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round(r.top - g.top + r.height * 0.56)}px)`;
+    // Abajo del todo la mano no cabe por debajo: señala desde arriba.
+    const fromAbove = r.bottom > g.bottom - 70;
+    this.pointerEl.classList.toggle('up', fromAbove);
+    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round(r.top - g.top + r.height * (fromAbove ? 0.4 : 0.56))}px)`;
     this.pointerEl.classList.add('on');
   }
 
