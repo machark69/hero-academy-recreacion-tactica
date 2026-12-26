@@ -20,8 +20,11 @@ const PROPS = {
 
 type Prop = [svg: string, css: string];
 
-/** Objetos asomando por los bordes: se ven en cualquier orientación sin tapar el tablero. */
-const SCENES: Record<string, { props: Prop[]; amb: string }> = {
+/**
+ * En vertical los objetos asoman por los bordes, a los lados del tablero. En apaisado (`land`) ese sitio no existe:
+ * se agrupan enteros en la columna de la derecha, sobre el panel.
+ */
+const SCENES: Record<string, { props: Prop[]; land: Prop[]; amb: string }> = {
   vado: {
     props: [
       [PROPS.tree('#ffb347', '#f08a3c'), 'left:-7vmin;top:9%;width:26vmin'],
@@ -32,6 +35,12 @@ const SCENES: Record<string, { props: Prop[]; amb: string }> = {
       [PROPS.reeds, 'right:1vmin;top:10%;width:11vmin'],
       [PROPS.rock('#c9b8a8', '#9a8a86'), 'left:-4vmin;top:86%;width:20vmin'],
       [PROPS.tree('#ff9f4a', '#e0782e'), 'right:-9vmin;top:80%;width:28vmin'],
+    ],
+    land: [
+      [PROPS.tree('#ffcf5a', '#f6a23c'), 'right:2vmin;top:11%;width:23vmin'],
+      [PROPS.reeds, 'right:21vmin;top:25%;width:9vmin'],
+      [PROPS.rock('#b9a7a0', '#8f7d80'), 'right:13vmin;top:36%;width:15vmin'],
+      [PROPS.lily, 'right:1vmin;top:39%;width:11vmin'],
     ],
     amb:
       [8, 22, 37, 55, 71, 88].map((y, i) => `<i class="amb a-glint" style="top:${y}%;left:${[6, 84, 3, 90, 10, 80][i]}%;animation-delay:${-i * 1.3}s"></i>`).join('') +
@@ -45,6 +54,11 @@ const SCENES: Record<string, { props: Prop[]; amb: string }> = {
       [PROPS.post, 'right:2vmin;top:60%;width:9vmin'],
       [PROPS.rock('#8d93b3', '#5e6488'), 'right:-6vmin;top:82%;width:24vmin'],
       [PROPS.rock('#7f86a6', '#565c7d'), 'left:-4vmin;top:80%;width:18vmin'],
+    ],
+    land: [
+      [PROPS.lighthouse, 'right:5vmin;top:10%;width:13vmin'],
+      [PROPS.rock('#8d93b3', '#5e6488'), 'right:15vmin;top:36%;width:16vmin'],
+      [PROPS.post, 'right:3vmin;top:33%;width:7vmin'],
     ],
     amb:
       `<i class="amb a-beam"></i>` +
@@ -61,6 +75,11 @@ const SCENES: Record<string, { props: Prop[]; amb: string }> = {
       [PROPS.fern, 'left:-8vmin;top:84%;width:26vmin'],
       [PROPS.bush, 'right:-8vmin;top:84%;width:26vmin'],
     ],
+    land: [
+      [PROPS.column, 'right:4vmin;top:10%;width:12vmin'],
+      [PROPS.fern, 'right:14vmin;top:27%;width:17vmin'],
+      [PROPS.bush, 'right:1vmin;top:36%;width:16vmin'],
+    ],
     amb:
       `<i class="amb a-shaft" style="left:8%"></i><i class="amb a-shaft" style="left:58%;animation-delay:-4s"></i>` +
       [0, 1, 2, 3, 4, 5, 6].map((i) => `<i class="amb a-fly" style="top:${[14, 30, 46, 60, 74, 88, 22][i]}%;left:${[8, 88, 4, 92, 12, 84, 50][i]}%;animation-delay:${-i * 1.7}s"></i>`).join('') +
@@ -71,7 +90,8 @@ const SCENES: Record<string, { props: Prop[]; amb: string }> = {
 /** Escenario de un mapa. */
 export function sceneHTML(mapId: string): string {
   const sc = SCENES[mapId] ?? SCENES.vado;
-  return `<div class="scene sc-${SCENES[mapId] ? mapId : 'vado'}" aria-hidden="true">${sc.props.map(([s, css]) => `<span class="sc-prop" style="${css}">${s}</span>`).join('')}${sc.amb}</div>`;
+  const props = (list: Prop[], cls: string) => list.map(([s, css]) => `<span class="sc-prop ${cls}" style="${css}">${s}</span>`).join('');
+  return `<div class="scene sc-${SCENES[mapId] ? mapId : 'vado'}" aria-hidden="true">${props(sc.props, 'pt')}${props(sc.land, 'ls')}${sc.amb}</div>`;
 }
 
 /** Fondo del menú: cielo de tarde, sol y nubes. */

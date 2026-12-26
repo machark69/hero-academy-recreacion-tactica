@@ -38,6 +38,43 @@
   z-index: 1;
 }
 
+/*
+ * Cómo se juega, el álbum, ajustes y «Más opciones» ocurren en el mismo sitio que el menú: cielo y sol de fondo
+ * (no se desplazan con el contenido) y, abajo, el prado con el botón encima. Lo que se desplaza pasa por detrás.
+ */
+.screen.rules,
+.screen.settings,
+.screen.setup {
+  background:
+    radial-gradient(circle at 88% 4.5rem, #fff3b0 0 2.75rem, rgba(255, 243, 176, 0.4) 2.8125rem 4.5rem, rgba(255, 243, 176, 0) 4.5625rem),
+    linear-gradient(180deg, #6ec6ff 0%, #a8e0ff 38%, #ffe7b0 74%, #ffd27f 100%);
+}
+
+.screen.rules .startbar,
+.screen.settings .startbar,
+.screen.setup .startbar {
+  padding-top: 1.875rem;
+  background: none;
+}
+
+/* El prado: media elipse que ocupa justo la barra, así no añade nada que desplazar. */
+.screen.rules .startbar::before,
+.screen.settings .startbar::before,
+.screen.setup .startbar::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: max(132vw, 100% + 24rem);
+  transform: translateX(-50%);
+  border: 0.25rem solid var(--ink);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(180deg, #7fd98a 0, #47c96a 45%, #2f9e57 100%);
+  z-index: -1;
+}
+
 .screen-inner {
   display: flex;
   flex-direction: column;
@@ -305,6 +342,24 @@
   animation: pop-in 0.34s var(--pop) 0.12s both;
 }
 
+/* El bocadillo se aparta del estandarte o del arma (que quedan del lado del rival) y su pico sigue en la cabeza. */
+.pstage .bubble {
+  margin-right: calc(var(--pw) * 0.3);
+}
+
+.pstage .bubble::after {
+  left: calc(50% + var(--pw) * 0.12);
+}
+
+.pick.p1 .pstage .bubble {
+  margin-right: 0;
+  margin-left: calc(var(--pw) * 0.3);
+}
+
+.pick.p1 .pstage .bubble::after {
+  left: calc(50% - var(--pw) * 0.12);
+}
+
 .bubble::after {
   content: '';
   position: absolute;
@@ -323,6 +378,21 @@
   position: relative;
   width: var(--pw);
   margin-top: 0.375rem;
+}
+
+/* El mismo prado del menú: la peana se apoya en él y llega hasta el botón. */
+.pfig::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 80%;
+  width: max(220vw, 240vh);
+  height: 150vh;
+  transform: translateX(-50%);
+  border: 0.25rem solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #7fd98a 0, #47c96a 9rem, #2f9e57 26rem);
+  pointer-events: none;
 }
 
 .pfig .hero.big {
@@ -374,13 +444,16 @@
   overflow: visible;
 }
 
+/* Las que no están elegidas siguen a todo color, solo más pequeñas; la elegida sube y lleva un aro de sol. */
 .pick .pick:not(.sel) {
-  opacity: 0.72;
-  transform: scale(0.86);
+  transform: scale(0.82);
 }
 
 .pick .pick.sel {
   transform: translateY(-0.375rem) scale(1.08);
+  box-shadow:
+    0 0 0 0.25rem var(--sun),
+    0 0 0 0.4375rem var(--ink);
 }
 
 /* ───────── Más opciones ───────── */
@@ -577,6 +650,29 @@
   padding: clamp(0.625rem, 3.6vw, 1rem);
 }
 
+/* Las pestañas de equipo son el retrato redondo, sin caja alrededor; la elegida lleva un aro de sol. */
+.tab.face,
+.tab.face:active {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tab.face svg {
+  overflow: visible;
+}
+
+.tab.face:not(.sel) {
+  transform: scale(0.88);
+}
+
+.tab.face.sel {
+  box-shadow:
+    0 0 0 0.25rem var(--sun),
+    0 0 0 0.4375rem var(--ink);
+}
+
 .rbody {
   display: flex;
   flex-direction: column;
@@ -693,15 +789,22 @@
   text-align: center;
 }
 
-.ftitle {
-  font-size: 1.4rem;
-  text-align: center;
-}
-
+/* Dos cartas por fila y la quinta centrada debajo. */
 .album {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.125rem, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.acard {
+  grid-column: span 2;
+}
+
+.acard:nth-child(5) {
+  grid-column: 2 / span 2;
 }
 
 .acard {
@@ -752,12 +855,14 @@
 }
 
 .acard small {
+  margin-bottom: 0.375rem;
   color: var(--ink2);
   font-size: 0.8rem;
 }
 
 .acard q {
-  margin-top: 0.375rem;
+  align-self: stretch;
+  margin-top: auto;
   padding: 0.25rem 0.625rem;
   border-radius: 0.75rem;
   background: #fff;
@@ -892,17 +997,16 @@
   align-items: center;
   gap: 0.75rem;
   min-height: 3.75rem;
-  border-bottom: 0.125rem dashed rgba(43, 26, 61, 0.2);
 }
 
-.setting:last-child {
-  border-bottom: 0;
-}
-
+/* Cada ajuste se reconoce por su dibujo, en una pegatina redonda. */
 .setting > .ic {
-  width: 1.625rem;
-  height: 1.625rem;
-  color: var(--ink2);
+  width: 2.375rem;
+  height: 2.375rem;
+  padding: 0.4375rem;
+  border-radius: 50%;
+  background: var(--paper2);
+  color: var(--ink);
 }
 
 .setting > b {
@@ -942,26 +1046,73 @@
   transform: translateX(1.625rem);
 }
 
+/* El volumen: un carril gordo con su bola, como los interruptores. */
 .setting input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
   width: min(46%, 13.75rem);
   height: 2.375rem;
-  accent-color: var(--sun2);
+  margin: 0;
+  background: none;
 }
 
+.setting input[type='range']::-webkit-slider-runnable-track {
+  height: 1.125rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 6.1875rem;
+  background: linear-gradient(90deg, var(--sun) var(--v, 70%), var(--paper2) var(--v, 70%));
+}
+
+.setting input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  margin-top: -0.5625rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0.125rem 0 var(--ink);
+}
+
+.setting input[type='range']::-moz-range-track {
+  height: 0.75rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 6.1875rem;
+  background: var(--paper2);
+}
+
+.setting input[type='range']::-moz-range-progress {
+  height: 0.75rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 6.1875rem;
+  background: var(--sun);
+}
+
+.setting input[type='range']::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* Primer turno: dos fichas, la elegida en sol. */
 .seg {
   display: flex;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.875rem;
-  overflow: hidden;
+  gap: 0.4375rem;
 }
 
 .seg button {
   min-width: 2.875rem;
   min-height: 2.5rem;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 0.875rem;
+  box-shadow: 0 0.1875rem 0 var(--ink);
   font-family: var(--display);
   font-weight: 800;
   font-size: 1.05rem;
-  background: var(--paper2);
+  background: #fff;
 }
 
 .seg button.on {
@@ -974,16 +1125,25 @@
 
 .about {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem 1.125rem !important;
+  justify-content: center;
+  gap: 0 1rem;
+  font-size: 0.86rem;
   text-align: center;
 }
 
-.about p {
-  color: var(--ink2);
-  font-size: 0.92rem;
+/* Enlaces de texto, con alto de sobra para el dedo. */
+.about a,
+.about button {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
 }
 
 .licenses {
@@ -1119,9 +1279,6 @@
  * y el álbum reparte las cartas para que las figuras se vean grandes.
  */
 @media (min-width: 700px) and (min-height: 600px) {
-  .screen-inner > .topbar + * {
-    margin-top: auto;
-  }
   .hows {
     align-self: center;
     max-width: 50rem;
@@ -1159,6 +1316,7 @@
   .album {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 1rem;
+    max-width: none;
   }
   .acard {
     grid-column: span 2;
@@ -1167,6 +1325,9 @@
   }
   .acard:nth-child(4) {
     grid-column: 2 / span 2;
+  }
+  .acard:nth-child(5) {
+    grid-column: span 2;
   }
   .afig {
     width: 70%;
@@ -1192,12 +1353,28 @@
   }
 }
 
+@media (min-width: 640px) and (orientation: landscape) {
+  .album {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: none;
+  }
+  .acard,
+  .acard:nth-child(5) {
+    grid-column: auto;
+  }
+}
+
 @media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   .rules .screen-inner {
     max-width: 66rem;
   }
   .album {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: none;
+  }
+  .acard,
+  .acard:nth-child(5) {
+    grid-column: auto;
   }
   .acard b {
     font-size: 1.25rem;
@@ -1220,9 +1397,6 @@
   .setup .screen-inner > .topbar,
   .setup .screen-inner > .startbar {
     grid-column: 1 / -1;
-  }
-  .setup .screen-inner > .topbar + * {
-    margin-top: 0;
   }
   .setup .screen-inner > .opt:nth-of-type(3) {
     grid-row: span 2;

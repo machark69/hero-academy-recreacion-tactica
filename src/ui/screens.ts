@@ -478,11 +478,11 @@ export function rulesScreen(onBack: Click): HTMLElement {
         h(
           'button',
           {
-            class: `tab${cur === id ? ' sel' : ''}`,
+            class: `tab${id === 'rules' ? '' : ' face'}${cur === id ? ' sel' : ''}`,
             'aria-pressed': String(cur === id),
             'aria-label': id === 'rules' ? 'Cómo se juega' : factionDef(id).name,
             'data-tab': id,
-            html: id === 'rules' ? IC.book : portraitSVG(leaderOf(id), null),
+            html: id === 'rules' ? IC.book : portraitSVG(leaderOf(id), null, true),
             onclick: () => {
               if (cur === id) return;
               audio.play('click');
@@ -497,11 +497,15 @@ export function rulesScreen(onBack: Click): HTMLElement {
     if (cur === 'rules') {
       const more = h('button', { class: 'btn second small', 'data-act': 'all-rules', onclick: tap(() => infoDialog(host(root), 'Todas las reglas', fullRules(), 'rules', 'wide')) }, tk(IC.list, 'ic'), h('span', null, 'Todas las reglas'));
       body.replaceChildren(howCards(), h('div', { class: 'row' }, more));
-    } else body.replaceChildren(h('h3', { class: 'ftitle' }, factionDef(cur).name), albumPage(root, cur));
+    } else body.replaceChildren(albumPage(root, cur));
+    // Un solo título: el de la pantalla, que en el álbum es el nombre del equipo.
+    title.textContent = cur === 'rules' ? 'Cómo se juega' : factionDef(cur).name;
     if (hadFocus) tabs.querySelector<HTMLElement>('.sel')?.focus();
   };
+  const bar = topbar('Cómo se juega', onBack);
+  const title = bar.querySelector('h2')!;
   render();
-  inner.append(topbar('Cómo se juega', onBack), tabs, body, h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))));
+  inner.append(bar, tabs, body, h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))));
   root.append(inner);
   return root;
 }
@@ -529,9 +533,13 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
     return h('div', { class: 'setting' }, tk(icon, 'ic'), h('b', { id: `${id}-t` }, title), desc ? h('span', { class: 'sr', id: `${id}-d` }, desc) : null, ctl);
   };
   const vol = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(st.volume), 'aria-label': 'Volumen' }) as HTMLInputElement;
+  // El tramo recorrido se pinta en el carril.
+  const fill = () => vol.style.setProperty('--v', `${Math.round(st.volume * 100)}%`);
+  fill();
   vol.oninput = () => {
     st.volume = Number(vol.value);
     audio.setVolume(st.volume);
+    fill();
     save();
   };
   vol.onchange = () => audio.play('hit');
@@ -576,7 +584,7 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
         'div',
         { class: 'card' },
         row(IC.sound, 'Sonido', '', toggle(() => st.sound, (v) => { st.sound = v; audio.setEnabled(v); }, 'sound')),
-        row(IC.sound, 'Volumen', '', vol),
+        row(IC.knob, 'Volumen', '', vol),
         row(IC.bulb, 'Pistas', 'Si no tocas nada en un rato, una mano te sugiere una jugada.', toggle(() => st.hints, (v) => (st.hints = v), 'hints')),
         row(IC.fast, 'Rápido', 'Las animaciones duran la mitad.', toggle(() => st.fast, (v) => (st.fast = v), 'fast')),
         row(IC.eye, 'Ver peligro', 'Al tocar una figura rival se marcan las casillas que puede atacar.', toggle(() => st.showThreat, (v) => (st.showThreat = v), 'threat')),
@@ -584,18 +592,15 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
         row(IC.gem, 'Primer turno', 'Acciones de quien empieza: 3, la regla original, o 5. Vale para partidas nuevas.', seg),
         clearBtn ? row(IC.trash, 'Partida guardada', '', clearBtn) : null,
       ),
+      // Pie de una línea: versión, privacidad y licencias.
       h(
-        'div',
-        { class: 'card about' },
-        h('p', null, `Cristalia ${__APP_VERSION__}`),
-        h('p', null, 'Juego original. No recoge datos.'),
-        h(
-          'div',
-          { class: 'row' },
-          // En la app de tienda la política se abre dentro de la propia app (tiene enlace para volver al juego).
-          h('a', { class: 'btn second small', href: './privacidad.html', ...(import.meta.env.MODE === 'native' ? {} : { target: '_blank', rel: 'noopener' }) }, 'Privacidad'),
-          h('button', { class: 'btn second small', 'data-act': 'licenses', onclick: () => showLicenses(host(root)) }, 'Licencias'),
-        ),
+        'p',
+        { class: 'about' },
+        h('span', null, `Cristalia ${__APP_VERSION__}`),
+        h('span', { class: 'sr' }, 'Juego original. No recoge datos.'),
+        // En la app de tienda la política se abre dentro de la propia app (tiene enlace para volver al juego).
+        h('a', { href: './privacidad.html', ...(import.meta.env.MODE === 'native' ? {} : { target: '_blank', rel: 'noopener' }) }, 'Privacidad'),
+        h('button', { 'data-act': 'licenses', onclick: () => showLicenses(host(root)) }, 'Licencias'),
       ),
       h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))),
     ),

@@ -1343,6 +1343,7 @@ export class GameView implements Stage {
     this.queueGuide();
     clear(this.infoEl);
     this.infoEl.classList.toggle('expanded', this.infoExpanded);
+    this.infoEl.classList.remove('is-idle', 'is-over');
     const s = this.s;
     const pv = this.pending ?? this.hover;
     if (pv) {
@@ -1364,6 +1365,12 @@ export class GameView implements Stage {
       if (u) {
         const d = unitDef(u.def);
         const head = unitHeader(d, u.owner, CAST[d.id].does);
+        // Lo que lleva puesto, junto al nombre y a un tamaño que se distingue.
+        if (u.items.length) {
+          const kit = h('span', { class: 'kit', role: 'img', 'aria-label': `Lleva: ${u.items.map((it) => itemDef(it).name).join(', ')}` });
+          for (const it of u.items) kit.append(h('i', { html: itemSVG(it) }));
+          head.querySelector('.t b')!.append(kit);
+        }
         head.append(moreBtn());
         this.infoEl.append(head, sheet(who(d.id), unitStatsGrid(d, s, u), abilityBlock(d), unitTags(s, u)));
         return;
@@ -1415,6 +1422,8 @@ export class GameView implements Stage {
         return;
       }
     }
+    this.infoEl.classList.add('is-idle');
+    this.infoEl.classList.toggle('is-over', s.winner !== null);
     this.infoEl.append(this.idleBlock());
   }
 
@@ -1427,8 +1436,9 @@ export class GameView implements Stage {
     const label =
       s.winner !== null ? 'Partida terminada.' : !this.humanTurn() ? 'Turno del rival.' : waiting ? '' : s.ap <= 0 ? 'Sin acciones: termina el turno.' : 'Toca una de tus figuras o una ficha de tu mano.';
     const box = h('div', { class: `idle p${p}`, role: 'img', 'aria-label': label });
-    if (s.winner !== null || waiting || !this.humanTurn() || this.aiThinking) box.append(tk(portraitSVG(leaderOf(f.id), p), 'tk'));
-    if (s.winner !== null || waiting) return box;
+    if (s.winner !== null) return box;
+    if (waiting || !this.humanTurn() || this.aiThinking) box.append(tk(portraitSVG(leaderOf(f.id), p), 'tk'));
+    if (waiting) return box;
     if (!this.humanTurn() || this.aiThinking) box.append(h('span', { class: 'dots' }, h('i'), h('i'), h('i')));
     else if (s.ap <= 0) box.append(h('span', { class: 'cue go', html: IC.end }));
     else box.append(h('span', { class: 'cue tap', html: IC.hand }), h('span', { class: 'cue fig', html: figureHTML(leaderOf(f.id), p) }), h('span', { class: 'cue tile' }));
@@ -1590,7 +1600,7 @@ export class GameView implements Stage {
     // Abajo del todo la mano no cabe por debajo: señala desde arriba.
     const fromAbove = r.bottom > g.bottom - 70;
     this.pointerEl.classList.toggle('up', fromAbove);
-    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round(r.top - g.top + r.height * (fromAbove ? 0.4 : 0.56))}px)`;
+    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round(r.top - g.top + r.height * (fromAbove ? 0.55 : 0.56))}px)`;
     this.pointerEl.classList.add('on');
   }
 
@@ -1711,7 +1721,7 @@ export class GameView implements Stage {
     const sound = toggle('sound', 'Sonido', () => st.sound, () => { st.sound = !st.sound; audio.setEnabled(st.sound); }, IC.sound, IC.mute);
     const fast = toggle('fast', 'Animaciones rápidas', () => st.fast, () => { st.fast = !st.fast; }, IC.fast);
     const hints = toggle('hints', 'Pistas', () => st.hints, () => { st.hints = !st.hints; }, IC.bulb);
-    const surrender = h('button', { class: 'btn danger small', 'data-act': 'surrender' }, tk(IC.flag, 'ic'), h('span', null, 'Rendirse'));
+    const surrender = h('button', { class: 'btn danger', 'data-act': 'surrender' }, tk(IC.flag, 'ic'), h('span', null, 'Rendirse'));
     surrender.onclick = () => {
       if (surrender.dataset.sure) {
         this.closeOverlay();
@@ -1735,7 +1745,13 @@ export class GameView implements Stage {
         { class: 'modal pause' },
         h('h2', null, 'Pausa'),
         h('button', { class: 'btn primary', 'data-act': 'resume', onclick: () => this.closeOverlay() }, tk(IC.play, 'ic'), h('span', null, 'Seguir')),
-        h('div', { class: 'row' }, sound, fast, hints, h('button', { class: 'btn icon', 'data-act': 'rules', 'aria-label': 'Cómo se juega', html: IC.book, onclick: () => this.app.openRules() }), logBtn),
+        h(
+          'div',
+          { class: 'row tools' },
+          h('div', { class: 'togs', role: 'group', 'aria-label': 'Ajustes rápidos' }, sound, fast, hints),
+          h('button', { class: 'btn icon', 'data-act': 'rules', 'aria-label': 'Cómo se juega', html: IC.book, onclick: () => this.app.openRules() }),
+          logBtn,
+        ),
         logBox,
         h(
           'div',

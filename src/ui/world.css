@@ -18,6 +18,17 @@
   height: auto;
 }
 
+/* Cada orientación tiene su decorado; en un móvil tumbado no hay sitio y se queda el fondo. */
+.sc-prop.ls,
+.game.landscape .sc-prop.pt,
+.game.short .sc-prop.ls {
+  display: none;
+}
+
+.game.landscape:not(.short) .sc-prop.ls {
+  display: block;
+}
+
 .amb {
   position: absolute;
   display: block;

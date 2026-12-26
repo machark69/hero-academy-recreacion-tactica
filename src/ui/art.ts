@@ -59,11 +59,11 @@ export function figureHTML(defId: string, team: 0 | 1, o: { lod?: 0 | 1 } = {}):
 
 let uid = 0;
 
-/** Retrato: busto dentro del marco de su equipo. */
-export function portraitSVG(defId: string, team: 0 | 1 | null): string {
+/** Retrato: busto dentro del marco de su equipo. Sin equipo, en una tarjeta o (`round`) en un círculo. */
+export function portraitSVG(defId: string, team: 0 | 1 | null, round = false): string {
   const d = unitDef(defId);
   const p = PALETTES[d.faction];
-  const shape = FRAME[team ?? 2];
+  const shape = FRAME[team ?? (round ? 0 : 2)];
   const id = `pf${++uid}`;
   const ring = team === null ? '#fff4d9' : TEAM_COLORS[team];
   return (
@@ -212,30 +212,31 @@ const ic = (inner: string, vb = 24) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidd
 export const IC = {
   play: ic('<path d="M8 5 L19 12 L8 19 Z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>'),
   two: ic(`<circle cx="8" cy="8" r="3.4" fill="currentColor"/><path d="M2.5 20 Q2.5 13 8 13 Q13.5 13 13.5 20 Z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity="0.7"/><path d="M14.5 13.6 Q21.5 12.5 21.5 20 H15.5" fill="currentColor" opacity="0.7"/>`),
-  book: ic(`<path d="M12 6 Q8 3.5 3 4.5 V18.5 Q8 17.5 12 20 Q16 17.5 21 18.5 V4.5 Q16 3.5 12 6 Z M12 6 V20" ${st(2.2)}/>`),
-  gear: ic(`<circle cx="12" cy="12" r="3.2" ${st(2.2)}/><path d="M12 2.8 V5.4 M12 18.6 V21.2 M2.8 12 H5.4 M18.6 12 H21.2 M5.5 5.5 L7.3 7.3 M16.7 16.7 L18.5 18.5 M18.5 5.5 L16.7 7.3 M7.3 16.7 L5.5 18.5" ${st(2.8)}/>`),
+  book: ic(`<path d="M12 6.5 Q8 4 3 5 V18.5 Q8 17.5 12 20 Q16 17.5 21 18.5 V5 Q16 4 12 6.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.5 V19" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`),
+  gear: ic(`<path d="M12 3 V21 M3 12 H21 M5.6 5.6 L18.4 18.4 M18.4 5.6 L5.6 18.4" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><circle cx="12" cy="12" r="6.6" fill="currentColor"/><circle cx="12" cy="12" r="2.7" fill="#fff"/>`),
   undo: ic(`<path d="M9 6 L4 11 L9 16 M4 11 H14 Q20 11 20 16.5 Q20 20 16 20" ${st()}/>`),
-  end: ic(`<path d="M5 5 L13 12 L5 19 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 5 V19" ${st(3.2)}/>`),
+  end: ic(`<path d="M4 9.2 H12 V5 L21 12 L12 19 V14.8 H4 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),
   check: ic(`<path d="M4.5 12.5 L10 18 L19.5 6.5" ${st(3.4)}/>`),
   close: ic(`<path d="M6 6 L18 18 M18 6 L6 18" ${st(3)}/>`),
   pause: ic(`<path d="M8 5 V19 M16 5 V19" ${st(4)}/>`),
-  home: ic(`<path d="M3.5 11.5 L12 4 L20.5 11.5 M6 10 V20 H18 V10" ${st()}/>`),
+  home: ic(`<path d="M3.5 11.5 L12 4 L20.5 11.5 V20 H3.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6.2" rx="1" fill="#fff"/>`),
   back: ic(`<path d="M14 5 L7 12 L14 19" ${st(3.2)}/>`),
   sound: ic(`<path d="M4 9.5 H8 L13 5 V19 L8 14.5 H4 Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 9 Q19 12 16.5 15 M19 6.5 Q23 12 19 17.5" ${st(2.2)}/>`),
   mute: ic(`<path d="M4 9.5 H8 L13 5 V19 L8 14.5 H4 Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 9.5 L21.5 14.5 M21.5 9.5 L16.5 14.5" ${st(2.4)}/>`),
+  knob: ic(`<circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 12 L16.4 6.8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>`),
   fast: ic(`<path d="M3 6 L11 12 L3 18 Z M12 6 L20 12 L12 18 Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>`),
-  bulb: ic(`<path d="M8.5 15.5 Q5 13 5 9.5 A7 7 0 0 1 19 9.5 Q19 13 15.5 15.5 V18 H8.5 Z M9.5 21 H14.5" ${st(2.2)}/>`),
-  info: ic(`<circle cx="12" cy="12" r="9" ${st(2.2)}/><path d="M12 11 V17" ${st(2.8)}/><circle cx="12" cy="7.3" r="1.6" fill="currentColor"/>`),
-  flag: ic(`<path d="M6 21 V4 M6 5 H18 L15 9 L18 13 H6" ${st()}/>`),
-  sliders: ic(`<path d="M4 7 H20 M4 17 H20" ${st(2.4)}/><circle cx="9" cy="7" r="2.8" fill="currentColor"/><circle cx="15" cy="17" r="2.8" fill="currentColor"/>`),
+  bulb: ic(`<path d="M8.5 15.5 Q5 13 5 9.5 A7 7 0 0 1 19 9.5 Q19 13 15.5 15.5 V18 H8.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 21.3 H14.5" ${st(2.6)}/><path d="M8.6 9 Q9.4 6.6 12 6.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>`),
+  info: ic(`<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 11 V17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="7" r="1.8" fill="#fff"/>`),
+  flag: ic(`<path d="M6 21 V4" ${st(2.8)}/><path d="M6 5 H18.5 L15.5 9 L18.5 13 H6 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),
+  sliders: ic(`<circle cx="5" cy="12" r="2.7" fill="currentColor"/><circle cx="12" cy="12" r="2.7" fill="currentColor"/><circle cx="19" cy="12" r="2.7" fill="currentColor"/>`),
   dice: ic(`<rect x="4" y="4" width="16" height="16" rx="4" ${st(2.2)}/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/><circle cx="15" cy="9" r="1.5" fill="currentColor"/><circle cx="9" cy="15" r="1.5" fill="currentColor"/>`),
-  list: ic(`<path d="M9 7 H20 M9 12 H20 M9 17 H20" ${st(2.4)}/><circle cx="4.6" cy="7" r="1.5" fill="currentColor"/><circle cx="4.6" cy="12" r="1.5" fill="currentColor"/><circle cx="4.6" cy="17" r="1.5" fill="currentColor"/>`),
-  chart: ic(`<path d="M5 20 V12 M12 20 V5 M19 20 V9" ${st(3.6)}/>`),
-  trash: ic(`<path d="M5 7 H19 M9 7 V4.5 H15 V7 M7 7 L8 20 H16 L17 7" ${st(2.2)}/>`),
-  eye: ic(`<path d="M2.5 12 Q12 3.5 21.5 12 Q12 20.5 2.5 12 Z" ${st(2.2)}/><circle cx="12" cy="12" r="3" fill="currentColor"/>`),
+  list: ic(`<path d="M5.5 3.5 H18.5 V20.5 H5.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 8.5 H15.5 M8.5 12 H15.5 M8.5 15.5 H12.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`),
+  chart: ic(`<path d="M3 21 V15.5 H9 V11 H15 V17 H21 V21 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12.0 1.2 L12.9 3.4 L15.3 3.6 L13.5 5.2 L14.1 7.5 L12.0 6.2 L9.9 7.5 L10.5 5.2 L8.7 3.6 L11.1 3.4 Z" fill="currentColor"/>`),
+  trash: ic(`<path d="M5 6.8 H19" ${st(2.8)}/><path d="M9.5 6 V4.2 H14.5 V6" ${st(2.2)}/><path d="M7 9 H17 L16 20 H8 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),
+  eye: ic(`<path d="M2.5 12 Q12 3.5 21.5 12 Q12 20.5 2.5 12 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.6" fill="#fff"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/>`),
   turn: ic(`<path d="M5 9 A8 8 0 0 1 19.5 9 M19 15 A8 8 0 0 1 4.5 15" ${st(2.4)}/><path d="M20 4.5 V9.5 H15 M4 19.5 V14.5 H9" ${st(2.4)}/>`),
   // Acciones del tablero.
-  sword: ic(`<path d="M5 19 L8.5 15.5 M6.5 13.5 L10.5 17.5 M9 15 L19.5 4.5 L19.5 8.5 L11 17 Z" ${st(2.2)}/>`),
+  sword: ic(`<path d="M9 15 L19.5 4.5 L19.5 8.5 L11 17 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 19 L8.5 15.5 M6.5 13.5 L10.5 17.5" ${st(2.8)}/>`),
   heart: ic(`<path d="M12 20 Q3 13.5 3 8.5 A4.6 4.6 0 0 1 12 7 A4.6 4.6 0 0 1 21 8.5 Q21 13.5 12 20 Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`),
   step: ic(`<ellipse cx="8" cy="8" rx="3.2" ry="4.6" fill="currentColor"/><ellipse cx="16" cy="15" rx="3.2" ry="4.6" fill="currentColor"/>`),
   spark: ic(`<path d="M12 2.5 L14.2 9.8 L21.5 12 L14.2 14.2 L12 21.5 L9.8 14.2 L2.5 12 L9.8 9.8 Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`),
@@ -243,7 +244,7 @@ export const IC = {
   gem: ic(`<path d="M12 2.5 L20 9 L12 21.5 L4 9 Z" fill="currentColor" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M12 2.5 L15 9 L12 21.5 L9 9 Z" fill="#fff" opacity="0.4"/>`),
   dizzy: ic(`<path d="M6 4 l1.3 3 l3.2 0.4 l-2.4 2.2 l0.7 3.2 L6 11.2 L3.2 12.8 l0.7 -3.2 L1.5 7.4 l3.2 -0.4 Z M17.5 9 l1.2 2.7 l2.9 0.4 l-2.2 2 l0.6 2.9 l-2.5 -1.5 l-2.5 1.5 l0.6 -2.9 l-2.2 -2 l2.9 -0.4 Z" fill="currentColor" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>`),
   bag: ic(`<path d="M8 8 Q8 3.5 12 3.5 Q16 3.5 16 8" ${st(2)}/><path d="M5 9 Q12 6.5 19 9 L18 20 Q12 22 6 20 Z" fill="currentColor" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`),
-  toBag: ic(`<path d="M12 3 V11 M8.5 8 L12 11.5 L15.5 8" ${st(2.6)}/><path d="M5 13 Q12 10.5 19 13 L18 20.5 Q12 22 6 20.5 Z" ${st(2.2)}/>`),
+  toBag: ic(`<path d="M12 2.5 V9.5 M8.6 6.6 L12 10 L15.4 6.6" ${st(2.8)}/><path d="M5 13.5 Q12 11 19 13.5 L18 20.5 Q12 22 6 20.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),
   // Mano que señala (guía y pistas).
   hand: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 34 V12 Q24 6 29 6 Q34 6 34 12 V26 Q35 22 39 22 Q43 22 44 26 Q45 23 48.5 23.5 Q52 24 52.5 28 Q54 26.5 56.5 27.5 Q59 28.5 59 32 V44 Q59 58 44 58 H36 Q28 58 23 51 L12 37 Q9 33 12.5 30.5 Q16 28 19.5 31.5 Z" fill="#fff" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/><path d="M34 26 V34 M44 27 V35 M52.5 29 V36" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></svg>`,
 };

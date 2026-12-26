@@ -52,6 +52,8 @@ function probe({ inside = [], apart = [], text = [], scrolls = false }) {
   // Un texto solo se corta si su caja recorta lo que no cabe; si no, lo que importa es que no se salga de la ventana.
   for (const sel of text) {
     for (const e of all(sel)) {
+      // El texto solo para lectores de pantalla (`.sr`) está recortado a propósito.
+      if (e.classList.contains('sr')) continue;
       const st = getComputedStyle(e);
       if (st.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) out.push(`texto recortado en ${name(e)}`);
       if (st.overflowY !== 'visible' && e.scrollHeight > e.clientHeight + 1) out.push(`texto recortado en ${name(e)}`);
@@ -118,7 +120,7 @@ for (const [width, height] of SIZES) {
   await page.waitForSelector('[data-screen="rules"]');
   await at('cómo se juega', { inside: ['.topbar', '.tabs', '.how', '[data-act="done"]'], text: ['.how p'], scrolls: true });
   await press('[data-tab="marea"]');
-  await at('álbum', { inside: ['.acard', '.aitem', '[data-act="done"]'], text: ['.acard b', '.acard q', '.acard span'], scrolls: true });
+  await at('álbum', { inside: ['.acard', '.aitem', '[data-act="done"]'], text: ['.acard b', '.acard small', '.acard q'], scrolls: true });
   await press('[data-unit]');
   await page.waitForSelector('.overlay');
   await at('hoja de personaje', { inside: ['.overlay .modal', '.overlay [data-act="dlg-ok"]'] });

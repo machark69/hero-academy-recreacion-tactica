@@ -167,6 +167,19 @@
   pointer-events: none;
 }
 
+/* Las figuras se ordenan por fila (z-index 10 + fila); insignias, efectos y cifras van siempre por encima. */
+.layer.tags {
+  z-index: 40;
+}
+
+.layer.fx {
+  z-index: 41;
+}
+
+.layer.marks {
+  z-index: 42;
+}
+
 .cell {
   position: absolute;
   width: var(--cell);
@@ -397,33 +410,52 @@
 .piece .gear,
 .piece .status {
   position: absolute;
+}
+
+/* El equipo: una pilita de pegatinas junto a la peana, la última encima. Cuáles son, al tocar la figura. */
+.piece .gear {
+  right: -5%;
+  bottom: 11%;
+  width: 33%;
+  aspect-ratio: 1;
+}
+
+.piece .gear i {
+  position: absolute;
+  inset: 0;
+}
+
+.piece .gear i:nth-last-child(2) {
+  transform: translate(-34%, 4%) scale(0.86);
+}
+
+.piece .gear i:nth-last-child(3) {
+  transform: translate(-64%, 8%) scale(0.74);
+}
+
+.piece .gear i:nth-last-child(n + 4) {
+  display: none;
+}
+
+/* Los estados, arriba a la izquierda. */
+.piece .status {
+  left: -4%;
+  top: -2%;
   display: flex;
   flex-direction: column;
-  width: 19%;
-}
-
-/* El equipo, en pequeño junto al pie; los estados, arriba a la izquierda. */
-.piece .gear {
-  right: -2%;
-  bottom: 14%;
-  flex-direction: column-reverse;
-}
-
-.piece .status {
-  left: -2%;
-  top: 0;
-  width: 24%;
+  gap: 4%;
+  width: 28%;
 }
 
 .piece .gear i,
 .piece .status i {
   display: block;
   aspect-ratio: 1;
-  border: 0.0625rem solid var(--ink);
-  border-radius: 30%;
+  border: 0.0938rem solid var(--ink);
+  border-radius: 50%;
   background: #fff;
-  padding: 6%;
-  margin-top: -0.0625rem;
+  padding: 10%;
+  box-shadow: 0 0.0625rem 0 var(--ink);
 }
 
 .piece .gear svg,
@@ -608,8 +640,8 @@
 /* Insignia sobre la ficha a la que se puede atacar, curar o dar un objeto. */
 .htag svg {
   position: absolute;
-  right: -6%;
-  top: -22%;
+  right: 0;
+  top: -6%;
   width: 40%;
   height: 40%;
   padding: 6%;
@@ -968,7 +1000,7 @@
 }
 
 .game.landscape .info {
-  align-self: start;
+  align-self: end;
   max-height: 100%;
   justify-content: flex-start;
   padding: 0.75rem;
@@ -1095,13 +1127,28 @@
   width: 2.75rem;
 }
 
+/* Una losa del tablero, no una casilla de verificación. */
 .idle .cue.tile {
-  width: 2.125rem;
-  height: 2.125rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.625rem;
-  background: #fff;
-  box-shadow: 0 0.1875rem 0 var(--ink);
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: 22%;
+  background: var(--tile, #f3dca6);
+  box-shadow:
+    inset 0 -0.1875rem 0 var(--tile-d, #d9b876),
+    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.3);
+}
+
+/* Con la partida terminada no hay nada que decir: el panel guarda su sitio y no se ve. */
+.info.is-over {
+  visibility: hidden;
+}
+
+/* Sin nada elegido el panel no es una barra vacía: queda una píldora que abraza los dibujos. */
+.game:not(.landscape) .info.is-idle {
+  justify-self: center;
+  min-width: 11.5rem;
+  padding: 0.375rem 1.5rem;
+  border-radius: 6.1875rem;
 }
 
 .idle .cue.go {
@@ -1316,8 +1363,11 @@
   align-items: end;
 }
 
+/* En apaisado las fichas van juntas, del tamaño de su alto, y la bolsa a continuación. */
 .game.landscape .hand {
-  max-width: 45rem;
+  grid-template-columns: repeat(6, minmax(0, 5.75rem)) auto;
+  justify-content: start;
+  gap: 0.5rem;
 }
 
 .htile {
@@ -1359,10 +1409,11 @@
   opacity: 0.5;
 }
 
+/* Hueco de la bandeja: opaco, para que el paisaje no se cuele por detrás. */
 .htile.empty,
 .htile.hidden-tile {
   border-style: dashed;
-  background: rgba(255, 244, 217, 0.35);
+  background: #efbf85;
   box-shadow: none;
 }
 
@@ -1443,6 +1494,34 @@
 .pause .row .btn.icon {
   width: 3.25rem;
   height: 3.25rem;
+}
+
+/* Los tres interruptores van juntos en su bandeja, redondos como los de Ajustes; aparte, lo que abre otra pantalla. */
+.pause .togs {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.3125rem;
+  border-radius: 6.1875rem;
+  background: var(--paper2);
+  box-shadow: inset 0 0 0 0.125rem rgba(43, 26, 61, 0.18);
+}
+
+.pause .togs .btn.icon {
+  width: 3rem;
+  min-width: 3rem;
+  height: 3rem;
+  min-height: 3rem;
+  border-radius: 50%;
+  box-shadow: 0 0.1875rem 0 var(--ink);
+}
+
+.pause .togs .btn.icon[aria-pressed='false'] {
+  background: #fff;
+  color: #8d7a8f;
+}
+
+.pause .row.tools {
+  gap: 0.625rem;
 }
 
 .pause .log {
@@ -1736,13 +1815,39 @@
 }
 
 .game.roomy .htile {
-  max-height: 6.875rem;
+  max-height: 6rem;
 }
 
+/* Con sitio de sobra las fichas no crecen más que las losas y la bolsa tiene su propio hueco. */
 .game.roomy .hand {
-  max-width: 47.5rem;
-  margin: 0 auto;
+  grid-template-columns: repeat(6, minmax(0, 6rem)) 4.5rem;
+  justify-content: center;
+  gap: 0.5rem;
   width: 100%;
+}
+
+/* La bolsa, en su propia ficha de papel: se lee sobre cualquier paisaje. */
+.game.roomy .hand .bag,
+.game.landscape:not(.short) .hand .bag {
+  align-self: stretch;
+  justify-content: center;
+  width: 4.5rem;
+  padding: 0.25rem 0;
+  border: 0.1875rem solid var(--ink);
+  border-radius: 1.125rem;
+  background: var(--paper2);
+}
+
+.game.roomy .hand .bag .ic,
+.game.landscape:not(.short) .hand .bag .ic {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.game.roomy .hand .bag b,
+.game.landscape:not(.short) .hand .bag b {
+  min-width: 2.25rem;
+  font-size: 1rem;
 }
 
 @media (max-width: 380px) {
