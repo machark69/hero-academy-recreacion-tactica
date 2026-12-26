@@ -449,11 +449,12 @@ function albumPage(root: HTMLElement, fid: string): HTMLElement {
     cards.append(
       h(
         'button',
-        { class: 'acard', 'data-unit': id, 'aria-label': `${d.name}, ${c.epithet}. Ver los números.`, onclick: tap(() => unitDialog(root, id)) },
+        { class: 'acard', 'data-unit': id, onclick: tap(() => unitDialog(root, id)) },
         h('span', { class: 'afig', 'aria-hidden': 'true', html: puppetSVG(id, d.faction, { lod: 1 }) }),
         h('b', null, d.name),
         h('small', null, c.epithet),
         h('q', null, c.phrase),
+        h('span', { class: 'sr' }, 'Ver los números.'),
       ),
     );
   }

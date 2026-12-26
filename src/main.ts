@@ -36,6 +36,8 @@ class App implements AppApi {
   /** Hay una entrada extra en el historial para atrapar el botón «atrás» del sistema fuera del menú. */
   private trapped = false;
   private updateReady: (() => void) | null = null;
+  /** El último gesto fue una tecla: al cambiar de pantalla, el foco se lleva al botón principal. */
+  private byKeyboard = false;
 
   constructor() {
     audio.enabled = this.settings.sound;
@@ -64,7 +66,35 @@ class App implements AppApi {
     this.root.replaceChildren(el);
     this.screen = screen;
     if (screen !== 'menu') this.trap();
+    // Quien navega con el teclado sigue en el botón principal de la pantalla nueva.
+    if (this.byKeyboard) this.primary()?.focus({ preventScroll: true });
   }
+
+  /** El botón que toca ahora: el que late o, si no, el principal de la pantalla. */
+  private primary(): HTMLElement | null {
+    return this.root.querySelector<HTMLElement>('.screen > :not(.overlay) [data-next], .screen > :not(.overlay) .btn.primary:not([disabled])');
+  }
+
+  /** Teclado fuera de la partida: Escape vuelve atrás y el primer Tab va al botón principal. */
+  onKey = (e: KeyboardEvent): void => {
+    this.byKeyboard = true;
+    if (this.screen === 'game' || this.root.querySelector('.overlay')) return;
+    if (e.key === 'Escape') {
+      const back = this.root.querySelector<HTMLElement>('[data-act="back"]');
+      if (!back) return;
+      e.preventDefault();
+      back.click();
+    } else if (e.key === 'Tab' && !e.shiftKey && (document.activeElement === document.body || !document.activeElement)) {
+      const p = this.primary();
+      if (!p) return;
+      e.preventDefault();
+      p.focus();
+    }
+  };
+
+  onPointer = (): void => {
+    this.byKeyboard = false;
+  };
 
   /** Deja una entrada en el historial: el botón «atrás» (Android, gesto, navegador) vuelve dentro del juego. */
   private trap(): void {
@@ -276,6 +306,8 @@ const app = new App();
 app.goMenu();
 watchVisibility();
 window.addEventListener('popstate', app.onBack);
+window.addEventListener('keydown', app.onKey);
+window.addEventListener('pointerdown', app.onPointer, { passive: true });
 
 // Audio: se crea con el primer gesto y se reanuda en cada toque si el sistema lo pausó (llamadas, Siri, segundo plano).
 window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });

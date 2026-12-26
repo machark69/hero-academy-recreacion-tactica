@@ -761,8 +761,11 @@ export class GameView implements Stage {
     }
     // Intro sobre un botón con el foco (Cancelar, Terminar turno, una ficha…) es un clic en ese botón: no confirma.
     const onControl = e.target instanceof Element && e.target.closest('button, a, input, select, textarea') !== null;
-    if (e.key === 'Escape') this.select({ kind: 'none' });
-    else if (e.key === 'Enter' && this.pending && !onControl) void this.commit(this.pending.target.action);
+    // Escape suelta lo que haya elegido; sin nada elegido, abre la pausa (y otra vez la cierra).
+    if (e.key === 'Escape') {
+      if (this.sel.kind === 'none' && !this.pending) this.showPause();
+      else this.select({ kind: 'none' });
+    } else if (e.key === 'Enter' && this.pending && !onControl) void this.commit(this.pending.target.action);
     else if ((e.key === 'z' || e.key === 'Z') && !e.altKey) this.undo();
   };
 

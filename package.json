@@ -19,7 +19,11 @@
     "audit:jerarquia": "node scripts/audit/jerarquia.mjs",
     "audit:guia": "node scripts/audit/solo-late.mjs",
     "audit:movimiento": "node scripts/audit/movimiento.mjs",
-    "audit:tamanos": "node scripts/audit/tamanos.mjs"
+    "audit:tamanos": "node scripts/audit/tamanos.mjs",
+    "audit:accesibilidad": "node scripts/audit/accesibilidad.mjs",
+    "audit:sin-conexion": "node scripts/audit/sin-conexion.mjs",
+    "audit:peso": "node scripts/audit/peso.mjs",
+    "audit:lighthouse": "node scripts/audit/lighthouse.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

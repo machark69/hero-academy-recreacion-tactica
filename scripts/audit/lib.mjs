@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { extname, join, normalize, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
 export const { chromium } = require('playwright');
@@ -45,8 +46,8 @@ function parseHeaders(file) {
   return rules;
 }
 
-/** Sirve una carpeta ya construida (por defecto `dist`). Con `headers`, aplica las cabeceras de `_headers` (CSP incluida). */
-export async function serve(dir = 'dist', { headers = false, port = 0 } = {}) {
+/** Sirve una carpeta ya construida (por defecto `dist`). Con `headers`, aplica las cabeceras de `_headers` (CSP incluida); con `gzip`, comprime el texto. */
+export async function serve(dir = 'dist', { headers = false, port = 0, gzip = false } = {}) {
   const root = resolve(dir);
   const rules = headers ? parseHeaders(join(root, '_headers')) : [];
   const server = createServer((req, res) => {
@@ -57,8 +58,16 @@ export async function serve(dir = 'dist', { headers = false, port = 0 } = {}) {
       res.writeHead(404).end('no encontrado');
       return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', ...headersFor(rules, path) });
-    res.end(readFileSync(file));
+    const head = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', ...headersFor(rules, path) };
+    let body = readFileSync(file);
+    // Como cualquier alojamiento real: el texto viaja comprimido.
+    if (gzip && /text|javascript|json|svg/.test(head['Content-Type']) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+      body = gzipSync(body);
+      head['Content-Encoding'] = 'gzip';
+      head.Vary = 'Accept-Encoding';
+    }
+    res.writeHead(200, head);
+    res.end(body);
   });
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((r) => server.close(r)) };
