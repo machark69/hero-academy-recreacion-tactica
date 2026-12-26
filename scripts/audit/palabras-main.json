@@ -1,0 +1,131 @@
+{
+ "journey": 420,
+ "screens": {
+  "menu": {
+   "words": 31,
+   "numbers": 7,
+   "longest": 11,
+   "longestText": "Juego original · arte y sonido generados por código · funciona sin conexión",
+   "text": "CRISTALIA | Duelo táctico por turnos · 5 acciones · 2 cristales | Jugar contra la IA | Dos jugadores (mismo dispositivo) | Cómo se juega · Facciones | Ajustes | Juego original · arte y sonido generados por código · funciona sin conexión"
+  },
+  "elegir": {
+   "words": 188,
+   "numbers": 1,
+   "longest": 15,
+   "longestText": "Una sola casilla de Asedio, entre los cristales del norte; el sur premia la defensa.",
+   "text": "Partida contra la IA | Tu facción (azul) | Orden del Alba | Sólida y curativa. «Firmes como el amanecer.» | Marea Abisal | Control y drenaje. «Todo vuelve al fondo.» | Forja de Bronce | Asedio y área. «Lo que se rompe, se reconstruye.» | Círculo de Espinas | Movilidad y desgaste. «El bosque no olvida.» | Facción de la IA (roja) | Orden del Alba | Sólida y curativa. «Firmes como el amanecer.» | Marea Abisal | Control y drenaje. «Todo vuelve al fondo.» | Forja de Bronce | Asedio y área. «Lo que se rompe, se reconstruye.» | Círculo de Espinas | Movilidad y desgaste. «El bosque no olvida.» | ? | Aleatoria | Sorpresa al empezar | Campo de batalla | Vado de Ámbar | Clásico y equilibrado. Dos casillas de Asedio en el eje central. | Paso del Faro | Cristales adelantados y un centro muy disputado. | Jardín Hundido | Una sola casilla de Asedio, entre los cristales del norte; el sur premia la defensa. | Aleatorio | Cualquiera de los tres campos. | Dificultad | Aprendiz | Comete errores y apenas mira tus amenazas. | Veterano | Elige la mejor acción paso a paso y vigila tus golpes. | Maestro | Planifica el turno entero y anticipa tu respuesta. | Quién empieza | Al azar | Yo | La IA | ¡A la batalla!"
+  },
+  "batalla-entrada": {
+   "words": 120,
+   "numbers": 26,
+   "longest": 28,
+   "longestText": "Toca una unidad : azul para mover (salta por encima de todo), rojo para atacar (los enemigos tapan los disparos), verde para curar. Verás el daño antes de confirmar.",
+   "text": "Tú | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | Turno | 1 | IA | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | 4500 | 4500 | 4500 | 4500 | Toca una de tus unidades o una ficha de tu mano . Toca rivales o casillas para ver información. | Acciones | 3 | Terminar turno | 22 | bolsa | Cómo se juega | Cuatro ideas y a la batalla: | 1 | Despliega. Toca una ficha de tu mano y después una de tus dos casillas con flechas. | 2 | Toca una unidad : azul para mover (salta por encima de todo), rojo para atacar (los enemigos tapan los disparos), verde para curar. Verás el daño antes de confirmar. | 3 | Cada turno tienes 5 acciones (puedes deshacer). Al terminar robas fichas hasta tener 6. | 4 | Gana rompiendo los 2 cristales rivales o dejando al rival sin unidades. | ¡A jugar! | Ver reglas completas"
+  },
+  "batalla-reposo": {
+   "words": 39,
+   "numbers": 18,
+   "longest": 18,
+   "longestText": "Toca una de tus unidades o una ficha de tu mano . Toca rivales o casillas para ver información.",
+   "text": "Tú | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | Turno | 1 | IA | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | 4500 | 4500 | 4500 | 4500 | Toca una de tus unidades o una ficha de tu mano . Toca rivales o casillas para ver información. | Acciones | 3 | Terminar turno | 22 | bolsa"
+  },
+  "batalla-mano": {
+   "words": 32,
+   "numbers": 19,
+   "longest": 7,
+   "longestText": ", cristales: 4500 de vida y 4500 de vida; 13 unidades",
+   "text": "Tú | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | Turno | 1 | IA | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | 4500 | 4500 | 4500 | 4500 | Coraza | Equipo · armadura | Devolver | 1 acción | Ahora mismo no tiene objetivos válidos. | Acciones | 3 | Terminar turno | 22 | bolsa"
+  },
+  "pausa": {
+   "words": 62,
+   "numbers": 19,
+   "longest": 18,
+   "longestText": "Toca una de tus unidades o una ficha de tu mano . Toca rivales o casillas para ver información.",
+   "text": "Tú | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | Turno | 1 | IA | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | 4500 | 4500 | 4500 | 4500 | Toca una de tus unidades o una ficha de tu mano . Toca rivales o casillas para ver información. | Acciones | 3 | Terminar turno | 22 | bolsa | Pausa | Orden del Alba contra Círculo de Espinas Turno 1 | Continuar | Cómo se juega | Sonido: No | Animaciones: normales | Guardar y salir al menú | Rendirse"
+  },
+  "resultado": {
+   "words": 42,
+   "numbers": 28,
+   "longest": 7,
+   "longestText": ", cristales: 4500 de vida y 4500 de vida; 13 unidades",
+   "text": "Tú | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | Turno | 1 | IA | 13 | , cristales: 4500 de vida y 4500 de vida; 13 unidades | 4500 | 4500 | 4500 | 4500 | Partida terminada. | Acciones | 0 | Terminar turno | 22 | bolsa | Derrota | Te has rendido. | Turnos: 1 | Tú | IA | Derribos | 0 | 0 | Daño a unidades | 0 | 0 | Daño a cristales | 0 | 0 | Curación | 0 | 0 | Acciones | 0 | 0 | Revancha | Menú principal"
+  },
+  "partida-media": {
+   "words": 39,
+   "numbers": 39,
+   "longest": 18,
+   "longestText": "Toca una de tus unidades o una ficha de tu mano . Toca rivales o casillas para ver información.",
+   "text": "Tú | 13 | , cristales: 4100 de vida y 4100 de vida; 13 unidades | Turno | 15 | IA | 13 | , cristales: 3600 de vida y 3600 de vida; 13 unidades | 520 | 880 | 450 | 1155 | 700 | 800 | 800 | 500 | 1050 | 400 | 500 | 1000 | 780 | 400 | 750 | 1000 | 880 | 750 | 800 | 800 | 800 | 4100 | 3600 | 4100 | 3600 | Toca una de tus unidades o una ficha de tu mano . Toca rivales o casillas para ver información. | Acciones | 5 | Terminar turno | 0 | bolsa"
+  },
+  "partida-unidad": {
+   "words": 30,
+   "numbers": 43,
+   "longest": 7,
+   "longestText": ", cristales: 4100 de vida y 4100 de vida; 13 unidades",
+   "text": "Tú | 13 | , cristales: 4100 de vida y 4100 de vida; 13 unidades | Turno | 15 | IA | 13 | , cristales: 3600 de vida y 3600 de vida; 13 unidades | 520 | 880 | 450 | 1155 | 700 | 800 | 800 | 500 | 1050 | 400 | 500 | 1000 | 780 | 400 | 750 | 1000 | 880 | 750 | 800 | 800 | 800 | 4100 | 3600 | 4100 | 3600 | Mecánica | Vida: | 520/880 | Poder: | 300 | Movimiento: | 3 | Alcance: | 2 | Puedes mover o curar . | Acciones | 5 | Terminar turno | 0 | bolsa"
+  },
+  "partida-detalles": {
+   "words": 64,
+   "numbers": 56,
+   "longest": 13,
+   "longestText": "Habilidad. Repara 2,5×, revive 2×. Repara un cristal propio (1× su poder) una vez por turno.",
+   "text": "Tú | 13 | , cristales: 4100 de vida y 4100 de vida; 13 unidades | Turno | 15 | IA | 13 | , cristales: 3600 de vida y 3600 de vida; 13 unidades | 520 | 880 | 450 | 1155 | 700 | 800 | 800 | 500 | 1050 | 400 | 500 | 1000 | 780 | 400 | 750 | 1000 | 880 | 750 | 800 | 800 | 800 | 4100 | 3600 | 4100 | 3600 | Mecánica | Vida: | 520/880 | Poder: | 300 | Movimiento: | 3 | Alcance: | 2 | Puedes mover o curar . | Forja de Bronce · Sanador · Azul | Vida | 520/880 | Poder (físico) | 300 | Movimiento | 3 | Alcance | 2 | Res. física | 30 % | Res. mágica | 20 % | Habilidad. Repara 2,5×, revive 2×. Repara un cristal propio (1× su poder) una vez por turno. | Engranaje veloz | Placas | Casco de cobre | Martillo | Acciones | 5 | Terminar turno | 0 | bolsa"
+  },
+  "menu-con-partida": {
+   "words": 33,
+   "numbers": 7,
+   "longest": 11,
+   "longestText": "Juego original · arte y sonido generados por código · funciona sin conexión",
+   "text": "CRISTALIA | Duelo táctico por turnos · 5 acciones · 2 cristales | Continuar partida | Jugar contra la IA | Dos jugadores (mismo dispositivo) | Cómo se juega · Facciones | Ajustes | Juego original · arte y sonido generados por código · funciona sin conexión"
+  },
+  "reglas": {
+   "words": 775,
+   "numbers": 48,
+   "longest": 47,
+   "longestText": "Antes de confirmar un ataque, curación u objeto verás una vista previa exacta : el daño, la curación y si alguien caerá. En el móvil, toca el objetivo y después Confirmar (o tócalo otra vez); con ratón, pasa por encima para ver la vista previa y haz clic.",
+   "text": "Cómo se juega | Reglas | Orden del Alba | Marea Abisal | Forja de Bronce | Círculo de Espinas | Objetivo | Cada jugador protege dos cristales de 4500 de vida. Ganas si destruyes los dos cristales rivales o si el rival se queda sin unidades en pie en el tablero, en su mano y en su bolsa. | Tu turno: 5 acciones | Cada turno tienes 5 acciones . Cada una de estas cuesta 1 y puedes repetirlas y combinarlas como quieras (la misma unidad puede actuar varias veces): | Desplegar una unidad de tu mano en una de tus casillas de despliegue. | Mover una unidad a cualquier casilla libre a su distancia de movimiento (contando en horizontal y vertical, sin diagonales). Salta por encima de lo que haya en medio. | Atacar a un enemigo o cristal dentro del alcance. Los ataques a distancia necesitan línea de visión . | Curar o revivir a un aliado (solo sanadores). | Usar un objeto de la mano: equipo, poción o hechizo. | Devolver una ficha a la bolsa para cambiarla por otra en el próximo robo. | Quien empieza la partida solo tiene 3 acciones en su primer turno (se puede cambiar en Ajustes). | Mano y bolsa | Tienes una mano de 6 fichas (unidades y objetos) sacadas de la bolsa de tu facción; la primera trae al menos 3 unidades. Al terminar el turno robas hasta volver a tener 6. Cuando la bolsa se vacía, juegas con lo que te quede. | Casillas especiales | Despliegue. Aquí entran tus unidades desde la mano. Las unidades rivales no pueden pisarla. Cada bando tiene dos, en su columna trasera; solo despliegas en las de tu color. | Fuerza. +100 de poder a la unidad que esté encima (antes de los porcentajes). | Bastión. +20 % de resistencia física. | Égida. +20 % de resistencia mágica. | Asedio. Mientras una unidad tuya esté encima, todos tus ataques contra cristales hacen +300 (se acumula). | Fuerza, Bastión y Égida benefician a la unidad mientras esté encima. El Asedio (+300 por unidad) beneficia a todo tu bando. | Línea de visión | Un ataque a distancia no puede atravesar unidades enemigas en pie ni cristales enemigos : tus aliados, los cuerpos derribados y los cristales rotos no estorban. La línea va del centro de una casilla al del objetivo y basta con que roce una casilla ocupada para cortarse. | A distancia 1 y en la diagonal inmediata siempre hay visión. Curar y usar objetos no la necesitan, y el tiro en parábola de la Morterista tampoco. | Combate | Daño = poder × (1 − resistencia) . Hay daño físico y mágico , y cada unidad tiene resistencia a cada tipo (máximo 90 %). Los cristales no tienen resistencias. | Antes de confirmar un ataque, curación u objeto verás una vista previa exacta : el daño, la curación y si alguien caerá. En el móvil, toca el objetivo y después Confirmar (o tócalo otra vez); con ratón, pasa por encima para ver la vista previa y haz clic. | Puedes deshacer cualquier acción del turno en curso. Al terminar el turno ya no hay vuelta atrás. | Derribos, revivir y pisotear | → | Una unidad a 0 de vida queda derribada (KO) : no actúa ni tapa la visión, pero ocupa la casilla. | Un sanador o una poción (desde cualquier parte) puede revivirla. Conserva su equipo. | Si cualquier unidad se mueve encima del cuerpo, lo pisotea y la elimina para siempre. Los sanadores no pisotean a los suyos: los reviven. | Nadie puede entrar en una casilla de despliegue rival, ni para pisotear: un cuerpo enemigo que esté ahí se destruye atacándolo desde una casilla vecina . Si despliegas en una casilla propia con un cuerpo encima, lo pisoteas. | Si nadie la revive, desaparece al final del siguiente turno de su dueño . | Los hechizos de área destruyen los cuerpos enemigos que ya estaban en el suelo. | Las unidades derribadas no cuentan para seguir en la partida: si un jugador no tiene unidades en pie ni en su mano o su bolsa, pierde. | Objetos | Equipo : arma (+poder), armadura (+res. física), talismán (+res. mágica y vida) y otros. Se aplica a un aliado vivo, una pieza de cada tipo, para toda la partida. | Pociones : curan 1000 o reviven con 100, a cualquier distancia. | Hechizos de área : afectan a las 9 casillas alrededor del objetivo. | Pergamino : el siguiente ataque o curación de la unidad se triplica. | Erosión (regla anti-bloqueo) | Desde el turno 80 , al empezar cada turno los cristales del jugador activo pierden vida: 100, 100, 200, 200, 300… Así ninguna partida se eterniza. | Consejos | Pon una unidad en una casilla de Asedio antes de atacar cristales; protege los tuyos con tanques. | Tus tanques tapan la línea de visión de los tiradores rivales: úsalos de escudo. | Un sanador detrás de la línea vale oro: revivir cuesta 1 acción y devuelve una unidad entera. | Pisotea los cuerpos enemigos antes de que los revivan. | Toca una unidad rival para ver su alcance de amenaza (casillas rojas tenues)."
+  },
+  "reglas-alba": {
+   "words": 253,
+   "numbers": 93,
+   "longest": 14,
+   "longestText": "Habilidad. Rayo en cadena: salta a 2 enemigos o cristales adyacentes, también en diagonal (80 % y 60 %).",
+   "text": "Cómo se juega | Reglas | Orden del Alba | Marea Abisal | Forja de Bronce | Círculo de Espinas | Orden del Alba | «Firmes como el amanecer.» · Sólida y curativa · Bolsa de 28 fichas. | Unidades | Guardián | Tanque · ×3 en la bolsa | Vida | 1050 | Poder (físico) | 200 | Movimiento | 2 | Alcance | 1 | Res. física | 20 % | Res. mágica | 0 % | Habilidad. Embestida: empuja al objetivo 1 casilla si está libre (también si cae). | Muro dorado de la primera línea. | Ballestera | Tirador · ×3 en la bolsa | Vida | 800 | Poder (físico) | 300 | Movimiento | 2 | Alcance | 3 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. A quemarropa (distancia 1) hace la mitad de daño. | Virotes pesados desde la retaguardia. | Clériga | Sanador · ×3 en la bolsa | Vida | 800 | Poder (mágico) | 200 | Movimiento | 2 | Alcance | 2 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Cura 3× su poder. Revive con 2× su poder. | Su luz levanta a los caídos. | Heraldo | Mago · ×3 en la bolsa | Vida | 800 | Poder (mágico) | 200 | Movimiento | 2 | Alcance | 2 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Rayo en cadena: salta a 2 enemigos o cristales adyacentes, también en diagonal (80 % y 60 %). | El trueno obedece a su trompeta. | Paladina | Élite · ×1 en la bolsa | Vida | 1100 | Poder (físico) | 250 | Movimiento | 2 | Alcance | 1 | Res. física | 10 % | Res. mágica | 10 % | Habilidad. Aura: al empezar tu turno cura 200 a los aliados adyacentes. | Donde planta el estandarte, nadie cae. | Objetos | Coraza | Equipo · armadura · ×3 | +20 % de resistencia física y +10 % de vida máxima. | Hoja bendita | Equipo · arma · ×3 | +50 % de poder. | Yelmo solar | Equipo · talismán · ×3 | +20 % de resistencia mágica y +10 % de vida máxima. | Elixir | Poción · ×2 | Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté. | Llamarada | Hechizo de área 3×3 · ×2 | 350 de daño mágico en 3×3 a enemigos. Destruye cadáveres enemigos. | Pergamino | Potenciador · ×2 | El siguiente ataque o curación de la unidad es el triple de potente."
+  },
+  "reglas-marea": {
+   "words": 260,
+   "numbers": 90,
+   "longest": 18,
+   "longestText": "Habilidad. Cura 3×, revive 2×. Su canto debilita: el primer ataque del objetivo en su próximo turno hace la mitad.",
+   "text": "Cómo se juega | Reglas | Orden del Alba | Marea Abisal | Forja de Bronce | Círculo de Espinas | Marea Abisal | «Todo vuelve al fondo.» · Control y drenaje · Bolsa de 28 fichas. | Unidades | Coloso de coral | Tanque · ×3 en la bolsa | Vida | 1100 | Poder (físico) | 180 | Movimiento | 2 | Alcance | 1 | Res. física | 10 % | Res. mágica | 10 % | Habilidad. Regenera 100 PV al empezar tu turno. | Arrecife andante, casi imposible de hundir. | Arponera | Tirador · ×3 en la bolsa | Vida | 800 | Poder (físico) | 275 | Movimiento | 2 | Alcance | 3 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Arpón: atrae al objetivo 1 casilla hacia ella. | Lo que su arpón toca, viene hacia ella. | Sirena | Sanador · ×3 en la bolsa | Vida | 750 | Poder (mágico) | 200 | Movimiento | 2 | Alcance | 2 | Res. física | 0 % | Res. mágica | 10 % | Habilidad. Cura 3×, revive 2×. Su canto debilita: el primer ataque del objetivo en su próximo turno hace la mitad. | Canta para unos y encanta a otros. | Hechicera abisal | Mago · ×3 en la bolsa | Vida | 800 | Poder (mágico) | 240 | Movimiento | 2 | Alcance | 2 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Drenaje: recupera la mitad del daño que inflige. | Bebe la fuerza de sus enemigos. | Leviatán | Élite · ×1 en la bolsa | Vida | 950 | Poder (físico) | 300 | Movimiento | 3 | Alcance | 1 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Devorar: al pisotear un cadáver enemigo cura 300 y gana +100 PV máximos. | Las profundidades tienen hambre. | Objetos | Escamas | Equipo · armadura · ×3 | +20 % de resistencia física y +10 % de vida máxima. | Tridente | Equipo · arma · ×3 | +50 % de poder. | Perla negra | Equipo · talismán · ×3 | +20 % de resistencia mágica y +10 % de vida máxima. | Agua viva | Poción · ×2 | Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté. | Remolino | Hechizo de área 3×3 · ×2 | 250 de daño mágico en 3×3 a enemigos y cura 250 a aliados. Destruye cadáveres enemigos. | Concha | Protección · ×2 | El próximo golpe que reciba la unidad se reduce a la mitad."
+  },
+  "reglas-forja": {
+   "words": 253,
+   "numbers": 97,
+   "longest": 16,
+   "longestText": "Habilidad. Alcance 2–3 en parábola: no necesita línea de visión. Metralla: 40 % a lo que rodea al objetivo.",
+   "text": "Cómo se juega | Reglas | Orden del Alba | Marea Abisal | Forja de Bronce | Círculo de Espinas | Forja de Bronce | «Lo que se rompe, se reconstruye.» · Asedio y área · Bolsa de 28 fichas. | Unidades | Autómata | Tanque · ×3 en la bolsa | Vida | 1000 | Poder (físico) | 200 | Movimiento | 2 | Alcance | 1 | Res. física | 20 % | Res. mágica | 0 % | Habilidad. Rompecristales: +25 % de daño contra cristales. | Pistones, remaches y paciencia infinita. | Mosquetera | Tirador · ×3 en la bolsa | Vida | 750 | Poder (físico) | 265 | Movimiento | 2 | Alcance | 3 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Perforante: el enemigo justo detrás del objetivo recibe el 50 %. | Una bala, dos problemas resueltos. | Mecánica | Sanador · ×3 en la bolsa | Vida | 800 | Poder (físico) | 200 | Movimiento | 2 | Alcance | 2 | Res. física | 10 % | Res. mágica | 0 % | Habilidad. Repara 2,5×, revive 2×. Repara un cristal propio (1× su poder) una vez por turno. | Con una llave inglesa arregla casi todo. | Morterista | Mago · ×3 en la bolsa | Vida | 800 | Poder (mágico) | 200 | Movimiento | 2 | Alcance | 2–3 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Alcance 2–3 en parábola: no necesita línea de visión. Metralla: 40 % a lo que rodea al objetivo. | Fuego de brea en parábola. | Coloso de vapor | Élite · ×1 en la bolsa | Vida | 1200 | Poder (físico) | 250 | Movimiento | 2 | Alcance | 1 (área) | Res. física | 20 % | Res. mágica | 0 % | Habilidad. Onda sísmica: golpea a todos los enemigos adyacentes y los empuja. | Una caldera con puños. | Objetos | Placas | Equipo · armadura · ×3 | +20 % de resistencia física y +10 % de vida máxima. | Martillo | Equipo · arma · ×3 | +50 % de poder. | Casco de cobre | Equipo · talismán · ×3 | +20 % de resistencia mágica y +10 % de vida máxima. | Aceite | Poción · ×2 | Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté. | Bomba de brea | Hechizo de área 3×3 · ×2 | 300 de daño físico en 3×3 a enemigos (+50 % a cristales). Destruye cadáveres enemigos. | Engranaje veloz | Equipo · calzado · ×2 | +1 de movimiento."
+  },
+  "reglas-espinas": {
+   "words": 263,
+   "numbers": 96,
+   "longest": 14,
+   "longestText": "Habilidad. Rematadora: +50 % de daño contra unidades con la mitad de vida o menos. Mueve 3.",
+   "text": "Cómo se juega | Reglas | Orden del Alba | Marea Abisal | Forja de Bronce | Círculo de Espinas | Círculo de Espinas | «El bosque no olvida.» · Movilidad y desgaste · Bolsa de 28 fichas. | Unidades | Bestia de zarzas | Tanque · ×3 en la bolsa | Vida | 1050 | Poder (físico) | 200 | Movimiento | 2 | Alcance | 1 | Res. física | 10 % | Res. mágica | 10 % | Habilidad. Espinas: quien la golpee cuerpo a cuerpo recibe 150 de daño. | Abrazarla es mala idea. | Cazadora | Tirador · ×3 en la bolsa | Vida | 800 | Poder (físico) | 240 | Movimiento | 3 | Alcance | 3 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Rematadora: +50 % de daño contra unidades con la mitad de vida o menos. Mueve 3. | Huele la sangre a tres casillas. | Druida | Sanador · ×3 en la bolsa | Vida | 800 | Poder (mágico) | 200 | Movimiento | 2 | Alcance | 2 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Cura 2,5× al objetivo y 1× a los aliados que lo rodean. Revive 2×. | La savia corre hacia los heridos. | Micomante | Mago · ×3 en la bolsa | Vida | 800 | Poder (mágico) | 220 | Movimiento | 2 | Alcance | 2 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Esporas: envenena (150 por turno durante 2 turnos; no noquea ni se acumula). | Sus hongos no perdonan. | Fiera alfa | Élite · ×1 en la bolsa | Vida | 900 | Poder (físico) | 250 | Movimiento | 4 | Alcance | 1 | Res. física | 0 % | Res. mágica | 0 % | Habilidad. Cacería: si noquea a un enemigo recuperas 1 acción (una vez por turno). Mueve 4. | Rápida, cruel y nunca sacia. | Objetos | Corteza | Equipo · armadura · ×3 | +20 % de resistencia física y +10 % de vida máxima. | Colmillo | Equipo · arma · ×3 | +50 % de poder. | Amuleto de musgo | Equipo · talismán · ×3 | +20 % de resistencia mágica y +10 % de vida máxima. | Savia | Poción · ×2 | Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté. | Nube de esporas | Hechizo de área 3×3 · ×2 | 200 de daño mágico en 3×3 a enemigos y los envenena. Destruye cadáveres enemigos. | Semilla vital | Equipo · amuleto · ×2 | La unidad regenera 100 PV al empezar tu turno."
+  },
+  "ajustes": {
+   "words": 106,
+   "numbers": 7,
+   "longest": 17,
+   "longestText": "Quien empieza juega su primer turno con 3 acciones (regla original) o con 5. Se aplica a partidas nuevas.",
+   "text": "Ajustes | Sonido | Efectos sintetizados en el navegador. | Volumen | Animaciones rápidas | Reduce a la mitad la duración de los efectos. | Acciones del primer turno | Quien empieza juega su primer turno con 3 acciones (regla original) o con 5. Se aplica a partidas nuevas. | 3 | 5 | Mostrar amenaza rival | Al tocar una unidad enemiga, sombrea las casillas que podría atacar. | Girar tablero (2 jugadores) | Cada jugador ve su lado del tablero más cerca en su turno. | Partida guardada | Elimina la partida en curso. | Borrar | Acerca de | Cristalia 1.0.0 · juego original: código, arte, textos y sonido propios. | No recoge datos: la partida en curso y los ajustes se guardan solo en este dispositivo. | Privacidad | Licencias"
+  },
+  "mas-opciones": {
+   "words": 155,
+   "numbers": 1,
+   "longest": 15,
+   "longestText": "Una sola casilla de Asedio, entre los cristales del norte; el sur premia la defensa.",
+   "text": "Dos jugadores | Facción del jugador Azul | Orden del Alba | Sólida y curativa. «Firmes como el amanecer.» | Marea Abisal | Control y drenaje. «Todo vuelve al fondo.» | Forja de Bronce | Asedio y área. «Lo que se rompe, se reconstruye.» | Círculo de Espinas | Movilidad y desgaste. «El bosque no olvida.» | Facción del jugador Rojo | Orden del Alba | Sólida y curativa. «Firmes como el amanecer.» | Marea Abisal | Control y drenaje. «Todo vuelve al fondo.» | Forja de Bronce | Asedio y área. «Lo que se rompe, se reconstruye.» | Círculo de Espinas | Movilidad y desgaste. «El bosque no olvida.» | ? | Aleatoria | Sorpresa al empezar | Campo de batalla | Vado de Ámbar | Clásico y equilibrado. Dos casillas de Asedio en el eje central. | Paso del Faro | Cristales adelantados y un centro muy disputado. | Jardín Hundido | Una sola casilla de Asedio, entre los cristales del norte; el sur premia la defensa. | Aleatorio | Cualquiera de los tres campos. | Quién empieza | Al azar | Azul | Rojo | ¡A la batalla!"
+  }
+ }
+}
