@@ -1613,12 +1613,15 @@ export class GameView implements Stage {
     this.pointerEl.classList.toggle('flip', low && cx > g.width * 0.7);
     this.pointerEl.style.transform = `translate(${Math.round(cx)}px, ${Math.round(r.top - g.top + r.height * (low ? 0.5 : 0.56))}px)`;
     this.pointerEl.classList.add('on');
+    // Una sola pista a la vez: mientras la mano señala, la píldora de dibujos calla.
+    this.root.classList.add('pointing');
   }
 
   private clearNext(): void {
     this.nextEl?.removeAttribute('data-next');
     this.nextEl = null;
     this.pointerEl?.classList.remove('on');
+    this.root.classList.remove('pointing');
   }
 
   /** Pistas en una partida normal: tras unos segundos sin tocar nada, la mano sugiere una jugada. */

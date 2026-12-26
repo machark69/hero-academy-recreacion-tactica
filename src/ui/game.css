@@ -1206,6 +1206,15 @@
     inset 0 0 0 0.125rem rgba(43, 26, 61, 0.55);
 }
 
+/* Mientras la mano guía señala, la píldora se apaga: su manita no compite con la de verdad. */
+.info.is-idle {
+  transition: opacity 0.2s;
+}
+
+.game.pointing .info.is-idle {
+  opacity: 0;
+}
+
 /* Con la partida terminada no hay nada que decir: el panel guarda su sitio y no se ve. */
 .info.is-over {
   visibility: hidden;

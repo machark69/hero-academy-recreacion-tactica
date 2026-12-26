@@ -233,21 +233,25 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y «¡Vamos!».
    completa de antes, a un toque de «Elegir equipo».
 4. **Partida**: marcador con las dos capitanas y sus cristales (la vida se ve en el brillo y en
    las grietas, sin cifras), tablero dentro del escenario del mapa, figuras con barra de vida,
-   panel de la ficha elegida con una frase y el botón ⓘ que abre la hoja con los números, gemas
-   de acción, deshacer, «Terminar» y la mano de fichas. Con una vista previa abierta el botón
-   principal es «Usar»; «Terminar» solo pasa a principal cuando quedan 0 acciones. El equipo de
-   una figura es una pilita de pegatinas junto a su peana (la última encima); cuáles son se ve
-   junto al nombre al tocarla. Sin nada elegido, el panel es una píldora con tres dibujos: mano,
-   figura y losa.
+   panel de lo elegido, gemas de acción, deshacer, «Terminar» y la mano de fichas (la bolsa es una
+   ficha más). El panel enseña dibujo y nombre, con las pegatinas de lo que lleva debajo; la frase
+   queda para el lector de pantalla y los números, tras el botón ⓘ. Mide siempre lo mismo, haya
+   figura, objeto, vista previa o nada, así que el tablero no se mueve al tocar. Con una vista
+   previa abierta el botón principal es el verbo («Usar», «Atacar»…) y se ve a quién le toca y la
+   cifra; «Terminar» solo pasa a principal cuando quedan 0 acciones. El equipo de una figura son
+   pegatinas enteras en el borde de su losa: tres, dos o una según el tamaño de la casilla. Sin
+   nada elegido, el panel es una píldora con tres dibujos (mano, figura, losa) que se apaga
+   mientras la mano guía señala: una sola pista a la vez.
 5. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
    tablero hacia el jugador activo.
-6. **Pausa**: seguir, sonido, velocidad, pistas, cómo se juega, registro, salir y rendirse (lo
-   destructivo solo vive aquí).
+6. **Pausa**: seguir, sonido, velocidad y pistas (interruptores verdes si están encendidos,
+   pálidos si no), cómo se juega (libro), registro (reloj), salir y rendirse. Lo destructivo solo
+   vive aquí y es lo menos vistoso de la bandeja: una bandera roja sobre papel.
 7. **Resultado**: fiesta de tres figuras con confeti o consuelo de la capitana propia; «Otra
    vez», salir y los números de la partida detrás de un icono.
 8. **Cómo se juega**: cinco tarjetas ilustradas de 8 palabras o menos y el álbum de las 20
-   figuras (epíteto y frase); la hoja de cada figura y de cada objeto, y las reglas completas,
-   están a un toque.
+   figuras (nombre y frase; el epíteto, los rasgos y los números están en su hoja). La hoja de
+   cada figura y de cada objeto, y las reglas completas, están a un toque.
 9. **Ajustes**: sonido, volumen, pistas, rápido, ver peligro, girar tablero, acciones del primer
    turno y borrar la partida guardada. *Acerca de*: versión, privacidad y licencias.
 
@@ -262,16 +266,17 @@ Actualizaciones (web): el service worker nuevo se instala y **espera**; la pági
 con sus archivos (también los de la IA) y el menú ofrece «Actualizar». Al aceptar, el worker
 nuevo se activa, borra la caché anterior y la página se recarga; la partida guardada continúa.
 
-Diseños: **vertical** (tablero 5 × 9 con el jugador abajo), **horizontal** (9 × 5 con panel
+Diseños: **vertical** (tablero 5 × 9 con el jugador abajo), **horizontal** (9 × 5 con columna
 lateral) y **horizontal compacto** para móviles tumbados. Cada mapa tiene dos decorados: en
-vertical los objetos asoman por los bordes del tablero; en horizontal se agrupan enteros en la
-columna derecha, sobre la tarjeta de información, que se apoya en las gemas y en «Terminar». En vertical el panel de información
-tiene altura fija (el tablero no cambia de tamaño al seleccionar) y los detalles se abren en una
-hoja flotante; en pantallas bajas (< 720 px) un modo apretado compacta marcador, panel, barra y
-mano para dar más sitio al tablero. Todas las medidas van en rem: en un móvil 1 rem son 16 px
-y en tableta y escritorio la raíz crece con el lado corto de la ventana, así que botones, texto
-y trazos escalan a la vez. Probado de 320 × 568 a 2560 × 1440, con giro de pantalla
-(`scripts/audit/tamanos.mjs`).
+vertical los objetos asoman por los bordes del tablero; en horizontal se apoyan enteros sobre la
+tarjeta de la columna derecha, que tiene altura fija y descansa en las gemas y en «Terminar». En
+tableta el panel y la barra se recogen al ancho del tablero y crecen de escala. En pantallas
+bajas (< 720 px) un modo apretado compacta marcador, panel, barra y mano para dar más sitio al
+tablero. Los detalles se abren siempre en una hoja flotante. Reglas, ajustes y «Más opciones»
+comparten cielo, sol y prado con el menú, y «Volver» ocupa la misma esquina en todas. Todas las
+medidas van en rem: en un móvil 1 rem son 16 px y en tableta y escritorio la raíz crece con el
+lado corto de la ventana, así que botones, texto y trazos escalan a la vez. Probado de
+320 × 568 a 2560 × 1440, con giro de pantalla (`scripts/audit/tamanos.mjs`).
 
 Accesibilidad: diálogos modales con el foco atrapado y devuelto al cerrar, fondo inerte, tablero
 manejable con flechas, Intro y Escape (Escape suelta la selección, abre y cierra la pausa y
@@ -281,13 +286,70 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 
 ## 9. Criterios de "terminado"
 
-- [x] `npm run build` sin errores ni avisos de TypeScript.
-- [x] Tests del motor en verde, cobertura del motor ≥ 95 % de líneas (129 tests; motor: 100 % de líneas, ramas, funciones y sentencias con Vitest 5).
-- [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (1024 partidas, 47,7–52,1 %; ver `BALANCE.md`).
-- [x] Partidas completas jugadas con Playwright y clics reales, en móvil (390 × 844) y escritorio (1440 × 900) (`npm run e2e`).
-- [x] Capturas revisadas: legibilidad, alineación, contraste (también tableta 820 × 1180 y móvil horizontal 844 × 390).
-- [x] Funciona sin conexión tras la primera carga (service worker, comprobado en la prueba E2E) y es instalable (manifest + iconos).
-- [x] Guardado automático: recargar la página permite continuar la partida (comprobado en la prueba E2E).
-- [x] Accesibilidad: axe-core sin infracciones en 41 pantallas, diálogos y estados (móvil y escritorio); Lighthouse 100 en rendimiento, accesibilidad, buenas prácticas y SEO (también con la CSP de `_headers`).
-- [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión.
+- [x] `npm run build` y `npm run build:native` sin errores ni avisos de TypeScript.
+- [x] Tests en verde (138; motor: 100 % de líneas, ramas, funciones y sentencias).
+- [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (1024 partidas, 47,7–52,1 %; ver `BALANCE.md`). El rediseño no toca motor ni IA: `git diff main -- src/engine src/ai` sale vacío.
+- [x] Partidas completas jugadas con Playwright y toques reales, en móvil y escritorio, contra la IA y a dos jugadores (`npm run e2e`).
+- [x] Funciona sin conexión tras la primera carga y con la política de seguridad de `_headers`: partida entera, 0 bloqueos (`audit:sin-conexion`). Instalable (manifest + iconos).
+- [x] Guardado automático: recargar la página permite continuar la partida (`npm run e2e`).
+- [x] Accesibilidad: axe-core sin infracciones en 78 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil 100 en rendimiento, accesibilidad, buenas prácticas y SEO.
+- [x] De 320 × 568 a 2560 × 1440 y girando: 18 tamaños, 252 comprobaciones, nada se corta ni se sale.
+- [x] Peso: JS inicial 59,9 kB gzip (tope 80), CSS 13,9 kB gzip (tope 20), `dist/` 875 kB (tope 1,5 MB).
+- [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (medido en la v1.0; no repetido tras el rediseño).
 - [x] Preparado para publicar: política de privacidad, licencias, cabeceras de seguridad, build nativo y recursos de tienda (ver `LANZAMIENTO.md`).
+
+Criterios propios del rediseño («un juguete vivo» y «sin leer»):
+
+| Criterio | Resultado |
+|---|---|
+| Palabras visibles | Menú 3 (tope 12); partida en reposo 1 (tope 15); recorrido menú → elegir → batalla → resultado, 19 frente a 420: un 95,5 % menos (objetivo, 60 %). Ningún párrafo pasa de 12 palabras. |
+| Jerarquía | 22 pantallas y estados con exactamente 1 botón principal, de 56 px o más. En partida, sin nada que confirmar y con acciones por gastar, no hay principal: lo que toca es el tablero. |
+| «Solo toco lo que late» | Un bot que solo toca el elemento `data-next` termina la primera batalla: 157 toques, gana en el turno 25. |
+| «Sin leer» | Con el texto oculto, un revisor sin contexto dijo qué tocaría en 10 momentos: 10 de 10 (dos pasadas, la segunda sobre la versión final). |
+| Siluetas | Lámina de las 20 fichas a 36 px en gris: un revisor sin contexto emparejó 20 de 20 con sus retratos. |
+| Director de arte | Dos rondas a ciegas con capturas de antes y después en móvil, tableta y escritorio: 14 y 12 hallazgos, todos atendidos. No hubo tercera ronda (el tope eran dos). |
+| Movimiento | Solo `transform` y `opacity`; con la pestaña oculta no queda nada en marcha; con «reducir movimiento», 0 bucles y solo fundidos. |
+
+## 10. Decisiones del rediseño
+
+Una línea por decisión, para no reabrirlas sin motivo.
+
+- **Tipografía**: Grandstander 800 en títulos y botones, Nunito en lo demás; las dos OFL y servidas desde el propio juego.
+- **Sin librería de animación**: Web Animations API y CSS dan los muelles y secuencias que hacían falta; `motion` no se añadió.
+- **Solo `transform` y `opacity`**, y bucles parados con la pestaña oculta. Las entradas sí terminan aunque la página nazca oculta.
+- **La primera pantalla no nace invisible**: si todo arranca con opacidad 0 y después solo lo mueve el compositor, el navegador a veces no registra ningún «primer pintado» (una de cada cuatro cargas, medido). La clase `boot` lo evita.
+- **«Reducir movimiento»**: sin bucles ni sacudidas; lo que entraba con rebote, se funde. El halo del botón principal se queda quieto y visible.
+- **Latido**: el botón que toca lleva un halo blanco que se expande (`.btn.pulse`, `[data-next]`); es la misma señal en menú, preparación y partida.
+- **Primera batalla guiada**: semilla 7 en Vado de Ámbar, con estado inicial construido con la API pública del motor; la mano señala la jugada que propone la IA.
+- **Pistas**: tras 6 s sin tocar, la mano sugiere una jugada legal; se apaga en Ajustes y en la pausa. Mientras la mano señala, la píldora de dibujos calla.
+- **La mano entra tumbada** cuando señala la fila de abajo, por el lado con sitio, para no tapar lo de arriba.
+- **Equipos por forma además de color**: marco redondo para Azul, hexagonal para Rojo.
+- **Vida sin cifras**: barra en las figuras; brillo y grietas en tres fases en los cristales. Los números exactos, en la vista previa y en la hoja ⓘ.
+- **Frases fuera de la vista, no fuera del juego**: cada texto retirado sigue como `aria-label` o texto solo para lector de pantalla.
+- **Pegatinas de equipo por tamaño de casilla** (3, 2 o 1) en vez de una pila superpuesta, que se leía como un fallo.
+- **Panel de altura fija** en cada diseño: el tablero no cambia de tamaño al seleccionar.
+- **Lo destructivo, en la pausa** y sin relleno: «Rendirse» no puede ser lo más vistoso de la bandeja.
+- **Escala en rem** con la raíz ligada al lado corto de la ventana: tableta y escritorio no se quedan con controles de móvil.
+- **Barra de estado de iOS en `default`** (antes `black-translucent`, pensada para el fondo oscuro de la v1.0): con el juego claro, la hora en blanco sobre el cielo no se leería. Sin probar en un teléfono físico.
+- **`zoom` en Ajustes para tableta** y `:has()` en la vista previa: mejoras progresivas; donde no existen, el diseño base sigue siendo válido.
+
+## 11. Auditorías repetibles
+
+Todas trabajan sobre la carpeta construida (`npm run build` antes) y están en `scripts/audit/`.
+Playwright, axe-core y Lighthouse no son dependencias del proyecto: se toman de `NODE_PATH` y,
+para Lighthouse, de `LIGHTHOUSE_BIN` o del `PATH`, con el Chrome de `CHROME_PATH`.
+
+| Orden | Qué comprueba |
+|---|---|
+| `npm run audit:palabras` | Palabras visibles por pantalla, párrafo más largo y recorrido completo frente a `main` (`palabras-main.json`). |
+| `npm run audit:jerarquia` | Exactamente un botón principal, de 56 px o más, en cada pantalla y estado. |
+| `npm run audit:guia` | El bot que solo toca `data-next` termina la primera batalla; con una carpeta, guarda los 10 momentos sin texto. |
+| `npm run audit:movimiento` | Solo `transform` y `opacity`, nada en marcha con la pestaña oculta, «reducir movimiento», pistas y arranque en frío (12 cargas con «primer pintado»; menú entero si la página nace oculta). |
+| `npm run audit:tamanos` | 18 tamaños y sus giros: nada cortado, fuera de márgenes seguros ni solapado. |
+| `npm run audit:accesibilidad` | axe-core en pantallas, diálogos y estados, y recorrido con teclado. |
+| `npm run audit:sin-conexion` | Con las cabeceras de `_headers` y sin red: partida completa, licencias y 0 bloqueos de la política de seguridad. |
+| `npm run audit:peso` | JS inicial, CSS y `dist/` frente a sus topes. |
+| `npm run audit:lighthouse` | Lighthouse móvil, mediana de tres pasadas, con sus umbrales. |
+
+`scripts/audit/capturas.mjs` saca las capturas de revisión (móvil, tableta y escritorio) y
+`lamina.ts` la lámina de siluetas.
