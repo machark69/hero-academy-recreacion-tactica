@@ -10,8 +10,14 @@ export interface Settings {
   showThreat: boolean;
   /** En pasar-y-jugar, gira el tablero para que cada jugador vea su lado abajo/izquierda. */
   flip: boolean;
-  /** Ya se mostró la introducción de la primera partida. */
+  /** Ya se mostró la introducción de la primera partida (versiones anteriores). */
   tutorialSeen: boolean;
+  /** Ya se jugó la primera batalla guiada. */
+  guideDone: boolean;
+  /** Tras unos segundos sin tocar nada, una mano sugiere una jugada. */
+  hints: boolean;
+  /** Partidas contra el rival empezadas: las tres primeras son en Aprendiz. */
+  games: number;
 }
 
 export type Mode = 'ai' | 'local';
@@ -33,7 +39,7 @@ export interface SavedGame {
 const SETTINGS_KEY = 'cristalia.settings.v1';
 const SAVE_KEY = 'cristalia.save.v1';
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: false };
+export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: false, guideDone: false, hints: true, games: 0 };
 
 // Si el navegador bloquea o llena localStorage, los datos se guardan en memoria durante la sesión:
 // así, por ejemplo, abrir las reglas desde la pausa y volver no pierde la partida.
@@ -82,6 +88,10 @@ export function loadSettings(): Settings {
       showThreat: bool('showThreat'),
       flip: bool('flip'),
       tutorialSeen: bool('tutorialSeen'),
+      // Quien ya jugaba antes de que existiera la batalla guiada no tiene que pasar por ella.
+      guideDone: typeof o.guideDone === 'boolean' ? o.guideDone : bool('tutorialSeen'),
+      hints: bool('hints'),
+      games: typeof o.games === 'number' && Number.isInteger(o.games) && o.games >= 0 ? o.games : 0,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

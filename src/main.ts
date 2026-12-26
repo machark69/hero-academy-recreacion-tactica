@@ -1,21 +1,30 @@
-import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/grandstander/latin-800.css';
 import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import './ui/styles.css';
+import './ui/screens.css';
+import './ui/game.css';
+import './ui/puppets.css';
+import './ui/world.css';
 
 import { MAPS, FACTIONS, newGame } from './engine';
 import { DIFFICULTIES } from './ai/levels';
 import type { PlayerId } from './engine';
 import { audio } from './ui/audio';
 import { GameView, type AppApi } from './ui/game';
-import { confirmDialog, menuScreen, rulesScreen, settingsScreen, setupScreen, type SetupChoice } from './ui/screens';
+import { guideGame } from './ui/guide';
+import { confirmDialog, menuScreen, pickScreen, rulesScreen, settingsScreen, setupScreen, type SetupChoice } from './ui/screens';
+import { watchVisibility } from './ui/world';
 import {
   clearGame, getItem, loadGame, loadSettings, saveGame, saveSettings, setItem, SAVE_VERSION, takeUnreadableNotice, type Mode, type SavedGame, type Settings,
 } from './ui/storage';
 
-type ScreenName = 'menu' | 'setup' | 'rules' | 'settings' | 'game';
+type ScreenName = 'menu' | 'pick' | 'setup' | 'rules' | 'settings' | 'game';
+
+/** Las primeras partidas contra el rival son siempre en Aprendiz. */
+const EASY_GAMES = 3;
 
 class App implements AppApi {
   settings: Settings = loadSettings();
@@ -95,11 +104,12 @@ class App implements AppApi {
     this.show(
       menuScreen({
         hasSave: !!save,
+        first: !this.settings.guideDone,
         onUpdate: this.updateReady ?? undefined,
         notice: unreadable ? 'La partida guardada no se pudo abrir en esta versión y se ha apartado. Puedes empezar una nueva.' : undefined,
         onContinue: () => this.continueGame(true),
-        onAi: () => this.setup('ai'),
-        onLocal: () => this.setup('local'),
+        onPlay: () => this.pick('ai'),
+        onLocal: () => this.pick('local'),
         onRules: () => this.openRules(),
         onSettings: () => this.openSettings(),
       }),
@@ -107,36 +117,71 @@ class App implements AppApi {
     );
   };
 
+  /**
+   * Elegir equipo: tocar a una capitana y «¡Vamos!». Contra el rival, lo demás se elige solo;
+   * con dos jugadores, después elige el equipo rojo.
+   */
+  private pick(mode: Mode, blue?: string): void {
+    const team = blue ? 1 : 0;
+    const last = this.lastSetup.factions?.[team];
+    this.show(
+      pickScreen({
+        team,
+        first: mode === 'ai' && !this.settings.guideDone,
+        initial: last && last !== 'random' && last !== blue ? last : FACTIONS.find((f) => f.id !== blue)!.id,
+        onGo: (faction) => {
+          if (mode === 'local' && !blue) return this.pick(mode, faction);
+          const quick: SetupChoice = {
+            mode,
+            factions: blue ? [blue, faction] : [faction, 'random'],
+            mapId: 'random',
+            difficulty: this.settings.games < EASY_GAMES ? 'easy' : (this.lastSetup.difficulty ?? 'medium'),
+            first: 'random',
+          };
+          void this.start(quick, 'pick');
+        },
+        onMore: () => this.setup(mode),
+        onBack: () => (blue ? this.pick(mode) : this.goMenu()),
+      }),
+      'pick',
+    );
+  }
+
   private setup(mode: Mode): void {
     this.show(
       setupScreen(
         mode,
         { ...this.lastSetup, mode },
-        (c) => void this.start(c),
-        () => this.goMenu(),
+        (c) => void this.start(c, 'setup'),
+        () => this.pick(mode),
       ),
       'setup',
     );
   }
 
-  private async start(c: SetupChoice): Promise<void> {
+  private async start(c: SetupChoice, from: ScreenName): Promise<void> {
     if (loadGame()) {
-      const ok = await confirmDialog(this.root, {
-        title: 'Hay una partida guardada',
-        text: 'Si empiezas una nueva, la partida en curso se perderá.',
-        ok: 'Empezar una nueva',
-        cancel: 'Volver',
-        danger: true,
-      });
-      if (!ok || this.screen !== 'setup') return;
+      const ok = await confirmDialog(this.root, { title: '¿Empezar otra?', text: 'La partida guardada se borra.', ok: 'Empezar', cancel: 'Volver' });
+      if (!ok || this.screen !== from) return;
     }
-    this.lastSetup = c;
-    setItem('cristalia.setup.v1', JSON.stringify(c));
+    // La elección rápida recuerda el equipo, pero no pisa el mapa ni el nivel elegidos en «más opciones».
+    this.lastSetup = from === 'setup' ? c : { ...this.lastSetup, mode: c.mode, factions: [c.factions[0], this.lastSetup.factions?.[1] ?? 'random'] };
+    setItem('cristalia.setup.v1', JSON.stringify(this.lastSetup));
+    if (c.mode === 'ai') {
+      this.settings.games++;
+      this.saveSettings();
+    }
     const pickFaction = (id: string, avoid?: string) => {
       if (id !== 'random') return id;
       const pool = FACTIONS.map((f) => f.id).filter((f) => f !== avoid);
       return pool[Math.floor(Math.random() * pool.length)];
     };
+    // La primera batalla es siempre la misma: equipo elegido, rival y tablero fijos, y tú empiezas.
+    if (c.mode === 'ai' && !this.settings.guideDone && from === 'pick') {
+      const state = guideGame(c.factions[0]);
+      this.begin({ version: SAVE_VERSION, mode: 'ai', ai: [false, true], difficulty: 'easy', state, undo: [], revealed: false, savedAt: Date.now() });
+      return;
+    }
     const f0 = pickFaction(c.factions[0]);
     const f1 = pickFaction(c.factions[1], f0);
     const mapId = c.mapId === 'random' ? MAPS[Math.floor(Math.random() * MAPS.length)].id : c.mapId;
@@ -147,7 +192,10 @@ class App implements AppApi {
   private launch(mode: Mode, difficulty: SavedGame['difficulty'], factions: [string, string], mapId: string, first: PlayerId): void {
     const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
     const state = newGame({ factions, mapId, seed, first, firstTurnAp: this.settings.firstTurnAp });
-    const g: SavedGame = { version: SAVE_VERSION, mode, ai: mode === 'ai' ? [false, true] : [false, false], difficulty, state, undo: [], revealed: false, savedAt: Date.now() };
+    this.begin({ version: SAVE_VERSION, mode, ai: mode === 'ai' ? [false, true] : [false, false], difficulty, state, undo: [], revealed: false, savedAt: Date.now() });
+  }
+
+  private begin(g: SavedGame): void {
     saveGame(g);
     this.play(g);
   }
@@ -156,7 +204,8 @@ class App implements AppApi {
     this.show(document.createElement('div'), 'game');
     this.root.replaceChildren();
     try {
-      const view = new GameView(this, g);
+      // Hasta terminar la primera batalla, la mano señala qué tocar.
+      const view = new GameView(this, g, g.mode === 'ai' && !this.settings.guideDone);
       this.game = view;
       view.mount(this.root);
     } catch (e) {
@@ -222,6 +271,7 @@ function saneSetup(o: Record<string, unknown>): Partial<SetupChoice> {
 
 const app = new App();
 app.goMenu();
+watchVisibility();
 window.addEventListener('popstate', app.onBack);
 
 // Audio: se crea con el primer gesto y se reanuda en cada toque si el sistema lo pausó (llamadas, Siri, segundo plano).

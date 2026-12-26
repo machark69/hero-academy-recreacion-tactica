@@ -13,9 +13,9 @@ function page(size: number, pad: number, rounded: boolean): string {
   const r = rounded ? size * 0.22 : 0;
   return `<!doctype html><html><body style="margin:0;background:transparent">
   <div style="width:${size}px;height:${size}px;border-radius:${r}px;overflow:hidden;
-    background: radial-gradient(circle at 50% 30%, #3b2f7a, #141831 60%, #0b0d18);
+    background: radial-gradient(circle at 50% 34%, #fff4d9, #ffd98a 46%, #ffc83d 78%, #f5a623);
     display:flex;align-items:center;justify-content:center;">
-    <div style="width:${size * (1 - pad * 2)}px;height:${size * (1 - pad * 2)}px;filter:drop-shadow(0 ${size * 0.02}px ${size * 0.05}px rgba(123,92,255,.7))">${logo}</div>
+    <div style="width:${size * (1 - pad * 2)}px;height:${size * (1 - pad * 2)}px;filter:drop-shadow(0 ${size * 0.03}px 0 rgba(43,26,61,.28))">${logo}</div>
   </div></body></html>`;
 }
 

@@ -6,7 +6,7 @@
 // Una «palabra» es un trozo de texto con alguna letra; las cifras sueltas se cuentan aparte.
 // El «párrafo más largo» es el texto seguido de un mismo bloque. Fuera de privacidad y licencias, el tope es 12.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { fixture, open, serve, sleep, VIEWPORTS, visibleText, waitReady } from './lib.mjs';
+import { FIRST_RUN, fixture, open, serve, settle, sleep, VIEWPORTS, visibleText, waitReady } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const baseDir = args.includes('--base') ? args[args.indexOf('--base') + 1] : null;
@@ -15,10 +15,12 @@ const LIMITS = { menu: 12, 'batalla-reposo': 15 };
 const MAX_PARAGRAPH = 12;
 const JOURNEY = ['menu', 'elegir', 'batalla-entrada', 'batalla-reposo', 'resultado'];
 
-const srv = await serve(baseDir ?? 'dist');
+const distDir = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--base') ?? 'dist';
+const srv = await serve(baseDir ?? distDir);
 const out = {};
 const measure = async (page, name) => {
-  await sleep(500);
+  // Se mide con la pantalla ya asentada: las animaciones de entrada esconden texto mientras duran.
+  await settle(page, 200);
   out[name] = await page.evaluate(visibleText);
 };
 
@@ -27,7 +29,7 @@ const isOld = (page) => page.evaluate(() => !!document.querySelector('[data-act=
 
 // 1) Recorrido de quien abre el juego por primera vez: menú → elegir → batalla → resultado.
 {
-  const { browser, page, press } = await open(srv.url, { viewport: VIEWPORTS.movil, settings: { tutorialSeen: false } });
+  const { browser, page, press } = await open(srv.url, { viewport: VIEWPORTS.movil, settings: FIRST_RUN });
   const old = await isOld(page);
   await measure(page, 'menu');
   if (old) {

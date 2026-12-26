@@ -1,0 +1,286 @@
+/* Escenarios: fondo, objetos en los bordes y detalles vivos. Solo transform y opacity. */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sc-prop {
+  position: absolute;
+  display: block;
+}
+
+.sc-prop svg {
+  width: 100%;
+  height: auto;
+}
+
+.amb {
+  position: absolute;
+  display: block;
+  will-change: transform, opacity;
+}
+
+/* Vado de Ámbar: agua dorada al atardecer. */
+.sc-vado {
+  background:
+    radial-gradient(90% 55% at 20% 0%, #fff0b8 0%, rgba(255, 240, 184, 0) 70%),
+    linear-gradient(180deg, #ffd27f 0%, #f7aa5c 52%, #ea8a4c 100%);
+}
+
+.sc-vado::after,
+.sc-faro::after {
+  content: '';
+  position: absolute;
+  inset: -10% -40%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Cpath d='M10 20q14-10 28 0t28 0M100 60q14-10 28 0t28 0' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' opacity='.32'/%3E%3C/svg%3E");
+  animation: drift-x 26s linear infinite;
+}
+
+@keyframes drift-x {
+  to {
+    transform: translateX(180px);
+  }
+}
+
+.a-glint {
+  width: 7vmin;
+  height: 1.1vmin;
+  border-radius: 99px;
+  background: #fff;
+  opacity: 0;
+  animation: glint 7.8s ease-in-out infinite;
+}
+
+@keyframes glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateX(-2vmin) scaleX(0.4);
+  }
+  45%,
+  55% {
+    opacity: 0.85;
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+.a-leaf {
+  left: -8vmin;
+  width: 4.4vmin;
+  height: 2.6vmin;
+  border-radius: 100% 0 100% 0;
+  background: #e8662e;
+  box-shadow: inset 0 0 0 0.45vmin #2b1a3d;
+  animation: leaf 15s linear infinite;
+}
+
+@keyframes leaf {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(118vw, 14vh) rotate(540deg);
+  }
+}
+
+/* Paso del Faro: mar al anochecer. */
+.sc-faro {
+  background: linear-gradient(180deg, #ffb48a 0%, #d27a9c 12%, #6a66a8 26%, #3a5c9c 44%, #27467f 100%);
+}
+
+.a-beam {
+  right: 8.5vmin;
+  top: calc(4% + 5.5vmin);
+  width: 150vmax;
+  height: 46vmin;
+  margin-top: -23vmin;
+  transform-origin: 100% 50%;
+  background: linear-gradient(270deg, rgba(255, 236, 160, 0.62), rgba(255, 236, 160, 0) 70%);
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
+  animation: beam 9s ease-in-out infinite alternate;
+}
+
+@keyframes beam {
+  from {
+    transform: rotate(-58deg);
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(-6deg);
+    opacity: 0.55;
+  }
+}
+
+.a-wave {
+  width: 12vmin;
+  height: 3vmin;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20'%3E%3Cpath d='M4 12q12-10 24 0t24 0t24 0' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0;
+  animation: wave 6.6s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0% {
+    opacity: 0;
+    transform: translateX(-3vmin);
+  }
+  40%,
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(5vmin);
+  }
+}
+
+.a-star {
+  width: 1.6vmin;
+  height: 1.6vmin;
+  border-radius: 50%;
+  background: #fff7d1;
+  animation: twinkle 4.5s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* Jardín Hundido: estanque musgoso con luz que se cuela. */
+.sc-jardin {
+  background:
+    radial-gradient(70% 45% at 70% 8%, #d8f7b0 0%, rgba(216, 247, 176, 0) 70%),
+    linear-gradient(180deg, #9ee0a2 0%, #58b98c 48%, #2f8f7f 100%);
+}
+
+.a-shaft {
+  top: -10%;
+  width: 26vmin;
+  height: 130%;
+  background: linear-gradient(180deg, rgba(255, 255, 220, 0.55), rgba(255, 255, 220, 0));
+  transform: rotate(14deg);
+  transform-origin: 50% 0;
+  animation: shaft 8s ease-in-out infinite;
+}
+
+@keyframes shaft {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+.a-fly {
+  width: 1.5vmin;
+  height: 1.5vmin;
+  border-radius: 50%;
+  background: #fff7a8;
+  box-shadow: 0 0 0 0.9vmin rgba(255, 247, 168, 0.3);
+  animation: fly 9s ease-in-out infinite;
+}
+
+@keyframes fly {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.15;
+  }
+  30% {
+    transform: translate(4vmin, -5vmin);
+    opacity: 1;
+  }
+  65% {
+    transform: translate(-3vmin, -9vmin);
+    opacity: 0.9;
+  }
+}
+
+.a-petal {
+  top: -6vmin;
+  width: 3vmin;
+  height: 2.2vmin;
+  border-radius: 100% 0 100% 0;
+  background: #ffb3d1;
+  animation: petal 13s linear infinite;
+}
+
+@keyframes petal {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(12vw, 112vh) rotate(480deg);
+  }
+}
+
+/* Menú: cielo de tarde. */
+.sc-sky {
+  background: linear-gradient(180deg, #6ec6ff 0%, #a8e0ff 38%, #ffe7b0 74%, #ffd27f 100%);
+}
+
+.sky-sun {
+  position: absolute;
+  right: 9%;
+  top: 6%;
+  width: 22vmin;
+  height: 22vmin;
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 0 0 0 5vmin rgba(255, 243, 176, 0.35), 0 0 0 11vmin rgba(255, 243, 176, 0.18);
+}
+
+.a-cloud {
+  left: -40vmin;
+  animation: cloud 100s linear infinite;
+}
+
+.a-cloud svg {
+  width: 100%;
+  height: auto;
+}
+
+@keyframes cloud {
+  to {
+    transform: translateX(calc(100vw + 80vmin));
+  }
+}
+
+/* Pestaña oculta o «reducir movimiento»: el mundo se queda quieto. */
+.asleep .scene *,
+.asleep .scene::after,
+.asleep .life * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene .amb,
+  .scene::after {
+    animation: none !important;
+  }
+  .a-glint,
+  .a-wave {
+    opacity: 0.5;
+  }
+  .a-leaf,
+  .a-petal {
+    display: none;
+  }
+}

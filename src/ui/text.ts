@@ -3,7 +3,8 @@ import {
   cellAt, effMove, effPower, effRes, factionDef, itemDef, unitDef, TILE_ASSAULT,
 } from '../engine';
 import type { GameState, ItemDef, UnitDef, UnitState } from '../engine';
-import { crystalSVG, itemSVG, ROLE_NAMES, TEAM_COLORS, TILE_INFO, tileIcon, unitSVG } from './art';
+import { crystalSVG, itemSVG, portraitSVG, ROLE_NAMES, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
+import { abilityLines, itemFacts, itemTarget } from './cast';
 import { h, pct, tk } from './dom';
 
 export const DMG_NAME = { phys: 'físico', mag: 'mágico' } as const;
@@ -13,30 +14,15 @@ const SLOT_NAME = { armor: 'armadura', weapon: 'arma', ward: 'talismán', boots:
 export function itemKindName(it: ItemDef): string {
   switch (it.kind) {
     case 'equip':
-      return `Equipo · ${SLOT_NAME[it.slot!]}`;
+      return `Equipo: ${SLOT_NAME[it.slot!]}`;
     case 'potion':
       return 'Poción';
     case 'aoe':
-      return 'Hechizo de área 3×3';
+      return 'Hechizo de área';
     case 'scroll':
       return 'Potenciador';
     case 'shell':
       return 'Protección';
-  }
-}
-
-export function itemTargetText(it: ItemDef): string {
-  switch (it.kind) {
-    case 'equip':
-      return 'Se equipa en una unidad aliada viva (una de cada tipo, permanente hasta caer KO).';
-    case 'potion':
-      return 'Sobre un aliado herido o noqueado.';
-    case 'aoe':
-      return 'En cualquier casilla con algún enemigo, cristal rival o cadáver enemigo en el área.';
-    case 'scroll':
-      return 'Sobre un aliado vivo: su próximo ataque o curación se multiplica.';
-    case 'shell':
-      return 'Sobre un aliado vivo: el próximo daño que reciba se reduce a la mitad.';
   }
 }
 
@@ -62,32 +48,8 @@ export function unitStatsGrid(d: UnitDef, s?: GameState, u?: UnitState): HTMLEle
   );
 }
 
-/** Iconos mínimos de las estadísticas rápidas (vida, poder, movimiento, alcance). */
-const QI = {
-  hp: '<svg viewBox="0 0 16 16"><path d="M8 14.2 2.4 8.7a3.4 3.4 0 0 1 5.6-4.4 3.4 3.4 0 0 1 5.6 4.4Z" fill="#ff7d8c"/></svg>',
-  pow: '<svg viewBox="0 0 16 16"><path d="M3.2 12.8 12.6 3.4M9.6 3h3.4v3.4M2.6 9.6l3.8 3.8" fill="none" stroke="#ffd25a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  mov: '<svg viewBox="0 0 16 16"><path d="M2.5 8h9.5M8.6 4.2 12.4 8l-3.8 3.8" fill="none" stroke="#9fd8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  rng: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="#c7b6ff" stroke-width="1.9"/><circle cx="8" cy="8" r="2" fill="#c7b6ff"/></svg>',
-} as const;
-
 function rangeText(d: UnitDef): string {
   return d.attack.quake ? '1 (área)' : d.minRange ? `${d.minRange}–${d.range}` : String(d.range);
-}
-
-/** Línea compacta de estadísticas con iconos; el lector de pantalla oye las etiquetas completas. */
-export function quickLine(d: UnitDef, s?: GameState, u?: UnitState): HTMLElement {
-  const power = s && u ? effPower(s, u) : d.power;
-  const mv = u ? effMove(u) : d.move;
-  const chip = (label: string, icon: string, value: string | number, up = false) =>
-    h('span', { class: `qs${up ? ' up' : ''}`, title: label }, h('span', { class: 'qi', 'aria-hidden': 'true', html: icon }), h('span', { class: 'sr' }, `${label}: `), String(value));
-  return h(
-    'span',
-    { class: 'qstats' },
-    chip('Vida', QI.hp, u ? `${u.hp}/${u.maxHp}` : d.hp, !!u && u.maxHp > d.hp),
-    chip('Poder', QI.pow, power, power > d.power),
-    chip('Movimiento', QI.mov, mv, mv > d.move),
-    chip('Alcance', QI.rng, d.attack.quake ? '1' : d.minRange ? `${d.minRange}–${d.range}` : d.range),
-  );
 }
 
 export function unitTags(s: GameState, u: UnitState): HTMLElement {
@@ -101,25 +63,38 @@ export function unitTags(s: GameState, u: UnitState): HTMLElement {
   if (cell.kind !== 'plain' && cell.kind !== 'deploy') tags.append(h('span', null, `Casilla: ${TILE_INFO[cell.kind].name}`));
   if (u.ko) {
     const expiresNow = u.owner === s.current && u.koTurn < s.turn;
-    tags.append(h('span', { class: 'bad' }, expiresNow ? 'KO · desaparece al acabar este turno' : 'KO · se puede revivir o pisotear'));
+    tags.append(h('span', { class: 'bad' }, expiresNow ? 'Caída: desaparece al acabar el turno' : 'Caída: se puede revivir o pisotear'));
   }
   return tags;
 }
 
+/** La habilidad en frases cortas: un título y una línea por frase. */
 export function abilityBlock(d: UnitDef): HTMLElement {
-  return h('div', { class: 'ability', html: `<em>Habilidad.</em> ${d.ability}` });
+  const a = abilityLines(d.ability);
+  return h('div', { class: 'ability' }, a.title ? h('b', null, a.title) : null, ...a.lines.map((l) => h('p', null, l)));
 }
 
+/** Los efectos de un objeto, una línea por cifra. */
+export function itemBlock(it: ItemDef): HTMLElement {
+  return h('div', { class: 'ability' }, h('b', null, itemKindName(it)), ...itemFacts(it).map((l) => h('p', null, l)), h('p', null, itemTarget(it)));
+}
+
+/** Cabecera de una unidad: retrato, nombre y una línea. */
 export function unitHeader(d: UnitDef, team: 0 | 1 | null, sub: string | HTMLElement): HTMLElement {
-  return h('div', { class: 'ihead' }, tk(unitSVG(d.id, team)), h('div', { class: 't' }, h('b', null, d.name), h('small', null, sub)));
+  return h('div', { class: 'ihead' }, tk(portraitSVG(d.id, team)), h('div', { class: 't' }, h('b', null, d.name), h('small', null, sub)));
 }
 
 export function itemHeader(it: ItemDef, sub: string): HTMLElement {
-  return h('div', { class: 'ihead' }, tk(itemSVG(it.id)), h('div', { class: 't' }, h('b', null, it.name), h('small', null, sub)));
+  return h('div', { class: 'ihead' }, tk(itemSVG(it.id), 'tk item'), h('div', { class: 't' }, h('b', null, it.name), h('small', null, sub)));
 }
 
-export function crystalHeader(team: 0 | 1, hp: number, maxHp: number, name: string): HTMLElement {
-  return h('div', { class: 'ihead' }, tk(crystalSVG(team, hp / maxHp)), h('div', { class: 't' }, h('b', { style: { color: TEAM_COLORS[team] } }, `Cristal ${name}`), h('small', null, `Vida ${hp}/${maxHp}`)));
+export function crystalHeader(team: 0 | 1, hp: number, maxHp: number): HTMLElement {
+  return h(
+    'div',
+    { class: 'ihead' },
+    tk(crystalSVG(team, hp / maxHp), 'tk cryst'),
+    h('div', { class: 't' }, h('b', null, `Cristal ${TEAM_NAMES[team].toLowerCase()}`), h('small', null, hp > 0 ? 'Rompe los dos del rival.' : 'Ya está roto.'), h('span', { class: 'sr' }, `Vida ${hp} de ${maxHp}`)),
+  );
 }
 
 export function factionLine(d: UnitDef): string {
@@ -131,8 +106,8 @@ export function tileBlock(kind: Exclude<ReturnType<typeof cellAt>['kind'], 'plai
   return h(
     'div',
     { class: 'ihead tilehead' },
-    h('span', { class: 'tileicon', style: { background: `${info.color}22`, boxShadow: `inset 0 0 0 2px ${info.color}88`, borderRadius: '10px', width: '46px', height: '46px', padding: '8px', flex: 'none' }, html: tileIcon(kind, team) }),
-    h('div', { class: 't' }, h('b', null, `Casilla de ${info.name}`), h('small', null, info.desc)),
+    h('span', { class: `tk tileicon t-${kind}`, html: tileIcon(kind, team) }),
+    h('div', { class: 't' }, h('b', null, info.name), h('small', null, info.desc)),
   );
 }
 

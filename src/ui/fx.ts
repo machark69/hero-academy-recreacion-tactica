@@ -2,8 +2,10 @@
 import type { AttackStyle, GameEvent } from '../engine';
 import { itemDef } from '../engine';
 import { audio, type Sfx } from './audio';
-import { itemSVG, PALETTES, TEAM_COLORS } from './art';
+import { IC, itemSVG, TEAM_COLORS } from './art';
 import { h, sleep } from './dom';
+
+export type Pose = 'attack' | 'hurt' | 'cheer';
 
 export interface Stage {
   readonly cell: number;
@@ -20,11 +22,23 @@ export interface Stage {
   setPos(el: HTMLElement, x: number, y: number): void;
   refreshDecor(id: number): void;
   removeUnitEl(id: number): void;
+  /** Pone una expresión y postura a la figura (o la devuelve al reposo). */
+  pose(id: number, pose: Pose | null): void;
+  /** Gira la figura y su mirada hacia una casilla; sin casillas, hacia el rival. */
+  aim(id: number, from?: { x: number; y: number }, to?: { x: number; y: number }): void;
+  /** El equipo ganador celebra. */
+  cheer(owner: 0 | 1): void;
 }
 
 const MELEE: AttackStyle[] = ['slash', 'bite', 'quake'];
 
-const STATUS_TEXT = { weak: 'Debilitado', poison: 'Envenenado', shell: 'Concha', scroll: 'Pergamino' } as const;
+/** Los estados se anuncian con un dibujo, no con una palabra. */
+const STATUS_ICON = {
+  weak: '<svg viewBox="0 0 24 24"><path d="M12 4 V17 M6.5 12 L12 18 L17.5 12" fill="none" stroke="#ff6258" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  poison: '<svg viewBox="0 0 24 24"><path d="M12 3 Q19 12 19 15.5 A7 7 0 0 1 5 15.5 Q5 12 12 3Z" fill="#7bd36b" stroke="#2b1a3d" stroke-width="2"/></svg>',
+  shell: '<svg viewBox="0 0 24 24"><path d="M12 20 L3.5 10 Q12 1.5 20.5 10Z" fill="#ffd6e0" stroke="#2b1a3d" stroke-width="2" stroke-linejoin="round"/></svg>',
+  scroll: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2.5" fill="#fff4d9" stroke="#2b1a3d" stroke-width="2"/><path d="M9 9H15M9 13H15" stroke="#8a5730" stroke-width="2"/></svg>',
+} as const;
 
 /** Preferencia del sistema «reducir movimiento»: sin sacudidas ni lluvias de partículas. */
 const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -59,9 +73,9 @@ export class Fx {
   }
 
   /** Texto flotante (daño, curación, estados). */
-  float(x: number, y: number, text: string, cls: string, delay = 0, dy = 0): void {
+  float(x: number, y: number, text: string, cls: string, delay = 0, dy = 0, icon = ''): void {
     const c = this.st.center(x, y);
-    const el = h('div', { class: `float ${cls}` }, text);
+    const el = h('div', { class: `float ${cls}${icon ? ' pic' : ''}`, html: icon }, text);
     el.style.left = `${c.x}px`;
     el.style.top = `${c.y - this.st.cell * 0.15 + dy}px`;
     this.st.fxLayer.append(el);
@@ -97,21 +111,40 @@ export class Fx {
   private flash(el: HTMLElement | undefined, color: string): void {
     const body = el?.querySelector<HTMLElement>('.body');
     if (!body) return;
+    void color;
+    if (this.calm) {
+      body.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: this.ms(260) });
+      return;
+    }
+    // Aplastar y volver: primero el golpe, luego el rebote.
     body.animate(
       [
-        { filter: `brightness(2.2) drop-shadow(0 0 8px ${color})`, transform: 'translateX(0)' },
-        { transform: 'translateX(-6%)', offset: 0.25 },
-        { transform: 'translateX(5%)', offset: 0.5 },
-        { transform: 'translateX(-3%)', offset: 0.75 },
-        { filter: 'none', transform: 'translateX(0)' },
+        { transform: 'translateX(0) scale(1)' },
+        { transform: 'translateX(-7%) scale(1.12, 0.86)', offset: 0.2 },
+        { transform: 'translateX(5%) scale(0.94, 1.06)', offset: 0.5 },
+        { transform: 'translateX(-2%) scale(1.02, 0.98)', offset: 0.75 },
+        { transform: 'translateX(0) scale(1)' },
       ],
-      { duration: this.ms(300), easing: 'ease-out' },
+      { duration: this.ms(340), easing: 'ease-out' },
     );
+  }
+
+  /** Destello sobre la casilla: sustituye al brillo por filtro (solo se anima la opacidad). */
+  private spark(x: number, y: number, color: string): void {
+    const c = this.st.center(x, y);
+    const el = h('div', { class: 'sparkfx' });
+    el.style.left = `${c.x}px`;
+    el.style.top = `${c.y}px`;
+    el.style.background = color;
+    this.st.fxLayer.append(el);
+    el.animate([{ opacity: 0.85, transform: 'translate(-50%, -50%) scale(0.5)' }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)' }], { duration: this.ms(320), easing: 'ease-out' }).onfinish = () => el.remove();
   }
 
   private glow(el: HTMLElement | undefined, color: string): void {
     const body = el?.querySelector<HTMLElement>('.body');
-    body?.animate([{ filter: `brightness(1.6) drop-shadow(0 0 10px ${color})` }, { filter: 'none' }], { duration: this.ms(600), easing: 'ease-out' });
+    void color;
+    if (this.calm) return;
+    body?.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.94, 1.1)', offset: 0.4 }, { transform: 'scale(1.04, 0.97)', offset: 0.75 }, { transform: 'scale(1)' }], { duration: this.ms(420), easing: 'ease-out' });
   }
 
   shakeBoard(strength = 1): void {
@@ -157,8 +190,15 @@ export class Fx {
           { transform: to },
         ];
       }
-      const a = el.animate(frames, { duration: this.ms(span > 1 ? 150 + span * 70 : 130), easing: 'ease-in-out' });
-      el.style.transform = to;
+      const dur = this.ms(span > 1 ? 170 + span * 70 : 150);
+      const a = el.animate(frames, { duration: dur, easing: 'ease-in-out' });
+      this.st.setPos(el, b0.x, b0.y);
+      if (!this.calm) {
+        el.querySelector<HTMLElement>('.body')?.animate(
+          [{ transform: 'scale(0.94, 1.08)' }, { transform: 'scale(0.96, 1.06)', offset: 0.7 }, { transform: 'scale(1.14, 0.84)', offset: 0.86 }, { transform: 'scale(1)' }],
+          { duration: dur * 1.25, easing: 'ease-out' },
+        );
+      }
       await a.finished.catch(() => undefined);
       from = to;
     }
@@ -195,25 +235,51 @@ export class Fx {
     }
   }
 
+  /** Golpe cuerpo a cuerpo: se encoge hacia atrás (anticipación), embiste, se queda un instante en el impacto y vuelve. */
   private async lunge(el: HTMLElement | undefined, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
     const body = el?.querySelector<HTMLElement>('.body');
     if (!body) return;
+    if (this.calm) {
+      await this.wait(160);
+      return;
+    }
     const a = this.st.center(from.x, from.y);
     const b = this.st.center(to.x, to.y);
-    const k = 0.42;
+    const k = 0.46;
     const tx = (b.x - a.x) * k;
     const ty = (b.y - a.y) * k;
-    const anim = body.animate(
+    body.animate(
       [
-        { transform: 'translate(0,0)' },
-        { transform: `translate(${-tx * 0.15}px, ${-ty * 0.15}px)`, offset: 0.25 },
-        { transform: `translate(${tx}px, ${ty}px) scale(1.08)`, offset: 0.6 },
-        { transform: 'translate(0,0)' },
+        { transform: 'translate(0,0) scale(1)' },
+        { transform: `translate(${-tx * 0.28}px, ${-ty * 0.28}px) scale(1.08, 0.9)`, offset: 0.3 },
+        { transform: `translate(${tx}px, ${ty}px) scale(0.94, 1.08)`, offset: 0.48 },
+        { transform: `translate(${tx}px, ${ty}px) scale(1.06, 0.95)`, offset: 0.66 },
+        { transform: 'translate(0,0) scale(1)' },
       ],
-      { duration: this.ms(300), easing: 'ease-in-out' },
+      { duration: this.ms(460), easing: 'ease-in-out' },
     );
-    await sleep(this.ms(180));
-    void anim;
+    await sleep(this.ms(230));
+  }
+
+  /** Disparo: toma aire y da el culatazo al soltar. */
+  private async recoil(el: HTMLElement | undefined, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+    const body = el?.querySelector<HTMLElement>('.body');
+    if (!body || this.calm) return;
+    const a = this.st.center(from.x, from.y);
+    const b = this.st.center(to.x, to.y);
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ux = ((b.x - a.x) / d) * this.st.cell * 0.12;
+    const uy = ((b.y - a.y) / d) * this.st.cell * 0.12;
+    body.animate(
+      [
+        { transform: 'translate(0,0) scale(1)' },
+        { transform: `translate(${-ux * 0.6}px, ${-uy * 0.6}px) scale(1.06, 0.92)`, offset: 0.45 },
+        { transform: `translate(${ux}px, ${uy}px) scale(0.95, 1.06)`, offset: 0.6 },
+        { transform: 'translate(0,0) scale(1)' },
+      ],
+      { duration: this.ms(360), easing: 'ease-out' },
+    );
+    await sleep(this.ms(190));
   }
 
   private lightning(from: { x: number; y: number }, to: { x: number; y: number }, color = '#9fd8ff'): void {
@@ -289,16 +355,22 @@ export class Fx {
       case 'deploy': {
         const el = st.placeUnit(e.unit, e.x, e.y);
         this.sfx('deploy');
+        // Cae estirada, se aplasta al tocar el suelo y rebota.
         el?.querySelector<HTMLElement>('.body')?.animate(
-          [
-            { transform: 'translateY(-40%) scale(1.35)', opacity: 0 },
-            { transform: 'translateY(4%) scale(0.95)', opacity: 1, offset: 0.7 },
-            { transform: 'none', opacity: 1 },
-          ],
-          { duration: this.ms(340), easing: 'ease-out' },
+          this.calm
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [
+                { transform: 'translateY(-85%) scale(0.82, 1.24)', opacity: 0 },
+                { transform: 'translateY(-30%) scale(0.86, 1.2)', opacity: 1, offset: 0.35 },
+                { transform: 'translateY(0) scale(1.26, 0.72)', offset: 0.58 },
+                { transform: 'translateY(-9%) scale(0.94, 1.08)', offset: 0.78 },
+                { transform: 'translateY(0) scale(1)', opacity: 1 },
+              ],
+          { duration: this.ms(480), easing: 'ease-out' },
         );
-        this.burst(e.x, e.y, TEAM_COLORS[e.owner], 1.3);
-        await this.wait(300);
+        el?.querySelector<HTMLElement>('.ped')?.animate([{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)', opacity: 1 }], { duration: this.ms(300), easing: 'ease-out' });
+        window.setTimeout(() => this.burst(e.x, e.y, TEAM_COLORS[e.owner], 1.3), this.ms(260));
+        await this.wait(440);
         break;
       }
       case 'move': {
@@ -311,22 +383,33 @@ export class Fx {
         this.sfx('stomp');
         v?.querySelector<HTMLElement>('.body')?.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.3,0.2)', opacity: 0 }], { duration: this.ms(260), fill: 'forwards' });
         this.burst(e.x, e.y, '#ffb347', 1.6);
-        this.float(e.x, e.y, '¡Pisotón!', 'info');
+        this.float(e.x, e.y, '', 'info', 0, 0, IC.spark);
         await this.wait(260);
         st.removeUnitEl(e.victim);
         break;
       }
       case 'attack': {
         const el = st.unitEl(e.unit);
-        this.sfx(e.style);
+        // Mira a lo que apunta y pone cara de atacar; al terminar vuelve a mirar al rival.
+        st.aim(e.unit, e.from, e.to);
+        st.pose(e.unit, 'attack');
+        window.setTimeout(() => {
+          st.pose(e.unit, null);
+          st.aim(e.unit);
+        }, this.ms(620));
         if (e.style === 'quake') {
+          await this.wait(140);
+          this.sfx(e.style);
           this.burst(e.from.x, e.from.y, '#ffb347', 3.2, 520);
           this.shakeBoard(1);
-          await this.lunge(el, e.from, e.from);
+          this.glow(el, '#ffb347');
+          await this.wait(180);
         } else if (MELEE.includes(e.style)) {
+          window.setTimeout(() => this.sfx(e.style), this.ms(190));
           await this.lunge(el, e.from, e.to);
         } else {
-          this.glow(el, '#ffffff');
+          await this.recoil(el, e.from, e.to);
+          this.sfx(e.style);
           await this.projectile(e.style, e.from, e.to);
         }
         break;
@@ -336,11 +419,17 @@ export class Fx {
         const el = isUnit ? st.unitEl(e.target.id) : st.crystalEl(e.target.id);
         const cls = e.kind === 'mag' ? 'dmg mag' : e.kind === 'poison' ? 'dmg mag' : 'dmg';
         this.flash(el, e.kind === 'mag' ? '#c58cff' : '#ff4040');
+        this.spark(e.x, e.y, e.kind === 'mag' || e.kind === 'poison' ? '#d7b3ff' : '#ffffff');
         this.float(e.x, e.y, `−${e.amount}`, cls);
         this.sfx(isUnit ? 'hit' : 'crystalHit');
-        if (isUnit) st.updateUnit(e.target.id, { hp: e.hp, maxHp: e.maxHp });
-        else st.updateCrystal(e.target.id, e.hp, e.maxHp);
-        await this.wait(next && (next.t === 'damage' || next.t === 'chain') ? 90 : 220);
+        if (isUnit) {
+          const id = e.target.id;
+          st.pose(id, 'hurt');
+          window.setTimeout(() => st.pose(id, null), this.ms(420));
+          st.updateUnit(id, { hp: e.hp, maxHp: e.maxHp });
+        } else st.updateCrystal(e.target.id, e.hp, e.maxHp);
+        // Pausa breve en el impacto: el golpe pesa.
+        await this.wait(next && (next.t === 'damage' || next.t === 'chain') ? 110 : 260);
         break;
       }
       case 'heal': {
@@ -358,14 +447,16 @@ export class Fx {
         st.updateUnit(e.unit, { ko: false, hp: e.hp, maxHp: e.maxHp });
         this.glow(st.unitEl(e.unit), '#ffe066');
         this.burst(e.x, e.y, '#ffe066', 1.7, 560);
-        this.float(e.x, e.y, '¡En pie!', 'heal');
+        this.float(e.x, e.y, '', 'heal', 0, 0, IC.heart);
         this.sfx('revive');
+        st.pose(e.unit, 'cheer');
+        window.setTimeout(() => st.pose(e.unit, null), this.ms(700));
         await this.wait(420);
         break;
       }
       case 'ko': {
         st.updateUnit(e.unit, { ko: true, hp: 0 });
-        this.float(e.x, e.y, 'KO', 'ko', 120, -this.st.cell * 0.2);
+        this.float(e.x, e.y, '', 'ko', 120, -this.st.cell * 0.2, IC.dizzy);
         this.sfx('ko');
         await this.wait(300);
         break;
@@ -376,7 +467,7 @@ export class Fx {
           const to = this.translateFor(e.to.x, e.to.y);
           const from = el.style.transform;
           el.animate([{ transform: from }, { transform: to }], { duration: this.ms(170), easing: 'cubic-bezier(.2,.9,.3,1.2)' });
-          el.style.transform = to;
+          st.setPos(el, e.to.x, e.to.y);
           await this.wait(170);
         }
         break;
@@ -392,7 +483,7 @@ export class Fx {
         this.burst(e.x, e.y, TEAM_COLORS[e.owner], 3, 700);
         this.shakeBoard(1.6);
         this.sfx('crystalBreak');
-        this.float(e.x, e.y, '¡Cristal roto!', 'ko', 150);
+        this.float(e.x, e.y, '', 'ko', 150, 0, IC.spark);
         await this.wait(750);
         break;
       }
@@ -417,15 +508,12 @@ export class Fx {
         icon.remove();
         this.glow(st.unitEl(e.unit), '#ffe066');
         st.refreshDecor(e.unit);
-        this.float(e.x, e.y, itemDef(e.item).name, 'info');
         await this.wait(160);
         break;
       }
       case 'aoe': {
         const def = itemDef(e.item);
-        const pal = PALETTES[def.faction];
         const color = def.faction === 'alba' ? '#ff7b2e' : def.faction === 'marea' ? '#4fd1e8' : def.faction === 'forja' ? '#ffb347' : '#c58cff';
-        void pal;
         this.area(e.x, e.y, color);
         this.sfx('aoe');
         if (def.aoe?.dmgType === 'phys' || def.faction === 'alba') this.shakeBoard(0.7);
@@ -437,7 +525,7 @@ export class Fx {
         if (e.reason === 'smash' || e.reason === 'stomp') {
           this.sfx('stomp');
           this.burst(e.x, e.y, '#ffb347', 1.4);
-          this.float(e.x, e.y, e.reason === 'smash' ? '¡Destrozado!' : '¡Pisotón!', 'info');
+          this.float(e.x, e.y, '', 'info', 0, 0, IC.spark);
         }
         el?.querySelector<HTMLElement>('.body')?.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.4) rotate(30deg)' }], { duration: this.ms(320), fill: 'forwards' });
         await this.wait(e.reason === 'expired' ? 200 : 260);
@@ -445,13 +533,13 @@ export class Fx {
         break;
       }
       case 'status':
-        this.float(e.x, e.y, STATUS_TEXT[e.status], 'info', 200, this.st.cell * 0.3);
+        this.float(e.x, e.y, '', 'info', 200, this.st.cell * 0.3, STATUS_ICON[e.status]);
         this.sfx('status');
         st.refreshDecor(e.unit);
         await this.wait(120);
         break;
       case 'refund':
-        this.float(e.x, e.y, '+1 acción', 'heal', 250, -this.st.cell * 0.3);
+        this.float(e.x, e.y, '+1', 'heal', 250, -this.st.cell * 0.3, IC.gem);
         this.sfx('refund');
         await this.wait(260);
         break;
@@ -462,9 +550,11 @@ export class Fx {
         this.sfx('discard');
         await this.wait(120);
         break;
+      case 'win':
+        st.cheer(e.player);
+        break;
       case 'turn':
       case 'draw':
-      case 'win':
         break;
     }
   }

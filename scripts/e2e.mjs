@@ -76,16 +76,6 @@ class Player {
         if (!c) return { ready: false, overlay: null };
         return { ready: c.ready(), overlay: c.overlay() };
       });
-      if (st.overlay === 'tutorial') {
-        if (!this.tutorialShot) {
-          this.tutorialShot = true;
-          await sleep(300);
-          await this.shot('introduccion');
-        }
-        await this.press('[data-act="tutorial-ok"]');
-        await sleep(200);
-        continue;
-      }
       if (st.overlay === 'result' || st.overlay === 'curtain' || st.ready) return st;
       await sleep(80);
     }
@@ -161,7 +151,7 @@ async function playGame({ name, viewport, touch, mode, factions, map, difficulty
   });
   await page.addInitScript(() => {
     if (!localStorage.getItem('cristalia.settings.v1')) {
-      localStorage.setItem('cristalia.settings.v1', JSON.stringify({ sound: true, volume: 0.5, fast: true, firstTurnAp: 3, showThreat: true, flip: true }));
+      localStorage.setItem('cristalia.settings.v1', JSON.stringify({ sound: true, volume: 0.5, fast: true, firstTurnAp: 3, showThreat: true, flip: true, guideDone: true, hints: false, games: 9 }));
     }
   });
   const pl = new Player(page, touch, name);
@@ -169,7 +159,11 @@ async function playGame({ name, viewport, touch, mode, factions, map, difficulty
   await page.goto(`${BASE}?e2e`);
   await page.waitForSelector('[data-screen="menu"]');
   await pl.shot('menu');
-  await pl.press(mode === 'ai' ? '[data-act="vs-ai"]' : '[data-act="local"]');
+  // Menú → elegir equipo → «más opciones», donde se fijan equipos, mapa y nivel.
+  await pl.press(mode === 'ai' ? '[data-act="play"]' : '[data-act="local"]');
+  await page.waitForSelector('[data-screen="pick"]');
+  await pl.shot('elegir');
+  await pl.press('[data-act="more"]');
   await page.waitForSelector('[data-screen="setup"]');
   await pl.press(`[data-faction="0:${factions[0]}"]`);
   await pl.press(`[data-faction="1:${factions[1]}"]`);
@@ -227,6 +221,12 @@ async function checkScreens({ name, viewport, touch }) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  // Sin la primera batalla guiada ni pistas: aquí se prueban las pantallas y el guardado.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('cristalia.settings.v1')) {
+      localStorage.setItem('cristalia.settings.v1', JSON.stringify({ sound: true, volume: 0.5, fast: false, firstTurnAp: 3, showThreat: true, flip: true, guideDone: true, hints: false, games: 9 }));
+    }
+  });
   const pl = new Player(page, touch, `${name}-pantallas`);
   await page.goto(`${BASE}?e2e`);
   await page.waitForSelector('[data-screen="menu"]');
@@ -267,7 +267,8 @@ async function checkScreens({ name, viewport, touch }) {
   await pl.press('[data-act="back"]');
   await page.waitForSelector('[data-screen="menu"]');
   // Autoguardado: empieza una partida, recarga y continúa.
-  await pl.press('[data-act="vs-ai"]');
+  await pl.press('[data-act="play"]');
+  await pl.press('[data-act="more"]');
   await pl.press('[data-first="0"]');
   await pl.press('[data-act="start"]');
   await page.waitForSelector('.game');
@@ -297,11 +298,11 @@ async function checkScreens({ name, viewport, touch }) {
   // Con una partida guardada, empezar otra pide confirmación; cancelar la conserva.
   await pl.press('[data-act="menu"]');
   await pl.press('[data-act="quit"]');
-  await pl.press('[data-act="vs-ai"]');
-  await pl.press('[data-act="start"]');
+  await pl.press('[data-act="new"]');
+  await pl.press('[data-act="go"]');
   await page.waitForSelector('[data-act="dlg-cancel"]', { timeout: 5000 }).catch(() => errors.push('No avisó antes de sobrescribir la partida'));
   await pl.press('[data-act="dlg-cancel"]');
-  if (!(await page.$('[data-screen="setup"]'))) errors.push('Cancelar no volvió a la preparación');
+  if (!(await page.$('[data-screen="pick"]'))) errors.push('Cancelar no volvió a elegir equipo');
   await page.goBack();
   await page.waitForSelector('[data-screen="menu"]', { timeout: 5000 }).catch(() => errors.push('Atrás no volvió al menú'));
   if (!(await page.$('[data-act="continue"]'))) errors.push('La partida guardada se perdió');

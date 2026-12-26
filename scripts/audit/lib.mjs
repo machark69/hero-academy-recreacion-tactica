@@ -70,7 +70,11 @@ export const VIEWPORTS = {
   escritorio: { width: 1280, height: 800, touch: false },
 };
 
-export const DEFAULT_SETTINGS = { sound: false, volume: 0.5, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: true };
+/** Ajustes de partida: jugador que ya terminó la primera batalla guiada y con las pistas apagadas, para que nada se mueva solo. */
+export const DEFAULT_SETTINGS = { sound: false, volume: 0.5, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: true, guideDone: true, hints: false, games: 9 };
+
+/** Ajustes de quien abre el juego por primera vez. */
+export const FIRST_RUN = { tutorialSeen: false, guideDone: false, hints: true, games: 0 };
 
 /**
  * Abre el juego con unos ajustes y, si se quiere, una partida guardada.
@@ -90,6 +94,8 @@ export async function open(base, { settings = {}, save = null, viewport = VIEWPO
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => {
+    // Con `sw: false` es el propio Playwright quien bloquea el service worker: ese aviso no es del juego.
+    if (m.text().includes('Service Worker registration blocked by Playwright')) return;
     if (m.type() === 'error' || m.type() === 'warning') errors.push(`console.${m.type()}: ${m.text()}`);
   });
   await page.addInitScript(
@@ -123,6 +129,13 @@ export async function waitReady(page, timeout = 60_000) {
   throw new Error('la partida no quedó lista para jugar');
 }
 
+/** Espera a que terminen las animaciones de entrada (las de ambiente, que no acaban nunca, no cuentan). */
+export async function settle(page, extra = 150) {
+  await sleep(120);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  await sleep(extra);
+}
+
 export const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
 /**
@@ -135,6 +148,11 @@ export function visibleText() {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
       const s = getComputedStyle(e);
       if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) return false;
+      // Texto solo para lectores de pantalla: una caja de 1 px que recorta su contenido.
+      if (s.overflow !== 'visible' || s.clipPath !== 'none') {
+        const r = e.getBoundingClientRect();
+        if (r.width <= 1.5 || r.height <= 1.5) return false;
+      }
     }
     return true;
   };

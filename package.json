@@ -14,7 +14,10 @@
     "simulate": "tsx scripts/simulate.ts",
     "docs": "tsx scripts/gen-docs.ts",
     "e2e": "node scripts/e2e.mjs",
-    "store": "node scripts/store-assets.mjs"
+    "store": "node scripts/store-assets.mjs",
+    "audit:palabras": "node scripts/audit/palabras.mjs",
+    "audit:jerarquia": "node scripts/audit/jerarquia.mjs",
+    "audit:guia": "node scripts/audit/solo-late.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
@@ -25,7 +28,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/grandstander": "^6.0.0",
     "@fontsource/nunito": "^5.3.1"
   }
 }

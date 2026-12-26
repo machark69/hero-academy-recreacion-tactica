@@ -144,7 +144,7 @@ npx cap add ios          # solo en un Mac
 - **El identificador (`com.tudominio.cristalia`) no se puede cambiar** una vez publicado. Usa
   un dominio que controles.
 - **Iconos y pantalla de carga:** genéralos con `@capacitor/assets` a partir de
-  `store/icon-1024.png`, con fondo `#141831`. Sigue la guía oficial
+  `store/icon-1024.png`, con fondo `#ffd98a`. Sigue la guía oficial
   [*Splash Screens and Icons*](https://capacitorjs.com/docs/guides/splash-screens-and-icons).
 - **Orientación:** deja vertical y horizontal. El juego se adapta a las dos y respeta la muesca
   en los cuatro lados.

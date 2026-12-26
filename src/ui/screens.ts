@@ -1,14 +1,17 @@
-// Pantallas fuera de la partida: menú, preparación, reglas/enciclopedia y ajustes.
-import {
-  AP_PER_TURN, CRYSTAL_HP, EROSION_STEP, EROSION_TURN, FACTIONS, HAND_SIZE, itemDef, MAPS, parseMap, TILE_ASSAULT, unitDef,
-} from '../engine';
+// Pantallas fuera de la partida: menú, elegir equipo, más opciones, álbum («cómo se juega») y ajustes.
+// Regla de la casa: un solo botón principal por pantalla, y las palabras justas.
+import { AP_PER_TURN, EROSION_STEP, EROSION_TURN, FACTIONS, factionDef, HAND_SIZE, itemDef, MAPS, parseMap, unitDef } from '../engine';
 import type { PlayerId } from '../engine';
 import { DIFFICULTIES, type Difficulty } from '../ai/levels';
 import { audio } from './audio';
-import { crystalSVG, itemSVG, logoSVG, ROLE_NAMES, TEAM_COLORS, TILE_INFO, tileIcon, unitSVG } from './art';
+import { crystalSVG, IC, itemSVG, logoSVG, pedestalSVG, portraitSVG, ROLE_NAMES, TEAM_COLORS, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
+import { CAST, itemShort, leaderOf } from './cast';
 import { h, svgEl, tk } from './dom';
+import { enliven } from './life';
+import { puppetSVG } from './puppets';
 import type { Mode, Settings } from './storage';
-import { abilityBlock, itemKindName, unitStatsGrid } from './text';
+import { abilityBlock, itemBlock, unitStatsGrid } from './text';
+import { skyHTML } from './world';
 
 export interface SetupChoice {
   mode: Mode;
@@ -18,16 +21,30 @@ export interface SetupChoice {
   first: PlayerId | 'random';
 }
 
-const BACK = '<svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+type Click = () => void;
 
-function topbar(title: string, onBack: () => void): HTMLElement {
-  return h(
-    'div',
-    { class: 'topbar' },
-    h('button', { class: 'btn ghost icon', 'aria-label': 'Volver', 'data-act': 'back', html: BACK, onclick: () => { audio.play('click'); onBack(); } }),
-    h('h2', null, title),
-  );
+const tap = (fn: Click, sound: Parameters<typeof audio.play>[0] = 'click') => () => {
+  audio.unlock();
+  audio.play(sound);
+  fn();
+};
+
+/** Botón con icono y una o dos palabras. `primary` solo puede haber uno por pantalla. */
+export function button(kind: 'primary' | 'second' | 'danger', act: string, icon: string, label: string, onclick: Click, extra = ''): HTMLButtonElement {
+  return h('button', { class: `btn ${kind}${extra ? ` ${extra}` : ''}`, 'data-act': act, onclick }, tk(icon, 'ic'), h('span', null, label));
 }
+
+/** Botón terciario: solo icono, con su nombre para el lector de pantalla. */
+export function iconButton(act: string, icon: string, label: string, onclick: Click, extra = ''): HTMLButtonElement {
+  return h('button', { class: `btn icon${extra ? ` ${extra}` : ''}`, 'data-act': act, 'aria-label': label, title: label, html: icon, onclick });
+}
+
+function topbar(title: string, onBack: Click, right: HTMLElement | null = null, sr = false): HTMLElement {
+  return h('div', { class: 'topbar' }, iconButton('back', IC.back, 'Volver', tap(onBack)), h('h2', { class: sr ? 'sr' : '' }, title), right ?? h('span', { class: 'topbar-gap' }));
+}
+
+/** Figura grande sin pedestal, mirando a la derecha (o a la izquierda con `flip`). */
+const hero = (id: string, cls = '') => h('span', { class: `hero ${cls}`, html: puppetSVG(id, unitDef(id).faction, { lod: 1 }) });
 
 // ───────────── Diálogos ─────────────
 
@@ -35,21 +52,20 @@ function topbar(title: string, onBack: () => void): HTMLElement {
  * Ventana modal sobre la pantalla actual: el resto queda inerte, Escape cierra, el foco no sale de ella y vuelve
  * adonde estaba al cerrarla. Devuelve una función para cerrarla.
  */
-function modal(host: HTMLElement, content: HTMLElement, onEscape: () => void): () => void {
+function modal(host: HTMLElement, content: HTMLElement, onEscape: Click, kind = 'dialog'): () => void {
   const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const others = [...host.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
   for (const el of others) el.inert = true;
   const title = content.querySelector('h2');
   if (title) title.id = 'dlg-title';
-  const ov = h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': title ? 'dlg-title' : null, tabindex: -1 }, content);
-  const onKey = (e: KeyboardEvent) => {
+  const ov = h('div', { class: 'overlay', 'data-kind': kind, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': title ? 'dlg-title' : null, tabindex: -1 }, content);
+  ov.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       onEscape();
     }
-  };
-  ov.addEventListener('keydown', onKey);
+  });
   host.append(ov);
   requestAnimationFrame(() => (ov.querySelector<HTMLElement>('[data-autofocus]') ?? ov.querySelector<HTMLElement>('button') ?? ov).focus({ preventScroll: true }));
   return () => {
@@ -59,91 +75,132 @@ function modal(host: HTMLElement, content: HTMLElement, onEscape: () => void): (
   };
 }
 
-/** Pregunta de sí o no. El foco empieza en «cancelar», la opción segura. */
-export function confirmDialog(host: HTMLElement, o: { title: string; text: string; ok: string; cancel?: string; danger?: boolean }): Promise<boolean> {
+/** Pregunta de sí o no. El foco empieza en «volver», la opción segura, que es también el botón principal. */
+export function confirmDialog(host: HTMLElement, o: { title: string; text: string; ok: string; cancel?: string }): Promise<boolean> {
   return new Promise((resolve) => {
-    let close = () => {};
+    let close: Click = () => {};
     const done = (v: boolean) => {
       close();
       resolve(v);
     };
+    const cancel = button('primary', 'dlg-cancel', IC.back, o.cancel ?? 'Volver', () => done(false));
+    cancel.setAttribute('data-autofocus', '');
     close = modal(
       host,
-      h(
-        'div',
-        { class: 'modal' },
-        h('h2', null, o.title),
-        h('p', null, o.text),
-        h(
-          'div',
-          { class: 'col' },
-          h('button', { class: `btn ${o.danger ? 'danger' : 'primary'}`, 'data-act': 'dlg-ok', onclick: () => done(true) }, o.ok),
-          h('button', { class: 'btn ghost', 'data-act': 'dlg-cancel', 'data-autofocus': '', onclick: () => done(false) }, o.cancel ?? 'Cancelar'),
-        ),
-      ),
+      h('div', { class: 'modal' }, h('h2', null, o.title), h('p', null, o.text), cancel, h('div', { class: 'row' }, button('danger', 'dlg-ok', IC.check, o.ok, () => done(true), 'small'))),
       () => done(false),
+      'confirm',
     );
   });
 }
 
 /** Ventana informativa con un botón para cerrarla. */
-function infoDialog(host: HTMLElement, title: string, body: HTMLElement): void {
-  let close = () => {};
-  close = modal(
-    host,
-    h('div', { class: 'modal wide' }, h('h2', null, title), body, h('button', { class: 'btn primary', 'data-act': 'dlg-ok', onclick: () => close() }, 'Cerrar')),
-    () => close(),
-  );
+function infoDialog(host: HTMLElement, title: string, body: HTMLElement, kind: string, cls = ''): void {
+  let close: Click = () => {};
+  close = modal(host, h('div', { class: `modal ${cls}` }, h('h2', null, title), body, button('primary', 'dlg-ok', IC.check, 'Listo', () => close())), () => close(), kind);
 }
+
+const host = (el: HTMLElement) => document.getElementById('app') ?? el;
 
 // ───────────── Menú ─────────────
 
 export function menuScreen(o: {
   hasSave: boolean;
-  onContinue: () => void;
-  onAi: () => void;
-  onLocal: () => void;
-  onRules: () => void;
-  onSettings: () => void;
+  onContinue: Click;
+  onPlay: Click;
+  onLocal: Click;
+  onRules: Click;
+  onSettings: Click;
   /** Hay una versión nueva descargada: al aceptarla se recarga el juego. */
-  onUpdate?: () => void;
+  onUpdate?: Click;
   /** Aviso de una sola vez (p. ej. una partida guardada que no se pudo abrir). */
   notice?: string;
+  /** Primera vez: el botón de jugar late para que se vea dónde tocar. */
+  first?: boolean;
 }): HTMLElement {
-  const parade = h('div', { class: 'parade' });
-  FACTIONS.forEach((f, i) => parade.append(h('span', { class: 'tk', html: unitSVG(f.units[4], (i % 2) as 0 | 1, { badge: false }) })));
-  const click = (fn: () => void) => () => {
-    audio.unlock();
-    audio.play('click');
-    fn();
-  };
-  return h(
+  // Las cuatro capitanas en la colina: las de la derecha miran hacia el centro.
+  const hill = h('div', { class: 'hill', 'aria-hidden': 'true' });
+  FACTIONS.forEach((f, i) => hill.append(hero(leaderOf(f.id), `h${i}${i > 1 ? ' flip' : ''}`)));
+  enliven(hill, 900);
+  const cta = h('div', { class: 'cta' });
+  if (o.hasSave) cta.append(button('primary', 'continue', IC.play, 'Seguir', tap(o.onContinue), 'giant'), button('second', 'new', IC.spark, 'Nueva', tap(o.onPlay)));
+  else cta.append(button('primary', 'play', IC.play, 'Jugar', tap(o.onPlay), 'giant'));
+  if (o.first) cta.querySelector('.primary')?.setAttribute('data-next', '');
+  cta.append(button('second', 'local', IC.two, '2 jugadores', tap(o.onLocal)));
+  const root = h(
     'div',
     { class: 'screen menu', 'data-screen': 'menu' },
-    o.onUpdate
-      ? h('div', { class: 'notice update', role: 'status' }, h('span', null, 'Hay una versión nueva de Cristalia.'), h('button', { class: 'btn primary small', 'data-act': 'update', onclick: click(o.onUpdate) }, 'Actualizar'))
-      : null,
+    h('div', { class: 'corner' }, iconButton('rules', IC.book, 'Cómo se juega', tap(o.onRules)), iconButton('settings', IC.gear, 'Ajustes', tap(o.onSettings))),
+    o.onUpdate ? h('div', { class: 'notice update', role: 'status' }, h('span', null, 'Hay una versión nueva.'), button('second', 'update', IC.turn, 'Actualizar', tap(o.onUpdate), 'small')) : null,
     o.notice ? h('div', { class: 'notice', role: 'status' }, o.notice) : null,
-    h('div', { class: 'logo' }, svgEl(logoSVG()), h('h1', null, 'CRISTALIA'), h('div', { class: 'tag' }, 'Duelo táctico por turnos · 5 acciones · 2 cristales')),
-    h(
-      'div',
-      { class: 'buttons' },
-      o.hasSave ? h('button', { class: 'btn primary', 'data-act': 'continue', onclick: click(o.onContinue) }, 'Continuar partida') : null,
-      h('button', { class: `btn ${o.hasSave ? '' : 'primary'}`, 'data-act': 'vs-ai', onclick: click(o.onAi) }, 'Jugar contra la IA'),
-      h('button', { class: 'btn', 'data-act': 'local', onclick: click(o.onLocal) }, 'Dos jugadores (mismo dispositivo)'),
-      h('button', { class: 'btn ghost', 'data-act': 'rules', onclick: click(o.onRules) }, 'Cómo se juega · Facciones'),
-      h('button', { class: 'btn ghost', 'data-act': 'settings', onclick: click(o.onSettings) }, 'Ajustes'),
-    ),
-    parade,
-    h('div', { class: 'foot' }, 'Juego original · arte y sonido generados por código · funciona sin conexión'),
+    h('div', { class: 'logo' }, svgEl(logoSVG()), h('h1', null, 'Cristalia')),
+    hill,
+    cta,
   );
+  root.insertAdjacentHTML('afterbegin', skyHTML());
+  return root;
 }
 
-// ───────────── Preparación ─────────────
+// ───────────── Elegir equipo ─────────────
+
+/**
+ * Elegir equipo es tocar a una de las cuatro capitanas. La elegida sale al frente y dice su frase;
+ * «¡Vamos!» empieza. El resto de opciones queda detrás del icono de «más opciones».
+ */
+export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; onGo: (faction: string) => void; onMore: Click; onBack: Click }): HTMLElement {
+  let cur = FACTIONS.some((f) => f.id === o.initial) ? o.initial! : FACTIONS[0].id;
+  const stage = h('div', { class: 'pstage' });
+  const picks = h('div', { class: 'picks', role: 'group', 'aria-label': `Equipo ${TEAM_NAMES[o.team].toLowerCase()}: elige capitana` });
+  const render = (announce = false) => {
+    const f = factionDef(cur);
+    const lead = leaderOf(cur);
+    const fig = hero(lead, `big${o.team === 1 ? ' flip' : ''}`);
+    stage.replaceChildren(
+      h('div', { class: 'bubble', 'aria-hidden': 'true' }, CAST[lead].phrase),
+      h('div', { class: 'pfig', 'aria-hidden': 'true' }, h('span', { class: 'pped', html: pedestalSVG(o.team) }), fig),
+      h('h2', { 'aria-live': announce ? 'polite' : 'off' }, f.name),
+    );
+    const hadFocus = picks.contains(document.activeElement);
+    picks.replaceChildren(
+      ...FACTIONS.map((x) =>
+        h('button', {
+          class: `pick${x.id === cur ? ' sel' : ''}`,
+          'data-faction': x.id,
+          'aria-label': x.name,
+          'aria-pressed': String(x.id === cur),
+          html: portraitSVG(leaderOf(x.id), o.team),
+          onclick: () => {
+            if (cur === x.id) return;
+            audio.unlock();
+            audio.play('select');
+            cur = x.id;
+            render(true);
+          },
+        }),
+      ),
+    );
+    if (hadFocus) picks.querySelector<HTMLElement>('.sel')?.focus();
+  };
+  render();
+  enliven(stage, 1100);
+  const root = h(
+    'div',
+    { class: `screen pick p${o.team}`, 'data-screen': 'pick', style: { '--team': TEAM_COLORS[o.team] } },
+    topbar(`Equipo ${TEAM_NAMES[o.team].toLowerCase()}`, o.onBack, iconButton('more', IC.sliders, 'Más opciones', tap(o.onMore)), true),
+    stage,
+    picks,
+    h('div', { class: 'cta' }, button('primary', 'go', IC.play, '¡Vamos!', tap(() => o.onGo(cur), 'turn'), 'giant')),
+  );
+  if (o.first) root.querySelector('[data-act="go"]')?.setAttribute('data-next', '');
+  root.insertAdjacentHTML('afterbegin', skyHTML());
+  return root;
+}
+
+// ───────────── Más opciones ─────────────
 
 function minimap(mapId: string): HTMLElement {
   const m = parseMap(mapId);
-  const grid = h('div', { class: 'minimap' });
+  const grid = h('div', { class: 'minimap', 'aria-hidden': 'true' });
   for (let y = 0; y < 5; y++) {
     for (let x = 0; x < 9; x++) {
       const c = m.cells[y * 9 + x];
@@ -158,7 +215,9 @@ function minimap(mapId: string): HTMLElement {
   return grid;
 }
 
-export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c: SetupChoice) => void, onBack: () => void): HTMLElement {
+const DICE = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="14" width="72" height="72" rx="18" fill="#fff4d9" stroke="#2b1a3d" stroke-width="5"/><circle cx="36" cy="36" r="7" fill="#2b1a3d"/><circle cx="64" cy="64" r="7" fill="#2b1a3d"/><circle cx="64" cy="36" r="7" fill="#2b1a3d"/><circle cx="36" cy="64" r="7" fill="#2b1a3d"/><circle cx="50" cy="50" r="7" fill="#2b1a3d"/></svg>`;
+
+export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c: SetupChoice) => void, onBack: Click): HTMLElement {
   const choice: SetupChoice = {
     mode,
     factions: [last.factions?.[0] ?? 'alba', last.factions?.[1] ?? 'random'],
@@ -166,56 +225,46 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
     difficulty: last.difficulty ?? 'medium',
     first: last.first ?? 'random',
   };
+  if (choice.factions[0] === 'random') choice.factions[0] = 'alba';
   const ai = mode === 'ai';
-  const root = h('div', { class: 'screen', 'data-screen': 'setup' });
+  const root = h('div', { class: 'screen setup', 'data-screen': 'setup' });
   const inner = h('div', { class: 'screen-inner' });
   root.append(inner);
 
-  const factionGrid = (p: 0 | 1, allowRandom: boolean) => {
-    const grid = h('div', { class: 'factions' });
+  const factionRow = (p: 0 | 1, allowRandom: boolean) => {
+    const row = h('div', { class: `frow p${p}`, role: 'group', 'aria-label': `Equipo ${TEAM_NAMES[p].toLowerCase()}` });
     const render = () => {
-      grid.replaceChildren();
+      const hadFocus = row.contains(document.activeElement);
       const opts = [...FACTIONS.map((f) => f.id), ...(allowRandom ? ['random'] : [])];
-      for (const id of opts) {
-        const sel = choice.factions[p] === id;
-        if (id === 'random') {
-          grid.append(
-            h(
-              'button',
-              { class: `fcard ${sel ? 'sel' : ''}`, 'data-faction': `${p}:random`, 'data-badge': 'Elegida', style: { '--accent': TEAM_COLORS[p] } as unknown as Record<string, string>, onclick: () => pick('random') },
-              h('span', { class: 'tk', html: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#262b4d" stroke="#141018" stroke-width="3"/><text x="50" y="66" text-anchor="middle" font-size="48" font-weight="900" fill="#ffcf5a" font-family="Nunito, sans-serif">?</text></svg>' }),
-              h('b', null, 'Aleatoria'),
-              h('small', null, 'Sorpresa al empezar'),
-            ),
+      row.replaceChildren(
+        ...opts.map((id) => {
+          const sel = choice.factions[p] === id;
+          const name = id === 'random' ? 'Al azar' : factionDef(id).name;
+          return h(
+            'button',
+            {
+              class: `fopt${sel ? ' sel' : ''}`,
+              'data-faction': `${p}:${id}`,
+              'aria-pressed': String(sel),
+              onclick: () => {
+                audio.play('select');
+                choice.factions[p] = id;
+                render();
+              },
+            },
+            tk(id === 'random' ? DICE : portraitSVG(leaderOf(id), p), 'tk'),
+            h('b', null, name),
           );
-          continue;
-        }
-        const f = FACTIONS.find((k) => k.id === id)!;
-        const roster = h('div', { class: 'roster' });
-        for (const u of f.units) roster.append(h('span', { class: 'tk', title: unitDef(u).name, html: unitSVG(u, p, { badge: false }) }));
-        const card = h(
-          'button',
-          { class: `fcard ${sel ? 'sel' : ''}`, 'data-faction': `${p}:${id}`, 'data-badge': 'Elegida', onclick: () => pick(id) },
-          h('span', { class: 'tk', html: unitSVG(f.units[4], p, { badge: false }) }),
-          h('b', { style: { color: f.color } }, f.name),
-          h('small', null, `${f.style}. «${f.motto}»`),
-          roster,
-        );
-        card.style.setProperty('--accent', TEAM_COLORS[p]);
-        grid.append(card);
-      }
-    };
-    const pick = (id: string) => {
-      audio.play('select');
-      choice.factions[p] = id;
-      render();
+        }),
+      );
+      if (hadFocus) row.querySelector<HTMLElement>('.sel')?.focus();
     };
     render();
-    return grid;
+    return row;
   };
 
-  const chips = <T extends string | number>(items: { id: T; name: string; desc?: string }[], get: () => T, set: (v: T) => void, attr: string) => {
-    const wrap = h('div', { class: `chips ${items.some((it) => it.desc) ? 'rich' : ''}` });
+  const chips = <T extends string | number>(items: { id: T; name: string; desc?: string }[], get: () => T, set: (v: T) => void, attr: string, label: string) => {
+    const wrap = h('div', { class: 'chips', role: 'group', 'aria-label': label });
     const render = () => {
       const hadFocus = wrap.contains(document.activeElement);
       wrap.replaceChildren(
@@ -223,8 +272,9 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
           h(
             'button',
             {
-              class: `chip ${get() === it.id ? 'sel' : ''}`,
+              class: `chip${get() === it.id ? ' sel' : ''}`,
               'aria-pressed': String(get() === it.id),
+              title: it.desc,
               [`data-${attr}`]: String(it.id),
               onclick: () => {
                 audio.play('select');
@@ -233,7 +283,6 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
               },
             },
             it.name,
-            it.desc ? h('small', null, it.desc) : null,
           ),
         ),
       );
@@ -243,207 +292,182 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
     return wrap;
   };
 
-  const maps = h('div', { class: 'maps' });
+  const maps = h('div', { class: 'maps', role: 'group', 'aria-label': 'Mapa' });
   const renderMaps = () => {
+    const hadFocus = maps.contains(document.activeElement);
     maps.replaceChildren(
-      ...[...MAPS.map((m) => ({ id: m.id, name: m.name, desc: m.desc })), { id: 'random', name: 'Aleatorio', desc: 'Cualquiera de los tres campos.' }].map((m) =>
+      ...[...MAPS.map((m) => ({ id: m.id, name: m.name })), { id: 'random', name: 'Al azar' }].map((m) =>
         h(
           'button',
           {
-            class: `mapcard ${choice.mapId === m.id ? 'sel' : ''}`,
+            class: `mapcard m-${m.id}${choice.mapId === m.id ? ' sel' : ''}`,
             'data-map': m.id,
+            'aria-pressed': String(choice.mapId === m.id),
             onclick: () => {
               audio.play('select');
               choice.mapId = m.id;
               renderMaps();
             },
           },
-          m.id === 'random' ? h('div', { class: 'minimap random' }, ...Array.from({ length: 45 }, () => h('i'))) : minimap(m.id),
+          m.id === 'random' ? tk(DICE, 'tk dice') : minimap(m.id),
           h('b', null, m.name),
-          h('small', null, m.desc),
         ),
       ),
     );
+    if (hadFocus) maps.querySelector<HTMLElement>('.sel')?.focus();
   };
   renderMaps();
 
+  const sec = (title: string, body: HTMLElement, cls = '') => h('section', { class: `opt ${cls}` }, h('h3', null, title), body);
+  inner.append(topbar(ai ? 'Más opciones' : '2 jugadores', onBack), sec(ai ? 'Tú' : 'Azul', factionRow(0, false), 'p0'), sec(ai ? 'Rival' : 'Rojo', factionRow(1, true), 'p1'), sec('Mapa', maps));
+  if (ai) inner.append(sec('Nivel', chips(DIFFICULTIES.map((d) => ({ id: d.id, name: d.name, desc: d.desc })), () => choice.difficulty, (v) => (choice.difficulty = v), 'diff', 'Nivel del rival')));
   inner.append(
-    topbar(ai ? 'Partida contra la IA' : 'Dos jugadores', onBack),
-    h('h3', { class: 'section' }, ai ? 'Tu facción (azul)' : 'Facción del jugador Azul'),
-    factionGrid(0, false),
-    h('h3', { class: 'section' }, ai ? 'Facción de la IA (roja)' : 'Facción del jugador Rojo'),
-    factionGrid(1, true),
-    h('h3', { class: 'section' }, 'Campo de batalla'),
-    maps,
-  );
-  if (ai) {
-    inner.append(
-      h('h3', { class: 'section' }, 'Dificultad'),
-      chips(DIFFICULTIES.map((d) => ({ id: d.id, name: d.name, desc: d.desc })), () => choice.difficulty, (v) => (choice.difficulty = v), 'diff'),
-    );
-  }
-  inner.append(
-    h('h3', { class: 'section' }, 'Quién empieza'),
-    chips(
-      [
-        { id: 'random', name: 'Al azar' },
-        { id: '0', name: ai ? 'Yo' : 'Azul' },
-        { id: '1', name: ai ? 'La IA' : 'Rojo' },
-      ],
-      () => String(choice.first),
-      (v) => (choice.first = v === 'random' ? 'random' : (Number(v) as PlayerId)),
-      'first',
+    sec(
+      'Empieza',
+      chips(
+        [
+          { id: 'random', name: 'Al azar' },
+          { id: '0', name: ai ? 'Yo' : 'Azul' },
+          { id: '1', name: ai ? 'Rival' : 'Rojo' },
+        ],
+        () => String(choice.first),
+        (v) => (choice.first = v === 'random' ? 'random' : (Number(v) as PlayerId)),
+        'first',
+        'Quién empieza',
+      ),
     ),
-    h('div', { class: 'startbar' }, h('button', { class: 'btn primary', 'data-act': 'start', onclick: () => { audio.unlock(); audio.play('turn'); onStart(choice); } }, '¡A la batalla!')),
+    h('div', { class: 'startbar' }, button('primary', 'start', IC.play, '¡Vamos!', tap(() => onStart(choice), 'turn'), 'giant')),
   );
   return root;
 }
 
-// ───────────── Reglas y enciclopedia ─────────────
+// ───────────── Cómo se juega: cinco tarjetas y el álbum ─────────────
 
-function rulesTab(): HTMLElement {
-  const card = (title: string, ...body: (Node | string)[]) => h('div', { class: 'card' }, h('h3', { class: 'section', style: { marginTop: '0' } }, title), ...body);
-  const p = (html: string) => h('p', { html });
-  const ul = (...items: string[]) => h('ul', null, ...items.map((i) => h('li', { html: i })));
-  const tileRow = (kind: 'deploy' | 'power' | 'armor' | 'ward' | 'assault', extra = '') => {
-    const info = TILE_INFO[kind];
-    return h(
-      'div',
-      { class: 'tilerow' },
-      h('span', { class: 'tileicon', style: { background: `${info.color}22`, boxShadow: `inset 0 0 0 2px ${info.color}88` }, html: tileIcon(kind, kind === 'deploy' ? 0 : null) }),
-      h('div', { html: `<b>${info.name}.</b> ${info.desc}${extra}` }),
-    );
-  };
+/** Cinco tarjetas ilustradas: lo justo para jugar, con ocho palabras o menos cada una. */
+function howCards(): HTMLElement {
+  const arrow = h('span', { class: 'arr', html: IC.end });
+  const fig = (id: string, team: 0 | 1) => tk(portraitSVG(id, team), 'tk');
+  const card = (n: number, art: (Node | string)[], text: string) => h('li', { class: `how h${n}` }, h('div', { class: 'art', 'aria-hidden': 'true' }, ...art), h('p', null, text));
+  const gems = h('span', { class: 'gems', html: IC.gem.repeat(AP_PER_TURN) });
+  const tiles = h('span', { class: 'tiles' }, ...(['power', 'armor', 'ward', 'assault'] as const).map((k) => h('i', { class: `t-${k}`, html: tileIcon(k, null) })));
+  return h(
+    'ol',
+    { class: 'hows' },
+    card(1, [tk(crystalSVG(1, 1), 'tk cry'), arrow.cloneNode(true), tk(crystalSVG(1, 0.4), 'tk cry'), arrow.cloneNode(true), tk(crystalSVG(1, 0), 'tk cry')], 'Rompe los dos cristales rivales.'),
+    card(2, [gems], 'Tienes cinco acciones por turno.'),
+    card(3, [fig('alba_guardian', 0), arrow.cloneNode(true), h('i', { class: 't-deploy', html: tileIcon('deploy', 0) })], 'Saca figuras de tu mano.'),
+    card(4, [fig('alba_ballestera', 0), h('span', { class: 'arr hit', html: IC.sword }), fig('espinas_bestia', 1)], 'Toca una figura: mueve o ataca.'),
+    card(5, [tiles], 'Las casillas con dibujo ayudan.'),
+  );
+}
+
+/** Las reglas completas, para quien las quiera: frases de doce palabras o menos. */
+function fullRules(): HTMLElement {
+  const sec = (title: string, ...items: string[]) => h('section', null, h('h3', null, title), h('ul', null, ...items.map((i) => h('li', null, i))));
+  const tiles = h('section', null, h('h3', null, 'Casillas'));
+  for (const k of ['deploy', 'power', 'armor', 'ward', 'assault'] as const) {
+    const info = TILE_INFO[k];
+    tiles.append(h('div', { class: 'tilerow' }, h('span', { class: `tk tileicon t-${k}`, html: tileIcon(k, k === 'deploy' ? 0 : null) }), h('div', null, h('b', null, info.name), h('p', null, info.desc), ...info.more.split(/(?<=\.)\s+/).map((l) => h('p', { class: 'num' }, l)))));
+  }
   return h(
     'div',
-    { class: 'rules' },
-    card(
-      'Objetivo',
-      h('div', { class: 'ill' }, tk(crystalSVG(0, 1)), tk(crystalSVG(1, 0.5)), tk(crystalSVG(1, 0))),
-      p(`Cada jugador protege <b>dos cristales</b> de ${CRYSTAL_HP} de vida. Ganas si <b>destruyes los dos cristales rivales</b> o si el rival <b>se queda sin unidades</b> en pie en el tablero, en su mano y en su bolsa.`),
+    { class: 'frules' },
+    sec('Ganar', 'Rompe los dos cristales rivales.', 'O deja al rival sin figuras.'),
+    sec(
+      'Tu turno',
+      `Tienes ${AP_PER_TURN} acciones por turno.`,
+      'Quien empieza juega 3 en su primer turno.',
+      'Desplegar, mover, atacar, curar, usar o devolver: 1 acción.',
+      'Una misma figura puede actuar varias veces.',
+      'Puedes deshacer hasta que termines el turno.',
     ),
-    card(
-      `Tu turno: ${AP_PER_TURN} acciones`,
-      p(`Cada turno tienes <b>${AP_PER_TURN} acciones</b>. Cada una de estas cuesta 1 y puedes repetirlas y combinarlas como quieras (la misma unidad puede actuar varias veces):`),
-      ul(
-        '<b>Desplegar</b> una unidad de tu mano en una de tus casillas de despliegue.',
-        '<b>Mover</b> una unidad a cualquier casilla libre a su distancia de movimiento (contando en horizontal y vertical, sin diagonales). Salta por encima de lo que haya en medio.',
-        '<b>Atacar</b> a un enemigo o cristal dentro del alcance. Los ataques a distancia necesitan <b>línea de visión</b>.',
-        '<b>Curar o revivir</b> a un aliado (solo sanadores).',
-        '<b>Usar un objeto</b> de la mano: equipo, poción o hechizo.',
-        '<b>Devolver una ficha a la bolsa</b> para cambiarla por otra en el próximo robo.',
-      ),
-      p('Quien empieza la partida solo tiene <b>3 acciones</b> en su primer turno (se puede cambiar en Ajustes).'),
+    sec('Mano y bolsa', `Tu mano tiene ${HAND_SIZE} fichas: figuras y objetos.`, `Al terminar el turno robas hasta tener ${HAND_SIZE}.`, 'Devolver una ficha a la bolsa cuesta 1 acción.'),
+    sec('Mover', 'Se cuenta en horizontal y vertical, sin diagonales.', 'Salta por encima de lo que haya en medio.'),
+    sec(
+      'Atacar',
+      'Daño = poder × (1 − resistencia).',
+      'Hay daño físico y mágico; cada figura resiste distinto.',
+      'Los cristales no tienen resistencias.',
+      'Antes de confirmar ves el daño exacto.',
     ),
-    card(
-      'Mano y bolsa',
-      p(`Tienes una mano de <b>${HAND_SIZE} fichas</b> (unidades y objetos) sacadas de la bolsa de tu facción; la primera trae al menos 3 unidades. Al terminar el turno robas hasta volver a tener ${HAND_SIZE}. Cuando la bolsa se vacía, juegas con lo que te quede.`),
-    ),
-    card(
-      'Casillas especiales',
-      tileRow('deploy', ' Cada bando tiene dos, en su columna trasera; solo despliegas en las de tu color.'),
-      tileRow('power', ''),
-      tileRow('armor', ''),
-      tileRow('ward', ''),
-      tileRow('assault', ''),
-      p(`Fuerza, Bastión y Égida benefician a la unidad mientras esté encima. El Asedio (+${TILE_ASSAULT} por unidad) beneficia a todo tu bando.`),
-    ),
-    card(
+    sec(
       'Línea de visión',
-      p('Un ataque a distancia no puede atravesar <b>unidades enemigas en pie</b> ni <b>cristales enemigos</b>: tus aliados, los cuerpos derribados y los cristales rotos no estorban. La línea va del centro de una casilla al del objetivo y basta con que roce una casilla ocupada para cortarse.'),
-      p('A distancia 1 y en la diagonal inmediata siempre hay visión. Curar y usar objetos no la necesitan, y el tiro en parábola de la Morterista tampoco.'),
+      'Los tiros no atraviesan rivales en pie ni cristales rivales.',
+      'Aliados, caídos y cristales rotos no estorban.',
+      'A una casilla de distancia siempre hay visión.',
+      'Curar, los objetos y el mortero no la necesitan.',
     ),
-    card(
-      'Combate',
-      p('Daño = <b>poder × (1 − resistencia)</b>. Hay daño <b>físico</b> y <b>mágico</b>, y cada unidad tiene resistencia a cada tipo (máximo 90 %). Los cristales no tienen resistencias.'),
-      p('Antes de confirmar un ataque, curación u objeto verás una <b>vista previa exacta</b>: el daño, la curación y si alguien caerá. En el móvil, toca el objetivo y después <b>Confirmar</b> (o tócalo otra vez); con ratón, pasa por encima para ver la vista previa y haz clic.'),
-      p('Puedes <b>deshacer</b> cualquier acción del turno en curso. Al terminar el turno ya no hay vuelta atrás.'),
+    sec(
+      'Caídos',
+      'A 0 de vida, la figura cae pero ocupa su casilla.',
+      'Un sanador o una poción la levantan con su equipo.',
+      'Si alguien se mueve encima, la pisotea y desaparece.',
+      'Los sanadores no pisotean a los suyos: los levantan.',
+      'Nadie entra en el despliegue rival: ahí se remata atacando.',
+      'Desplegar sobre un caído en tu casilla lo pisotea.',
+      'Sin ayuda, desaparece al acabar el siguiente turno de su dueño.',
+      'Los hechizos de área destruyen a los rivales caídos.',
+      'Los caídos no cuentan para seguir en la partida.',
     ),
-    card(
-      'Derribos, revivir y pisotear',
-      h('div', { class: 'ill' }, tk(unitSVG('alba_guardian', 0)), h('span', { style: { fontSize: '1.6rem' } }, '→'), h('span', { class: 'tk', style: { filter: 'grayscale(1) brightness(.65)', transform: 'rotate(-14deg)' }, html: unitSVG('alba_guardian', 0) })),
-      ul(
-        'Una unidad a 0 de vida queda <b>derribada (KO)</b>: no actúa ni tapa la visión, pero ocupa la casilla.',
-        'Un <b>sanador</b> o una <b>poción</b> (desde cualquier parte) puede revivirla. Conserva su equipo.',
-        'Si cualquier unidad <b>se mueve encima</b> del cuerpo, lo <b>pisotea</b> y la elimina para siempre. Los sanadores no pisotean a los suyos: los reviven.',
-        'Nadie puede entrar en una casilla de despliegue rival, ni para pisotear: un cuerpo enemigo que esté ahí se destruye <b>atacándolo desde una casilla vecina</b>. Si despliegas en una casilla propia con un cuerpo encima, lo pisoteas.',
-        'Si nadie la revive, desaparece <b>al final del siguiente turno de su dueño</b>.',
-        'Los hechizos de área destruyen los cuerpos enemigos que ya estaban en el suelo.',
-        'Las unidades derribadas <b>no cuentan</b> para seguir en la partida: si un jugador no tiene unidades en pie ni en su mano o su bolsa, pierde.',
-      ),
-    ),
-    card(
+    tiles,
+    sec(
       'Objetos',
-      ul(
-        '<b>Equipo</b>: arma (+poder), armadura (+res. física), talismán (+res. mágica y vida) y otros. Se aplica a un aliado vivo, una pieza de cada tipo, para toda la partida.',
-        '<b>Pociones</b>: curan 1000 o reviven con 100, a cualquier distancia.',
-        '<b>Hechizos de área</b>: afectan a las 9 casillas alrededor del objetivo.',
-        '<b>Pergamino</b>: el siguiente ataque o curación de la unidad se triplica.',
-      ),
+      'Equipo: una pieza de cada tipo, para toda la partida.',
+      'Poción: cura o levanta, a cualquier distancia.',
+      'Hechizo de área: afecta a 9 casillas.',
+      'Pergamino: triplica el siguiente ataque o cura.',
     ),
-    card(
-      'Erosión (regla anti-bloqueo)',
-      p(`Desde el <b>turno ${EROSION_TURN}</b>, al empezar cada turno los cristales del jugador activo pierden vida: ${EROSION_STEP}, ${EROSION_STEP}, ${EROSION_STEP * 2}, ${EROSION_STEP * 2}, ${EROSION_STEP * 3}… Así ninguna partida se eterniza.`),
-    ),
-    card(
-      'Consejos',
-      ul(
-        'Pon una unidad en una casilla de Asedio antes de atacar cristales; protege los tuyos con tanques.',
-        'Tus tanques tapan la línea de visión de los tiradores rivales: úsalos de escudo.',
-        'Un sanador detrás de la línea vale oro: revivir cuesta 1 acción y devuelve una unidad entera.',
-        'Pisotea los cuerpos enemigos antes de que los revivan.',
-        'Toca una unidad rival para ver su alcance de amenaza (casillas rojas tenues).',
-      ),
-    ),
+    sec('Erosión', `Desde el turno ${EROSION_TURN}, tus cristales pierden vida cada turno.`, `Empieza en ${EROSION_STEP} y va subiendo.`),
   );
 }
 
-function factionTab(fid: string): HTMLElement {
-  const f = FACTIONS.find((k) => k.id === fid)!;
-  const units = h('div', { class: 'card' });
-  for (const u of f.units) {
-    const d = unitDef(u);
-    units.append(
-      h(
-        'div',
-        { class: 'unitrow' },
-        h('span', { class: 'tk', html: unitSVG(u, 0) }),
-        h('div', { class: 'uhead' }, h('b', null, d.name), h('small', null, `${ROLE_NAMES[d.role]} · ×${d.count} en la bolsa`)),
-        unitStatsGrid(d),
-        h('div', null, abilityBlock(d), h('div', { class: 'ability', style: { color: 'var(--muted)', fontStyle: 'italic', marginTop: '2px' } }, d.blurb)),
-      ),
-    );
-  }
-  const items = h('div', { class: 'card' });
-  for (const i of f.items) {
-    const it = itemDef(i);
-    items.append(
-      h(
-        'div',
-        { class: 'unitrow' },
-        h('span', { class: 'itm', html: itemSVG(i) }),
-        h('div', { class: 'uhead' }, h('b', null, it.name), h('small', null, `${itemKindName(it)} · ×${it.count}`)),
-        h('div', { class: 'ability' }, it.desc),
-      ),
-    );
-  }
-  const total = f.units.reduce((t, u) => t + unitDef(u).count, 0) + f.items.reduce((t, i) => t + itemDef(i).count, 0);
-  return h(
+function unitDialog(root: HTMLElement, id: string): void {
+  const d = unitDef(id);
+  const c = CAST[id];
+  const body = h(
     'div',
-    { class: 'rules' },
-    h('div', { class: 'card' }, h('b', { style: { color: f.color, fontFamily: 'var(--display)', fontSize: '1.2rem' } }, f.name), h('p', { style: { color: 'var(--muted)', margin: '4px 0 0' } }, `«${f.motto}» · ${f.style} · Bolsa de ${total} fichas.`)),
-    h('h3', { class: 'section' }, 'Unidades'),
-    units,
-    h('h3', { class: 'section' }, 'Objetos'),
-    items,
+    { class: 'sheet' },
+    h('div', { class: 'sheet-top' }, h('span', { class: 'sheet-fig', 'aria-hidden': 'true', html: puppetSVG(id, d.faction, { lod: 1 }) }), h('div', null, h('p', { class: 'epi' }, c.epithet), h('p', { class: 'does' }, c.does), h('div', { class: 'tags' }, ...c.traits.map((t) => h('span', null, t)), h('span', null, ROLE_NAMES[d.role]), h('span', null, `×${d.count}`)))),
+    unitStatsGrid(d),
+    abilityBlock(d),
   );
+  infoDialog(host(root), d.name, body, 'unit', 'wide');
 }
 
-export function rulesScreen(onBack: () => void): HTMLElement {
-  const root = h('div', { class: 'screen', 'data-screen': 'rules' });
+function itemDialog(root: HTMLElement, id: string): void {
+  const it = itemDef(id);
+  infoDialog(host(root), it.name, h('div', { class: 'sheet' }, h('div', { class: 'sheet-top' }, tk(itemSVG(id), 'tk item big'), h('div', null, h('p', { class: 'does' }, itemShort(it)), h('div', { class: 'tags' }, h('span', null, `×${it.count}`)))), itemBlock(it)), 'item');
+}
+
+/** Página del álbum de un equipo: cinco personajes con su epíteto y su frase; los números, al tocar. */
+function albumPage(root: HTMLElement, fid: string): HTMLElement {
+  const f = factionDef(fid);
+  const cards = h('div', { class: 'album' });
+  for (const id of f.units) {
+    const d = unitDef(id);
+    const c = CAST[id];
+    cards.append(
+      h(
+        'button',
+        { class: 'acard', 'data-unit': id, 'aria-label': `${d.name}, ${c.epithet}. Ver los números.`, onclick: tap(() => unitDialog(root, id)) },
+        h('span', { class: 'afig', 'aria-hidden': 'true', html: puppetSVG(id, d.faction, { lod: 1 }) }),
+        h('b', null, d.name),
+        h('small', null, c.epithet),
+        h('q', null, c.phrase),
+      ),
+    );
+  }
+  const items = h('div', { class: 'aitems', role: 'group', 'aria-label': 'Objetos' });
+  for (const id of f.items) items.append(h('button', { class: 'aitem', 'data-item': id, 'aria-label': `${itemDef(id).name}. Ver qué hace.`, title: itemDef(id).name, html: itemSVG(id), onclick: tap(() => itemDialog(root, id)) }));
+  enliven(cards, 1000);
+  return h('div', { class: 'apage', style: { '--fc': f.color } }, cards, items);
+}
+
+export function rulesScreen(onBack: Click): HTMLElement {
+  const root = h('div', { class: 'screen rules', 'data-screen': 'rules' });
   const inner = h('div', { class: 'screen-inner' });
-  const body = h('div');
-  const tabs = h('div', { class: 'tabs' });
+  const body = h('div', { class: 'rbody' });
+  const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Secciones' });
   const ids = ['rules', ...FACTIONS.map((f) => f.id)];
   let cur = 'rules';
   const render = () => {
@@ -453,32 +477,37 @@ export function rulesScreen(onBack: () => void): HTMLElement {
         h(
           'button',
           {
-            class: `chip ${cur === id ? 'sel' : ''}`,
+            class: `tab${cur === id ? ' sel' : ''}`,
             'aria-pressed': String(cur === id),
+            'aria-label': id === 'rules' ? 'Cómo se juega' : factionDef(id).name,
             'data-tab': id,
+            html: id === 'rules' ? IC.book : portraitSVG(leaderOf(id), null),
             onclick: () => {
+              if (cur === id) return;
               audio.play('click');
               cur = id;
               render();
               root.scrollTop = 0;
             },
           },
-          id === 'rules' ? 'Reglas' : FACTIONS.find((f) => f.id === id)!.name,
         ),
       ),
     );
-    body.replaceChildren(cur === 'rules' ? rulesTab() : factionTab(cur));
+    if (cur === 'rules') {
+      const more = h('button', { class: 'btn second small', 'data-act': 'all-rules', onclick: tap(() => infoDialog(host(root), 'Todas las reglas', fullRules(), 'rules', 'wide')) }, tk(IC.list, 'ic'), h('span', null, 'Todas las reglas'));
+      body.replaceChildren(howCards(), h('div', { class: 'row' }, more));
+    } else body.replaceChildren(h('h3', { class: 'ftitle' }, factionDef(cur).name), albumPage(root, cur));
     if (hadFocus) tabs.querySelector<HTMLElement>('.sel')?.focus();
   };
   render();
-  inner.append(topbar('Cómo se juega', onBack), tabs, body);
+  inner.append(topbar('Cómo se juega', onBack), tabs, body, h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))));
   root.append(inner);
   return root;
 }
 
 // ───────────── Ajustes ─────────────
 
-export function settingsScreen(st: Settings, save: () => void, onClearSave: (() => void) | null, onBack: () => void): HTMLElement {
+export function settingsScreen(st: Settings, save: Click, onClearSave: Click | null, onBack: Click): HTMLElement {
   const toggle = (get: () => boolean, set: (v: boolean) => void, attr: string) => {
     const b = h('button', { class: `toggle ${get() ? 'on' : ''}`, role: 'switch', 'aria-checked': String(get()), 'data-setting': attr });
     b.onclick = () => {
@@ -491,13 +520,12 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
     return b;
   };
   let rowId = 0;
-  // El título y la descripción de cada fila dan nombre y descripción accesibles a su control.
-  const row = (title: string, desc: string, ctl: HTMLElement) => {
+  // El título da nombre al control; la explicación larga es su descripción accesible y no ocupa pantalla.
+  const row = (icon: string, title: string, desc: string, ctl: HTMLElement) => {
     const id = `set-${++rowId}`;
-    // Solo los controles sin texto propio (interruptores, grupos) toman el título como nombre.
     if (!ctl.hasAttribute('aria-label') && (ctl.getAttribute('role') === 'group' || !ctl.textContent?.trim())) ctl.setAttribute('aria-labelledby', `${id}-t`);
     if (desc) ctl.setAttribute('aria-describedby', `${id}-d`);
-    return h('div', { class: 'setting' }, h('div', null, h('b', { id: `${id}-t` }, title), h('small', { id: `${id}-d` }, desc)), ctl);
+    return h('div', { class: 'setting' }, tk(icon, 'ic'), h('b', { id: `${id}-t` }, title), desc ? h('span', { class: 'sr', id: `${id}-d` }, desc) : null, ctl);
   };
   const vol = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(st.volume), 'aria-label': 'Volumen' }) as HTMLInputElement;
   vol.oninput = () => {
@@ -531,48 +559,54 @@ export function settingsScreen(st: Settings, save: () => void, onClearSave: (() 
     if (hadFocus) seg.querySelector<HTMLElement>('.on')?.focus();
   };
   renderSeg();
-  const clearBtn = onClearSave ? h('button', { class: 'btn danger small', onclick: () => { onClearSave(); clearBtn!.remove(); } }, 'Borrar') : null;
-  const root = h('div', { class: 'screen', 'data-screen': 'settings' });
+  const clearBtn: HTMLButtonElement | null = onClearSave
+    ? iconButton('clear-save', IC.trash, 'Borrar la partida guardada', () => {
+        onClearSave();
+        clearBtn?.closest('.setting')?.remove();
+      }, 'danger-ic')
+    : null;
+  const root = h('div', { class: 'screen settings', 'data-screen': 'settings' });
   root.append(
     h(
       'div',
-      { class: 'screen-inner', style: { maxWidth: '640px' } },
+      { class: 'screen-inner narrow' },
       topbar('Ajustes', onBack),
       h(
         'div',
         { class: 'card' },
-        row('Sonido', 'Efectos sintetizados en el navegador.', toggle(() => st.sound, (v) => { st.sound = v; audio.setEnabled(v); }, 'sound')),
-        row('Volumen', '', vol),
-        row('Animaciones rápidas', 'Reduce a la mitad la duración de los efectos.', toggle(() => st.fast, (v) => (st.fast = v), 'fast')),
-        row('Acciones del primer turno', 'Quien empieza juega su primer turno con 3 acciones (regla original) o con 5. Se aplica a partidas nuevas.', seg),
-        row('Mostrar amenaza rival', 'Al tocar una unidad enemiga, sombrea las casillas que podría atacar.', toggle(() => st.showThreat, (v) => (st.showThreat = v), 'threat')),
-        row('Girar tablero (2 jugadores)', 'Cada jugador ve su lado del tablero más cerca en su turno.', toggle(() => st.flip, (v) => (st.flip = v), 'flip')),
-        clearBtn ? row('Partida guardada', 'Elimina la partida en curso.', clearBtn) : null,
+        row(IC.sound, 'Sonido', '', toggle(() => st.sound, (v) => { st.sound = v; audio.setEnabled(v); }, 'sound')),
+        row(IC.sound, 'Volumen', '', vol),
+        row(IC.bulb, 'Pistas', 'Si no tocas nada en un rato, una mano te sugiere una jugada.', toggle(() => st.hints, (v) => (st.hints = v), 'hints')),
+        row(IC.fast, 'Rápido', 'Las animaciones duran la mitad.', toggle(() => st.fast, (v) => (st.fast = v), 'fast')),
+        row(IC.eye, 'Ver peligro', 'Al tocar una figura rival se marcan las casillas que puede atacar.', toggle(() => st.showThreat, (v) => (st.showThreat = v), 'threat')),
+        row(IC.turn, 'Girar tablero', 'Con dos jugadores, cada uno ve su lado más cerca en su turno.', toggle(() => st.flip, (v) => (st.flip = v), 'flip')),
+        row(IC.gem, 'Primer turno', 'Acciones de quien empieza: 3, la regla original, o 5. Vale para partidas nuevas.', seg),
+        clearBtn ? row(IC.trash, 'Partida guardada', '', clearBtn) : null,
       ),
       h(
         'div',
         { class: 'card about' },
-        h('h3', null, 'Acerca de'),
-        h('p', null, `Cristalia ${__APP_VERSION__} · juego original: código, arte, textos y sonido propios.`),
-        h('p', null, 'No recoge datos: la partida en curso y los ajustes se guardan solo en este dispositivo.'),
+        h('p', null, `Cristalia ${__APP_VERSION__}`),
+        h('p', null, 'Juego original. No recoge datos.'),
         h(
           'div',
-          { class: 'links' },
+          { class: 'row' },
           // En la app de tienda la política se abre dentro de la propia app (tiene enlace para volver al juego).
-          h('a', { class: 'btn ghost small', href: './privacidad.html', ...(import.meta.env.MODE === 'native' ? {} : { target: '_blank', rel: 'noopener' }) }, 'Privacidad'),
-          h('button', { class: 'btn ghost small', 'data-act': 'licenses', onclick: () => showLicenses(document.getElementById('app') ?? root) }, 'Licencias'),
+          h('a', { class: 'btn second small', href: './privacidad.html', ...(import.meta.env.MODE === 'native' ? {} : { target: '_blank', rel: 'noopener' }) }, 'Privacidad'),
+          h('button', { class: 'btn second small', 'data-act': 'licenses', onclick: () => showLicenses(host(root)) }, 'Licencias'),
         ),
       ),
+      h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))),
     ),
   );
   return root;
 }
 
-function showLicenses(host: HTMLElement): void {
+function showLicenses(target: HTMLElement): void {
   const pre = h('pre', { class: 'licenses', tabindex: 0 }, 'Cargando…');
-  infoDialog(host, 'Licencias', pre);
+  infoDialog(target, 'Licencias', pre, 'licenses', 'wide');
   fetch('./licencias.txt')
     .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
     .then((t) => (pre.textContent = t))
-    .catch(() => (pre.textContent = 'Tipografías Cinzel y Nunito, con licencia SIL Open Font License 1.1.'));
+    .catch(() => (pre.textContent = 'Tipografías Grandstander y Nunito, con licencia SIL Open Font License 1.1.'));
 }

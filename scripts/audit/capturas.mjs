@@ -2,7 +2,7 @@
 //
 //   node scripts/audit/capturas.mjs <carpeta-de-salida> [carpeta-construida=dist] [escala=1]
 import { mkdirSync } from 'node:fs';
-import { fixture, open, serve, sleep, VIEWPORTS, waitReady } from './lib.mjs';
+import { FIRST_RUN, fixture, open, serve, sleep, VIEWPORTS, waitReady } from './lib.mjs';
 
 const [outDir = 'screenshots/audit', dist = 'dist', scale = '1'] = process.argv.slice(2);
 const srv = await serve(dist);
@@ -19,7 +19,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
 
   // Primera vez: menú → elegir → batalla.
   {
-    const { browser, page, press } = await open(srv.url, { viewport, scale: Number(scale), settings: { tutorialSeen: false } });
+    const { browser, page, press } = await open(srv.url, { viewport, scale: Number(scale), settings: FIRST_RUN });
     const old = await page.evaluate(() => !!document.querySelector('[data-act="vs-ai"]'));
     await shot(page, 'menu');
     if (old) {
