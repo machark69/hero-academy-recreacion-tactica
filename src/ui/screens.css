@@ -9,6 +9,16 @@
   animation: fade-in 0.22s ease-out;
 }
 
+/*
+ * Arranque: la primera pantalla ya está ahí y sus piezas no nacen del todo invisibles. Si lo hicieran, como
+ * después solo las mueve el compositor, el navegador podría no registrar nunca un «primer pintado» (una de
+ * cada cuatro cargas en frío, medido) y dar la carga por fallida.
+ */
+.screen.boot {
+  --from: 0.01;
+  animation: none;
+}
+
 /* Entre pantallas: lo nuevo entra desde el lado hacia el que se avanza. */
 .screen.fwd:not(.menu) > :not(.scene):not(.overlay) {
   animation: slide-fwd 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
@@ -282,7 +292,7 @@
 
 @keyframes hero-in {
   0% {
-    opacity: 0;
+    opacity: var(--from, 0);
     transform: translateY(-40%) scale(0.8, 1.25);
   }
   55% {
@@ -300,7 +310,7 @@
 
 @keyframes drop-in {
   from {
-    opacity: 0;
+    opacity: var(--from, 0);
     transform: translateY(-1.875rem) scale(0.9);
   }
 }
@@ -319,7 +329,7 @@
 
 @keyframes cta-in {
   from {
-    opacity: 0;
+    opacity: var(--from, 0);
     transform: scale(0.6);
   }
 }

@@ -115,19 +115,34 @@ export function skyHTML(): string {
   );
 }
 
-/** Pausa los detalles vivos cuando la pestaña no se ve (y los reanuda al volver). */
+/**
+ * Pausa los detalles vivos cuando la pestaña no se ve y los reanuda al volver.
+ *
+ * Se paran los bucles (ambiente, latidos, respiración) y lo que mueve el código (gestos, efectos). Las
+ * animaciones de entrada de la hoja de estilos terminan siempre: si se congelaran, una pantalla que arranca
+ * oculta se quedaría invisible, a medio aparecer.
+ */
 export function watchVisibility(): void {
-  // Las animaciones hechas por código no obedecen a la hoja de estilos: se pausan aparte.
-  let held: Animation[] = [];
+  const held = new Set<Animation>();
+  let timer = 0;
+  const pauseLoops = () => {
+    for (const a of document.getAnimations()) {
+      if (a.playState !== 'running') continue;
+      if (!(a instanceof CSSAnimation) || a.effect?.getComputedTiming().iterations === Infinity) {
+        a.pause();
+        held.add(a);
+      }
+    }
+  };
   const set = () => {
-    const hidden = document.visibilityState !== 'visible';
-    document.documentElement.classList.toggle('asleep', hidden);
-    if (hidden) {
-      held = document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSAnimation));
-      for (const a of held) a.pause();
+    clearInterval(timer);
+    if (document.visibilityState !== 'visible') {
+      pauseLoops();
+      // Lo que empiece a moverse mientras sigue oculta (otra pantalla, el turno del rival) también se para.
+      timer = window.setInterval(pauseLoops, 1000);
     } else {
       for (const a of held) if (a.playState === 'paused') a.play();
-      held = [];
+      held.clear();
     }
   };
   document.addEventListener('visibilitychange', set);

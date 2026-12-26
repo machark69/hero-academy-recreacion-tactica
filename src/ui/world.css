@@ -304,13 +304,6 @@
   }
 }
 
-/* Pestaña oculta: todo se queda quieto (ambiente, latidos, respiración) y se reanuda al volver. */
-.asleep *,
-.asleep *::before,
-.asleep *::after {
-  animation-play-state: paused !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .scene .amb,
   .scene::after {

@@ -15,7 +15,9 @@ const check = (ok, msg) => {
   if (!ok) fails.push(msg);
 };
 
-const csp = (await page.goto(srv.url + '?e2e')).headers()['content-security-policy'] ?? '';
+// La cabecera se lee con una petición aparte: volver a navegar mientras el service worker se instala dejaría
+// la página nueva sin controlar hasta la siguiente carga (una carrera de la prueba, no del juego).
+const csp = (await ctx.request.get(srv.url)).headers()['content-security-policy'] ?? '';
 check(csp.includes("default-src 'self'"), `la página se sirve con su política de seguridad (${csp.slice(0, 60)}…)`);
 
 // El service worker instala su caché; a partir de aquí, sin red.

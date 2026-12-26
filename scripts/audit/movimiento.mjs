@@ -1,10 +1,12 @@
 // Movimiento con intención, comprobado en el navegador:
 //   1. todo lo que se anima (CSS y Web Animations) mueve solo `transform` y `opacity`;
 //   2. con la pestaña oculta no queda ninguna animación en marcha;
-//   3. con «reducir movimiento» no hay bucles ni animaciones de `transform`: solo fundidos.
+//   3. con «reducir movimiento» no hay bucles ni animaciones de `transform`: solo fundidos;
+//   4. las pistas (la mano) aparecen cuando deben;
+//   5. la entrada animada no deja el arranque sin «primer pintado», ni a medias si la pestaña nace oculta.
 //
 //   node scripts/audit/movimiento.mjs [carpeta-construida=dist]
-import { FIRST_RUN, fixture, open, serve, settle, sleep, VIEWPORTS, waitReady } from './lib.mjs';
+import { chromium, FIRST_RUN, fixture, open, serve, settle, sleep, VIEWPORTS, waitReady } from './lib.mjs';
 
 const dist = process.argv[2] ?? 'dist';
 const srv = await serve(dist);
@@ -102,7 +104,17 @@ async function tour(page, press, each) {
   });
   await sleep(400);
   const hidden = await census(page);
-  note(hidden.running === 0, `Pestaña oculta: ${hidden.running} animaciones en marcha de ${hidden.total}`);
+  // Si algo sigue moviéndose, se dice qué es.
+  const still = hidden.running
+    ? await page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((a) => a.playState === 'running')
+          .map((a) => `${a.animationName ?? 'por código'} en ${a.effect?.target?.className || a.effect?.target?.tagName} (${a.effect?.getComputedTiming().iterations} × ${a.effect?.getComputedTiming().duration} ms)`)
+          .join('; '),
+      )
+    : '';
+  note(hidden.running === 0, `Pestaña oculta: ${hidden.running} animaciones en marcha de ${hidden.total}${still ? ` — ${still}` : ''}`);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
@@ -158,6 +170,46 @@ async function tour(page, press, each) {
   await waitReady(page);
   await sleep(6800);
   note((await page.locator('[data-next]').count()) === 0, 'Pistas apagadas en Ajustes: la mano no aparece');
+  await browser.close();
+}
+
+// 5) Arranque: la entrada animada no puede dejar la primera pantalla sin «primer pintado».
+//    (Si todo nace con opacidad 0 y después solo lo mueve el compositor, el navegador a veces no registra
+//    ningún pintado con contenido: Lighthouse da la carga por fallida y las métricas reales se quedan sin dato.)
+{
+  const COLD = 12;
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
+  let noFcp = 0;
+  let noLcp = 0;
+  for (let i = 0; i < COLD; i++) {
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      window.__lcp = 0;
+      new PerformanceObserver((l) => (window.__lcp = l.getEntries().at(-1).startTime)).observe({ type: 'largest-contentful-paint', buffered: true });
+    });
+    await page.goto(srv.url);
+    await sleep(1800);
+    const r = await page.evaluate(() => ({ fcp: performance.getEntriesByName('first-contentful-paint').length, lcp: window.__lcp }));
+    if (!r.fcp) noFcp++;
+    if (!r.lcp) noLcp++;
+    await ctx.close();
+  }
+  note(noFcp === 0 && noLcp === 0, `Arranque: ${COLD} cargas en frío, ${noFcp} sin primer pintado y ${noLcp} sin pintado principal`);
+
+  // Y si arranca con la pestaña oculta, al mirarla el menú está entero (no a medio aparecer).
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 823 }, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  });
+  await page.goto(srv.url);
+  await sleep(1800);
+  const faint = await page.evaluate(() =>
+    [...document.querySelectorAll('.screen, .logo, .hill .hero, .cta .giant')].filter((e) => Number(getComputedStyle(e).opacity) < 1).map((e) => e.className),
+  );
+  note(!faint.length, `Arranque con la pestaña oculta: el menú queda entero${faint.length ? ` — a medias: ${faint.join(', ')}` : ''}`);
   await browser.close();
 }
 
