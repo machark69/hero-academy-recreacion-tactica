@@ -1,7 +1,11 @@
 CRISTALIA — AVISOS DE TERCEROS / THIRD-PARTY NOTICES
 ====================================================
 
-El código, el arte, los textos y el sonido de Cristalia son originales.
+El código, los textos y el sonido de Cristalia son originales.
+Las figuras y los escenarios son imágenes creadas con inteligencia artificial generativa a partir de
+encargos propios, y retocadas después. El resto del arte está dibujado por código.
+Characters and backgrounds were created with generative AI from our own briefs, then edited.
+
 Cristalia incluye esta tipografía, distribuida con la SIL Open Font License 1.1:
 
 - Nunito — Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)

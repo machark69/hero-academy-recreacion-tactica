@@ -57,24 +57,28 @@ export function puppetInner(id: string, flip = false): string {
 /** De qué está hecho quien no sangra: el metal se abolla y la piedra se raja. */
 const HARD = new Set(['alba_guardian', 'alba_paladina', 'marea_coloso', 'forja_automata', 'forja_coloso']);
 
-/** Un corte: ancho en el centro y afilado en las puntas. */
+/** Un corte curvo, ancho en el centro y afilado en las puntas. */
 const cut = (x: number, y: number, dx: number, dy: number, w: number): string => {
-  const n = w / Math.hypot(dx, dy);
-  const mid = (k: number) => `${(x + dx / 2 - dy * n * k).toFixed(1)} ${(y + dy / 2 + dx * n * k).toFixed(1)}`;
-  return `M${x} ${y}Q${mid(1)} ${x + dx} ${y + dy}Q${mid(-1)} ${x} ${y}Z`;
+  const at = (k: number) => `${(x + dx / 2 - (dy * k) / 10).toFixed(1)} ${(y + dy / 2 + (dx * k) / 10).toFixed(1)}`;
+  return `M${x} ${y}Q${at(3)} ${x + dx} ${y + dy}Q${at(3 - w)} ${x} ${y}Z`;
 };
+/** Un zarpazo: tres cortes a la par, el de en medio más largo. */
+const claw = (x: number, y: number, dx: number, dy: number, gap: number): string =>
+  [[0, 0.75], [1, 1], [2, 0.7]].map(([i, k]) => cut(x + i * gap, y - i * gap * 0.45, dx * k, dy * k, 2.3)).join('');
 
-/** Heridas sobre un cuerpo de 100 de alto con los pies en el origen: las primeras al bajar del 60 % de vida; el resto, del 30 %. */
-const CUTS = [
-  [cut(-17, -57, 19, 14, 3.4), cut(-13, -61, 17, 12, 2.8), cut(6, -27, 9, 12, 3.4), cut(-20, -31, 8, 7, 2.8)],
-  [cut(-4, -42, 17, -15, 3.6), cut(1, -39, 13, -11, 2.8), cut(5, -85, 7, 10, 2.8), cut(-16, -18, 11, 7, 3.4), cut(12, -60, 9, 9, 3.1), cut(-23, -46, 10, 10, 2.8)],
-].map((l) => l.join(''));
+/**
+ * Heridas sobre un cuerpo de 100 de alto con los pies en el origen, y la tierra y el golpe que llevan alrededor. El primer
+ * grupo sale con el primer rasguño; los otros, al bajar del 60 y del 30 % de vida.
+ */
+const CUTS = [cut(5, -58, 7, 14, 2.6), claw(-17, -54, 7, 20, 6), claw(0, -34, -9, 19, 6) + cut(6, -87, 4, 13, 2.6)];
+const GRIME = [
+  'M1 -58Q9 -66 16 -50Q12 -40 5 -46Z',
+  'M-21 -54Q-10 -66 3 -58Q6 -40 -4 -34Q-16 -34 -21 -54Z',
+  'M-4 -36Q8 -46 15 -38Q12 -18 -2 -14Q-14 -14 -4 -36ZM2 -88Q12 -90 13 -76Q8 -70 3 -76Z',
+];
 
-/** Manchas de tierra y golpe alrededor de los cortes. */
-const GRIME = ['M-24 -56Q-12 -70 4 -52Q8 -38 -8 -40Q-22 -40 -24 -56ZM2 -28Q12 -34 18 -18Q12 -6 3 -14Z', 'M-6 -44Q8 -64 20 -56Q22 -36 6 -30Q-6 -30 -6 -44ZM-20 -20Q-8 -26 0 -10Q-8 -2 -18 -8ZM2 -88Q12 -92 14 -78Q8 -70 3 -76Z'];
-
-/** Cuánto se le nota el castigo a una figura: nada, tocada (`w1`) o malherida (`w2`). Los mismos cortes que la barra de vida. */
-export const wound = (frac: number): '' | 'w1' | 'w2' => (frac > 0.6 ? '' : frac > 0.3 ? 'w1' : 'w2');
+/** Cuánto se le nota el castigo a una figura: nada, un rasguño (`w0`), tocada (`w1`) o malherida (`w2`). Los dos últimos, con los mismos cortes que la barra de vida. */
+export const wound = (frac: number): '' | 'w0' | 'w1' | 'w2' => (frac > 0.9 ? '' : frac > 0.6 ? 'w0' : frac > 0.3 ? 'w1' : 'w2');
 
 let masks = 0;
 

@@ -19,7 +19,7 @@ it('hay una imagen por unidad y un escenario por mapa, y ninguna de más', () =>
 });
 
 it('el castigo se nota en el cuerpo con los mismos cortes que la barra de vida', () => {
-  expect([1, 0.61, 0.6, 0.31, 0.3, 0].map(wound)).toEqual(['', '', 'w1', 'w1', 'w2', 'w2']);
+  expect([1, 0.9, 0.61, 0.6, 0.31, 0.3, 0].map(wound)).toEqual(['', 'w0', 'w0', 'w1', 'w1', 'w2', 'w2']);
   // Cada copia recorta sus heridas con su propia silueta: dos figuras iguales no comparten máscara.
   const ids = [puppetSVG('alba_heraldo'), puppetSVG('alba_heraldo')].map((s) => /mask id="(\w+)"[\s\S]*mask="url\(#\1\)"/.exec(s)?.[1]);
   expect(ids[0]).toBeTruthy();

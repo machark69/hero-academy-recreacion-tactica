@@ -9,7 +9,8 @@ export function sway(pup: Element): void {
   const to = Math.random() < 0.5 ? -3 : 2.5;
   pup.querySelector('.p-fig')?.animate(
     [{ transform: 'skewX(0deg)' }, { transform: `skewX(${to}deg) scaleY(1.015)`, offset: 0.4 }, { transform: `skewX(${to}deg) scaleY(1.015)`, offset: 0.55 }, { transform: 'skewX(0deg)' }],
-    { duration: 1500, easing: 'ease-in-out' },
+    // Se suma a su postura: quien va tocada no se endereza para mecerse.
+    { duration: 1500, easing: 'ease-in-out', composite: 'add' },
   );
 }
 

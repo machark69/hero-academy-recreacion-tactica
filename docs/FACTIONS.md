@@ -88,6 +88,27 @@ Cristales: 4500 de vida cada uno (2 por jugador). Erosión desde el turno 80: 10
 | Nube de esporas | área 3×3 | 2 | 200 de daño mágico en 3×3 a enemigos y los envenena. Destruye cadáveres enemigos. |
 | Semilla vital | equipo (amuleto) | 2 | La unidad regenera 100 PV al empezar tu turno. |
 
+## Teatro de Máscaras
+
+*«La función termina contigo.»* — Engaño y posición. Bolsa de **28 fichas** (13 unidades, 15 objetos).
+
+| Unidad | Rol | Nº | Vida | Poder | Res. fís / mág | Mov | Alcance | Habilidad |
+|---|---|---|---|---|---|---|---|---|
+| Forzudo | Tanque | 3 | 1050 | 200 físico | 10 % / 10 % | 2 | 1 | Mazazo: debilita al objetivo (su próximo golpe hace la mitad). |
+| Cuchillera | Tirador | 3 | 800 | 260 físico | 0 % / 0 % | 2 | 3 | Lanza por encima de todos: no necesita línea de visión. |
+| Titiritera | Sanador | 3 | 800 | 200 mágico | 0 % / 0 % | 2 | 2 | Cura 2,5× su poder. Hilos: revive con 3× su poder. |
+| Ilusionista | Mago | 3 | 800 | 240 mágico | 0 % / 0 % | 2 | 2 | Trueque: si el objetivo sigue en pie, cambia de sitio con él. Nadie acaba en el despliegue rival. |
+| Arlequín | Élite | 1 | 1000 | 230 físico | 0 % / 0 % | 3 | 1 | Último acto: +20 % de poder por cada caído en el tablero, de cualquier bando (máximo 3). |
+
+| Objeto | Tipo | Nº | Efecto |
+|---|---|---|---|
+| Jubón acolchado | equipo (armadura) | 3 | +20 % de resistencia física y +10 % de vida máxima. |
+| Estilete | equipo (arma) | 3 | +50 % de poder. |
+| Antifaz | equipo (talismán) | 3 | +20 % de resistencia mágica y +10 % de vida máxima. |
+| Tónico | poción | 2 | Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté. |
+| Humo de escena | área 3×3 | 2 | 200 de daño mágico en 3×3 a enemigos y los debilita (su próximo golpe hace la mitad). Destruye cadáveres enemigos. |
+| Careta de oro | equipo (amuleto) | 2 | +25 % de poder y +10 % de vida máxima. |
+
 ## Mapas
 
 Leyenda: `D`/`d` despliegue J1/J2 · `C`/`c` cristal J1/J2 · `F` fuerza · `B` bastión · `E` égida · `S` asedio · `.` normal.

@@ -354,10 +354,10 @@
 .piece .body {
   position: absolute;
   /* Los protagonistas: bastante más altos que su losa y que los cristales. */
-  left: -18%;
-  width: 136%;
-  top: -90%;
-  height: 167%;
+  left: -10%;
+  width: 120%;
+  top: -70%;
+  height: 147%;
   transform-origin: 50% 90%;
 }
 
@@ -388,7 +388,7 @@
 }
 
 .piece.ko .ped {
-  opacity: 0.45;
+  opacity: 0.8;
 }
 
 /*
@@ -414,6 +414,16 @@
 
 .hp.left {
   left: calc(var(--cell) - var(--edge) - var(--bh) - 0.0625rem);
+}
+
+/* El filo dice de quién es, aunque otra figura le tape la peana: azul y de puntas redondas; rojo y a escuadra. */
+.hp.p0 {
+  box-shadow: 0 0 0 0.1rem var(--p0);
+}
+
+.hp.p1 {
+  border-radius: 0.125rem;
+  box-shadow: 0 0 0 0.1rem var(--p1);
 }
 
 .hp i,
@@ -706,7 +716,7 @@
 /* La mitad que una figura. */
 .piece.crystal .cry {
   /* Un poco alto: la punta asoma sobre quien se ponga delante. */
-  transform: translateY(-7%) scale(0.6, 0.55);
+  transform: translateY(-7%) scale(0.55, 0.5);
   transform-origin: 50% 90%;
 }
 
@@ -1117,6 +1127,27 @@
 .proj.spore {
   --trail: #b06cff;
   background: #cfa0ff;
+}
+
+/* Una cura no es un disparo: luz verde que sube y se posa sobre quien la recibe. */
+.proj.wave.mend {
+  --trail: #7dffa8;
+  background: #d6ffe2;
+}
+
+.muzzle,
+.charge {
+  position: absolute;
+  width: calc(var(--cell) * 0.6);
+  height: calc(var(--cell) * 0.6);
+  margin: calc(var(--cell) * -0.3);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, var(--glow) 45%, transparent);
+}
+
+.muzzle {
+  clip-path: polygon(0 50%, 58% 30%, 92% 4%, 80% 36%, 100% 50%, 80% 64%, 92% 96%, 58% 70%);
+  background: radial-gradient(circle at 20% 50%, #fff, #ffd95e 35%, #ff8a2b);
 }
 
 .proj.wave {

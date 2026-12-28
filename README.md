@@ -2,20 +2,22 @@
 
 Duelo táctico por turnos para dos jugadores en un tablero de 9 × 5. Cada turno tienes **5
 acciones** para desplegar, mover, atacar, curar o usar objetos; ganas al **romper los dos
-cristales** del rival o dejarlo sin unidades. Cuatro facciones originales, tres mapas, IA con
+cristales** del rival o dejarlo sin unidades. Cinco facciones originales, tres mapas, IA con
 tres niveles y partida a dos en el mismo dispositivo. Funciona en móvil y escritorio, se instala
 como app (PWA) y se juega sin conexión.
 
-Está hecho para jugarse **sin leer**: veinte figuras con silueta propia, un tablero de losas en
-una arena de piedra, una mano que señala qué tocar en la primera batalla y un solo botón principal por
+Está hecho para jugarse **sin leer**: veinticinco figuras con silueta propia, grandes y por
+encima de todo lo demás, un tablero de losas en perspectiva, una mano que señala qué tocar en la primera batalla y un solo botón principal por
 pantalla. De abrir el juego a estar jugando hay dos toques.
 
-Todo el contenido es original: nombres, facciones, arte, música, sonidos, textos y mapas. El arte es
-SVG y la música y los sonidos se sintetizan al momento, todo por código: no hay imágenes ni audios
-de terceros. La única pieza ajena es la letra Nunito, con licencia libre.
+Todo el contenido es original: nombres, facciones, arte, música, sonidos, textos y mapas. Las
+figuras y los tres escenarios son imágenes hechas con inteligencia artificial a partir de encargos
+propios (la receta está en [`docs/arte-ia.md`](docs/arte-ia.md)); el resto del arte es SVG por código, y
+la música y los sonidos se sintetizan al momento. La única pieza ajena es la letra Nunito, con
+licencia libre.
 
 <p align="center">
-  <img src="docs/screenshots/movil-menu.webp" width="200" alt="Menú: las cuatro capitanas y un botón «Jugar»">
+  <img src="docs/screenshots/movil-menu.webp" width="200" alt="Menú: las cinco capitanas y un botón «Jugar»">
   <img src="docs/screenshots/movil-elegir.webp" width="200" alt="Elegir equipo tocando a una capitana">
   <img src="docs/screenshots/movil-primera-batalla.webp" width="200" alt="Primera batalla: una mano señala la casilla que hay que tocar">
   <img src="docs/screenshots/movil-vista-previa.webp" width="200" alt="Vista previa de una curación con el botón «Curar»">
@@ -105,6 +107,7 @@ juego (*Cómo se juega*).
 | `npm run audit:guia` | «Solo toco lo que late»: un bot que solo toca el elemento `data-next` termina la primera batalla |
 | `npm run audit:movimiento` | Solo se animan `transform` y `opacity`; nada se mueve en bucle con «reducir movimiento» ni con la pestaña oculta |
 | `npm run audit:tamanos` | 18 tamaños de 320 × 568 a 2560 × 1440, con giro: nada cortado, tapado ni fuera de los márgenes seguros |
+| `npm run audit:tablero` | Con los trece de cada bando en juego: tocar una losa o un cuerpo elige el suyo, ninguna cara ni barra queda tapada y las figuras miden al menos 1,5 cristales |
 | `npm run audit:accesibilidad` | axe-core en todas las pantallas y diálogos, y recorrido con teclado (necesita `axe-core` en `NODE_PATH` o `AXE_PATH`) |
 | `npm run audit:sin-conexion` | Partida completa sin conexión con las cabeceras de `public/_headers`: 0 bloqueos de CSP |
 | `npm run audit:sonido` | Mide cada efecto y 15 minutos de música por mapa, y comprueba que todos los botones suenan y que la música sigue la partida |
@@ -123,8 +126,10 @@ Documentación:
   pantallas, IA y criterios de terminado.
 - [`docs/ARTE.md`](docs/ARTE.md): dirección de arte: referencias y principios, paleta, formas,
   tipografía y reglas de movimiento.
-- [`docs/PERSONAJES.md`](docs/PERSONAJES.md): las 20 figuras, con epíteto, carácter, frase,
-  silueta y gesto propio.
+- [`docs/PERSONAJES.md`](docs/PERSONAJES.md): las 25 figuras, con epíteto, carácter, frase
+  y silueta.
+- [`docs/arte-ia.md`](docs/arte-ia.md): cómo se hicieron las imágenes con IA, encargo a encargo, y cómo
+  añadir otra que haga juego.
 - [`docs/FACTIONS.md`](docs/FACTIONS.md): todas las unidades, objetos y mapas con sus cifras.
 - [`docs/BALANCE.md`](docs/BALANCE.md): resultados de las simulaciones de equilibrio.
 - [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md): veredicto, pasos para la web, Google Play y el

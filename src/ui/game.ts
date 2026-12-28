@@ -56,7 +56,7 @@ const HL_ICON: Record<string, string> = { move: IC.step, attack: IC.sword, heal:
 const TILT = (26 * Math.PI) / 180;
 const DEPTH = 22;
 /** Aire sobre la fila del fondo, en losas: ahí asoman sus cabezas. */
-const HEAD = 1;
+const HEAD = 0.85;
 /** Cuánto más ancha que honda puede ser una losa para que el tablero llene el ancho, y cuánto mide una figura en losas de hondo. */
 const WIDE = 1.7;
 const TALL = 1.12;
@@ -582,7 +582,7 @@ export class GameView implements Stage {
       h('div', { class: 'fn' }),
       h('div', { class: 'dz', html: IC.sand }),
     );
-    const bar = h('div', { class: 'hp' }, h('i'), h('b'));
+    const bar = h('div', { class: `hp p${u.owner}` }, h('i'), h('b'));
     this.bars.set(u.id, bar);
     this.barsEl.append(bar);
     this.decorate(el, u);
@@ -600,8 +600,7 @@ export class GameView implements Stage {
     bar.classList.toggle('out', f === 0);
     // Y el castigo se le nota en el cuerpo.
     const w = wound(f);
-    el?.classList.toggle('w1', w === 'w1');
-    el?.classList.toggle('w2', w === 'w2');
+    for (const k of ['w0', 'w1', 'w2']) el?.classList.toggle(k, w === k);
   }
 
   /** El equipo que lleva: caben tantos medallones como diga la losa (y dejen los estados); si faltan, el último dice cuántos. */
@@ -1550,7 +1549,7 @@ export class GameView implements Stage {
     if (waiting) return box;
     if (!this.humanTurn() || this.aiThinking) box.append(h('span', { class: 'dots' }, h('i'), h('i'), h('i')));
     else if (s.ap <= 0) box.append(h('span', { class: 'cue go', html: IC.end }));
-    else box.append(h('span', { class: 'cue tap', html: IC.hand }), h('span', { class: 'cue fig', html: figureHTML(leaderOf(f.id), p) }), h('span', { class: 'cue tile' }));
+    else box.append(h('span', { class: 'cue tap', html: IC.hand }), h('span', { class: 'cue fig', html: figureHTML(leaderOf(f.id), p) }), h('span', { class: 'cue tile', html: IC.step }));
     return box;
   }
 

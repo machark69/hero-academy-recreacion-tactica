@@ -1,53 +1,65 @@
 # Cristalia — Personajes
 
-Veinte unidades, cinco por facción. Cada una tiene un epíteto, tres rasgos, una frase de cinco palabras o menos, una silueta que
-se reconoce a 36 px y en gris, y un gesto propio cuando espera. Los nombres y las reglas no cambian: las cifras están en
+Veinticinco unidades, cinco por facción. Cada una tiene un epíteto, tres rasgos, una frase de cinco palabras o menos y una silueta
+que se reconoce a 36 px y en gris. Las cifras están en
 [FACTIONS.md](FACTIONS.md) y los textos del juego, en `src/ui/cast.ts`.
 
-Cada figura se dibuja en dos proporciones: **esbelta** (unas tres cabezas; menú, panel, álbum y retrato) y **compacta** (casilla),
-con el cuerpo dibujado aparte. Las dos comparten cabeza, brazo y arma, y tienen seis estados: **reposo** (respira, parpadea y hace
-su gesto), **listo** (elegida: se yergue), **ataca**, **recibe**, **KO** y **celebra**. Los ojos son rendijas o luces (los humanos, abiertos
-y firmes) y cambian de forma con el estado. Miran hacia el rival y, al apuntar, hacia su objetivo.
+Cada figura es una sola imagen, la misma en la casilla, el panel, el álbum y el retrato ([cómo se hicieron](arte-ia.md)). El código
+la mueve entera y le da sus estados: **reposo** (respira y se mece, cada una a su ritmo), **lista** (se yergue), **ataca**, **conjura**
+o cura (se alza), **recibe**, **celebra** y **cae**. El castigo se ve en el cuerpo: por debajo del 60 % de vida lleva cortes, o abolladuras
+si es de metal o de piedra; por debajo del 30 %, más, y además se encorva, pierde color y respira deprisa.
 
 ## Orden del Alba — acero, oro y granate
 
-| Unidad | Epíteto | Carácter | Frase | Silueta | Gesto en reposo |
-|---|---|---|---|---|---|
-| Guardián | Muro del Alba | terco, protector, veterano | «Por aquí no se pasa.» | Escudo alto con un sol, lanza y yelmo con penacho granate. | Asienta el escudo. |
-| Ballestera | Ojo de halcón | precisa, fría, impaciente | «Un disparo, una baja.» | Capucha en punta y ballesta ancha, en forma de T. | Ajusta la puntería. |
-| Clériga | Luz de guardia | sobria, valiente, tenaz | «Arriba. Queda batalla.» | Toca alta y báculo con un sol. | El sol del báculo late. |
-| Heraldo | Trompeta del trueno | altivo, estricto, leal | «El trueno me obedece.» | Cuerno grande hacia el cielo y gorra con pluma. | Alza el cuerno. |
-| Paladina | Estandarte del Alba | noble, serena, incansable | «Juntos no caemos.» | Yelmo con alas, capa y estandarte: la más alta del equipo. | Mece el estandarte. |
+| Unidad | Epíteto | Carácter | Frase | Silueta |
+|---|---|---|---|---|
+| Guardián | Muro del Alba | terco, protector, veterano | «Por aquí no se pasa.» | Yelmo con penacho granate, escudo redondo con un sol y lanza. |
+| Ballestera | Ojo de halcón | precisa, fría, impaciente | «Un disparo, una baja.» | Capucha granate y ballesta al hombro, en horizontal. |
+| Clériga | Luz de guardia | sobria, valiente, tenaz | «Arriba. Queda batalla.» | Túnica blanca de una pieza, mitra y báculo con un sol. |
+| Heraldo | Trompeta del trueno | altivo, estricto, leal | «El trueno me obedece.» | Ancho, con gorra de pluma y trompeta dorada en alto. |
+| Paladina | Estandarte del Alba | noble, serena, incansable | «Juntos no caemos.» | Yelmo con alas, capa y estandarte rojo por encima de la cabeza. |
 
 ## Marea Abisal — roca, escama, nácar y abismo
 
-| Unidad | Epíteto | Carácter | Frase | Silueta | Gesto en reposo |
-|---|---|---|---|---|---|
-| Coloso de coral | Arrecife en marcha | lento, paciente, inamovible | «La marea espera. Yo también.» | Mole de roca con astas de coral. | Cierra y mueve el puño. |
-| Arponera | Arpón de altura | atrevida, certera, cabezota | «Lo que engancho, vuelve.» | Arpón largo en diagonal y coleta gruesa. | Balancea el arpón. |
-| Sirena | Voz del oleaje | hipnótica, orgullosa, implacable | «Escucha y baja el arma.» | Cresta de nácar en abanico, cola en curva y un orbe de agua. | El orbe late. |
-| Hechicera abisal | Farol del fondo | misteriosa, calculadora, reservada | «Tu fuerza cambia de dueña.» | Capucha vacía con un farol colgando delante. | El farol oscila. |
-| Leviatán | Hambre del abismo | voraz, brutal, incansable | «Los caídos me alimentan.» | Fauces abiertas, aletas en púa y garras. | Alza la cabeza. |
+| Unidad | Epíteto | Carácter | Frase | Silueta |
+|---|---|---|---|---|
+| Coloso de coral | Arrecife en marcha | lento, paciente, inamovible | «La marea espera. Yo también.» | Mole de piedra con astas de coral: la más ancha de todas. |
+| Arponera | Arpón de altura | atrevida, certera, cabezota | «Lo que engancho, vuelve.» | Arpón de doble punta en diagonal y trenza azul al viento. |
+| Sirena | Voz del oleaje | hipnótica, orgullosa, implacable | «Escucha y baja el arma.» | Corona de coral, cola enroscada y una caracola en la mano. |
+| Hechicera abisal | Farol del fondo | misteriosa, calculadora, reservada | «Tu fuerza cambia de dueña.» | Capucha vacía con dientes y faroles flotando: un bloque triangular. |
+| Leviatán | Hambre del abismo | voraz, brutal, incansable | «Los caídos me alimentan.» | Fauces hacia arriba y cresta roja en púas. |
 
 ## Forja de Bronce — cobre, hierro y pólvora
 
-| Unidad | Epíteto | Carácter | Frase | Silueta | Gesto en reposo |
-|---|---|---|---|---|---|
-| Autómata | Ariete de bronce | obediente, exacto, incansable | «Objetivo: cristal. Avanzo.» | Cuerpo de placas, puño de pistón y llave de cuerda. | Gira la llave de cuerda. |
-| Mosquetera | Pólvora y pulso | audaz, certera, disciplinada | «Dos blancos, un disparo.» | Sombrero de ala ancha con pluma y mosquete largo. | El cañón echa humo. |
-| Mecánica | Manos de tuerca | ingeniosa, práctica, metódica | «Lo roto vuelve a servir.» | Llave de tuercas más alta que ella y gafas en la frente. | Gira la llave. |
-| Morterista | Fuego de mortero | gruñón, calculador, veterano | «Distancia medida. Fuego.» | Mortero al hombro, barba y bomba en la mano. | La mecha chispea. |
-| Coloso de vapor | Caldera de asedio | enorme, implacable, ruidoso | «Apartaos o caed.» | Caldera con puños hasta el suelo y dos chimeneas. | Las chimeneas echan vapor. |
+| Unidad | Epíteto | Carácter | Frase | Silueta |
+|---|---|---|---|---|
+| Autómata | Ariete de bronce | obediente, exacto, incansable | «Objetivo: cristal. Avanzo.» | Escafandra de bronce y llave de cuerda a la espalda. |
+| Mosquetera | Pólvora y pulso | audaz, certera, disciplinada | «Dos blancos, un disparo.» | Sombrero de ala ancha con pluma, abrigo largo y mosquete. |
+| Mecánica | Manos de tuerca | ingeniosa, práctica, metódica | «Lo roto vuelve a servir.» | Llave de tuercas más alta que ella y melena pelirroja. |
+| Morterista | Fuego de mortero | gruñón, calculador, veterano | «Distancia medida. Fuego.» | Bajo y ancho: casco, barba, mortero a la espalda y una bomba. |
+| Coloso de vapor | Caldera de asedio | enorme, implacable, ruidoso | «Apartaos o caed.» | Caldera encendida en el pecho, puños enormes y dos chimeneas. |
 
 ## Círculo de Espinas — corteza, púas y hongo
 
-| Unidad | Epíteto | Carácter | Frase | Silueta | Gesto en reposo |
-|---|---|---|---|---|---|
-| Bestia de zarzas | Coraza de zarzas | huraña, resistente, territorial | «Cada golpe te costará.» | Lomo de púas sobre brazos de tronco: ancha y encorvada. | Sacude el brazo. |
-| Cazadora | Sombra con arco | sigilosa, competitiva, orgullosa | «Tu rastro termina aquí.» | Orejas de zorro, cola y arco largo. | Mueve la cabeza y rastrea. |
-| Druida | Raíz del bosque | paciente, sabio, firme | «El roble crece sin prisa.» | Astas, barba larga y cayado curvo. | El ámbar del cayado late. |
-| Micomante | Señor de esporas | callado, metódico, venenoso | «Respira hondo. Ya es tarde.» | Sombrero de seta roto y picudo, más ancho que el cuerpo. | Balancea el incensario y suelta esporas. |
-| Fiera alfa | Colmillo veloz | salvaje, leal, inquieta | «Una presa lleva a otra.» | Lobo a cuatro patas con púas en el lomo: la única silueta horizontal. | Mueve la cola. |
+| Unidad | Epíteto | Carácter | Frase | Silueta |
+|---|---|---|---|---|
+| Bestia de zarzas | Coraza de zarzas | huraña, resistente, territorial | «Cada golpe te costará.» | Jabalí con el lomo de zarzas: la única a cuatro patas. |
+| Cazadora | Sombra con arco | sigilosa, competitiva, orgullosa | «Tu rastro termina aquí.» | Orejas y cola de zorro, capa verde y arco largo. |
+| Druida | Raíz del bosque | paciente, sabio, firme | «El roble crece sin prisa.» | Astas, barba larga y cayado con una gema verde. |
+| Micomante | Señor de esporas | callado, metódico, venenoso | «Respira hondo. Ya es tarde.» | Sombrero de seta más ancho que el cuerpo y farol verde. |
+| Fiera alfa | Colmillo veloz | salvaje, leal, inquieta | «Una presa lleva a otra.» | Lobo erguido, de hombros enormes. |
+
+## Teatro de Máscaras — hueso, negro y ciruela
+
+| Unidad | Epíteto | Carácter | Frase | Silueta |
+|---|---|---|---|---|
+| Forzudo | Peso del telón | imponente, callado, leal | «Conmigo se cierra el telón.» | Máscara de toro, torso desnudo y una bola de hierro con cadena. |
+| Cuchillera | Filo sin red | precisa, temeraria, sarcástica | «No te muevas. Nunca fallo.» | Máscara de gato y un abanico de cuchillos en alto. |
+| Titiritera | Hilos de ultratumba | paciente, inquietante, meticulosa | «Arriba. Aún hay función.» | Los dos brazos en alto con la cruceta y una marioneta colgando. |
+| Ilusionista | Truco sin salida | elegante, astuto, vanidoso | «Mira bien. Ya no estoy.» | Chistera, capa clara y naipes en abanico. |
+| Arlequín | Último acto | burlón, cruel, imprevisible | «La función termina contigo.» | Gorro de dos cuernos, rombos y una guadaña que asoma por encima. |
+
+Comparten una regla de vestuario: todas llevan máscara de hueso y nadie más la lleva.
 
 ## Lo que hace cada una, en una línea
 
@@ -75,3 +87,8 @@ Es el texto corto que el juego enseña al tocar una figura. Los números complet
 | Druida | Cura a un aliado y a quienes lo rodean. |
 | Micomante | Sus esporas envenenan dos turnos. |
 | Fiera alfa | Si derriba a alguien, ganas una acción. |
+| Forzudo | Su mazazo debilita el próximo golpe rival. |
+| Cuchillera | Lanza por encima de todos. |
+| Titiritera | Cura y levanta a los caídos con mucha vida. |
+| Ilusionista | Hiere al rival y cambia de sitio con él. |
+| Arlequín | Pega más fuerte por cada caído. |

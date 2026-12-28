@@ -45,16 +45,13 @@ src/
                    la mano que guía (primera batalla y pistas).
     screens.ts     Menú, elegir equipo, «Más opciones», álbum + cinco tarjetas de reglas y
                    ajustes.
-    fig-kit.ts     Kit de dibujo: materiales, trazos, caras y montaje de una figura en sus dos
-                   proporciones (esbelta para panel y retrato, compacta para la casilla).
-    fig-alba.ts, fig-marea.ts, fig-forja.ts, fig-espinas.ts
-                   Las 20 figuras, cinco por facción, hechas con el kit.
-    puppets.ts     Cómo se piden desde la interfaz: figura entera, busto y gesto.
+    arte/          Las 25 figuras y los 3 escenarios, en WebP (ver `arte-ia.md`).
+    puppets.ts     Medidas de cada figura, su eje, su recorte de retrato y sus heridas.
     cast.ts        Carácter de cada figura: epíteto, tres rasgos, frase y una línea por
                    habilidad y objeto (todas de 12 palabras o menos).
-    world.ts       Escenario de cada mapa en capas y sus detalles vivos; pausa las animaciones
+    world.ts       Escenario de cada mapa y sus detalles vivos; pausa las animaciones
                    de ambiente con la pestaña oculta.
-    life.ts        Parpadeo y gestos de reposo de las figuras.
+    life.ts        Balanceo de reposo de las figuras.
     guide.ts       Primera batalla guiada: semilla, mapa y rival fijos; semillas de las pistas.
     fx.ts          Animaciones a partir de los eventos del motor. Un único ayudante (`anim`)
                    decide qué se ve con «reducir movimiento».
@@ -93,7 +90,7 @@ vite.config.ts     Build con `base: './'` y plugin que genera `sw.js` con todo p
                    empaquetar con Capacitor.
 tests/             Vitest: reglas, ítems, KO, victoria, IA y ramas defensivas del motor;
                    `ui.test.ts` comprueba el elenco y que la primera batalla guiada se gana;
-                   `figures.test.ts`, que las 20 figuras traen todas sus piezas y poses.
+                   `figures.test.ts`, que hay una imagen por unidad, bien medida, y sus heridas.
 ```
 
 El motor no conoce la interfaz. La interfaz solo llama a `legalActions`, `applyAction`,
@@ -202,7 +199,7 @@ partida.
 
 ## 6. Facciones (originales)
 
-Las cuatro comparten la estructura de bolsa del original: **13 unidades** (3 tanques,
+Las cinco comparten la estructura de bolsa del original: **13 unidades** (3 tanques,
 3 tiradores, 3 sanadores, 3 magos, 1 élite) y **15 ítems** (3 armaduras, 3 armas,
 3 cascos, 2 pociones, 2 hechizos de área, 2 especiales). Las cifras definitivas, tras el
 balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
@@ -213,6 +210,7 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
 | **Marea Abisal** | turquesa y añil | control y drenaje | Arponera que atrae, Sirena que debilita, Hechicera que roba vida, Leviatán que devora cadáveres, Concha protectora |
 | **Forja de Bronce** | cobre y hierro | asedio y área | Autómata rompecristales, Mosquetera perforante, Mecánica que repara cristales, Morterista de área, Coloso sísmico, Bomba de brea |
 | **Círculo de Espinas** | verde y violeta | movilidad y desgaste | Bestia con espinas, Cazadora rematadora, Druida de curación en área, Micomante venenoso, Fiera alfa que recupera acciones |
+| **Teatro de Máscaras** | hueso, negro y ciruela | trueque y remate | Forzudo que debilita, Cuchillera que lanza por encima, Titiritera que levanta caídos, Ilusionista que cambia de sitio con su blanco, Arlequín que crece con cada caído |
 
 ## 7. Inteligencia artificial
 
@@ -237,8 +235,8 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
 De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar».
 
 1. **Menú**: «Jugar» gigante (o «Seguir» si hay partida guardada), «2 jugadores» como
-   secundario y dos iconos: cómo se juega y ajustes. Las cuatro capitanas en la arena.
-2. **Elegir equipo**: se toca una de las cuatro capitanas, que saluda con su frase. Rival, mapa
+   secundario y dos iconos: cómo se juega y ajustes. Las cinco capitanas en la arena.
+2. **Elegir equipo**: se toca una de las cinco capitanas, que saluda con su frase. Rival, mapa
    y nivel se eligen solos (Aprendiz en las tres primeras partidas). Con dos jugadores elige
    primero Azul y después Rojo.
 3. **Más opciones**: facción de cada bando, mapa, nivel y quién empieza. Es la preparación

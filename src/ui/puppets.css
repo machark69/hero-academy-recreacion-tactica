@@ -34,26 +34,31 @@
   opacity: 0.3;
 }
 
-.w1 .cuts,
-.w2 .cuts {
+:is(.w0, .w1, .w2) .cuts {
   display: block;
 }
 
-.w1 .cuts .c2 {
+.w0 .cuts :is(.c2, .c3),
+.w1 .cuts .c3 {
   display: none;
 }
 
-/* Malherida: encorvada, apagada y con el aliento corto. */
-.w2 .pup .p-fig {
-  transform: skewX(-5deg) rotate(7deg) scale(1.02, 0.94);
+/* Tocada: ya no va tan tiesa. */
+.w1 .pup .p-fig {
+  transform: rotate(3deg) scaleY(0.98);
 }
 
-.w2 .pup image {
-  filter: saturate(0.7) brightness(0.86);
+/* Malherida: doblada, apagada y con el aliento corto. */
+.w2 .pup .p-fig {
+  transform: skewX(-9deg) rotate(12deg) scale(1.03, 0.89);
+}
+
+.w2:not(.st-ko) .pup image {
+  filter: saturate(0.6) brightness(0.84);
 }
 
 .w2 .breath {
-  animation-duration: 1.5s;
+  animation-duration: 1.4s;
 }
 
 /* Lista (elegida): se yergue. */
@@ -87,7 +92,12 @@
 }
 
 .st-ko .pup {
-  filter: saturate(0.35) brightness(0.8);
+  filter: saturate(0.5) brightness(0.95);
+}
+
+/* Caída ya se ve: sin cortes se reconoce antes quién es. */
+.st-ko .cuts {
+  display: none;
 }
 
 /* El cuerpo del que recibe aguanta la pausa del impacto; al caer, acelera como un peso. */

@@ -104,8 +104,8 @@
 }
 
 .a-glint {
-  width: 12vmin;
-  height: 0.5vmin;
+  width: 7vmin;
+  height: 0.35vmin;
   border-radius: 1vmin;
   background: #b9d6da;
   opacity: 0;
@@ -120,7 +120,7 @@
   }
   45%,
   55% {
-    opacity: 0.6;
+    opacity: 0.35;
     transform: translateX(0) scaleX(1);
   }
 }

@@ -36,7 +36,8 @@ export interface Stage {
 type P = { x: number; y: number };
 
 const MELEE: AttackStyle[] = ['slash', 'bite', 'quake'];
-const MAGIC: AttackStyle[] = ['bolt', 'chain', 'spore', 'wave'];
+const GLOW = { bolt: '#ffe45c', chain: '#6fc4ff', spore: '#b06cff', wave: '#58d8ec' };
+const MAGIC = Object.keys(GLOW) as AttackStyle[];
 
 /** El rastro del golpe: el arco del filo o las tres garras. */
 const TRAIL = {
@@ -45,7 +46,7 @@ const TRAIL = {
 };
 
 /** Del primer gesto al contacto, y la pausa del impacto: quien pega y quien recibe se quedan clavados. */
-const REACH = 190;
+const REACH = 240;
 const HOLD = 70;
 
 /** Polvo y esquirlas de losa. */
@@ -258,7 +259,7 @@ export class Fx {
       this.sfx('step');
       const jump = span > 1;
       const d = this.dir(a0, b0);
-      const dur = this.ms(jump ? 300 + span * 70 : 230);
+      const dur = this.ms(jump ? 300 + span * 70 : 260);
       let frames: Keyframe[] = [{ transform: from }, { transform: to }];
       if (jump) {
         const lift = cell * (0.55 + span * 0.12);
@@ -271,14 +272,14 @@ export class Fx {
         ];
       }
       if (body && !this.calm) {
-        const lean = d.x * 7;
+        const lean = d.x * 9;
         const foot = (up: number, deg: number, sx = 1, sy = 1): Keyframe => ({ transform: `translateY(${-up * cell}px) rotate(${deg}deg) scale(${sx}, ${sy})` });
         const first = i === 1 ? 0 : lean;
         const last = i === path.length - 1 ? 0 : lean;
         body.animate(
           jump
             ? [foot(0, 0), { ...foot(0, 0, 1.08, 0.86), offset: 0.18 }, { ...foot(0, lean * 1.6, 0.94, 1.08), offset: 0.36 }, { ...foot(0, -lean * 0.5), offset: 0.7 }, { ...foot(0, 0, 1.1, 0.86), offset: 0.84 }, foot(0, 0)]
-            : [foot(0, first), { ...foot(0.13, lean + 5, 0.98, 1.03), offset: 0.25 }, { ...foot(0, lean, 1.03, 0.96), offset: 0.5 }, { ...foot(0.13, lean - 5, 0.98, 1.03), offset: 0.75 }, foot(0, last, 1, 1)],
+            : [foot(0, first), { ...foot(0.19, lean + 7, 0.96, 1.05), offset: 0.25 }, { ...foot(0, lean, 1.07, 0.92), offset: 0.5 }, { ...foot(0.19, lean - 7, 0.96, 1.05), offset: 0.75 }, foot(0, last, 1, 1)],
           { duration: dur, easing: jump ? 'linear' : 'ease-in-out' },
         );
       }
@@ -294,14 +295,18 @@ export class Fx {
     }
   }
 
-  private async projectile(style: AttackStyle, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+  private async projectile(style: AttackStyle, from: P, to: P, mend = false): Promise<void> {
     const a = this.chest(from);
     const b = this.chest(to);
+    // Sale de delante de la figura, no de su centro.
+    const way = this.dir(from, to);
+    a.x += way.x * this.st.cell * 0.4;
+    a.y += way.y * this.st.cell * 0.4;
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const d = Math.hypot(dx, dy) / this.st.cell;
     const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
-    const el = h('div', { class: `proj ${style}` });
+    const el = h('div', { class: `proj ${style}${mend ? ' mend' : ''}` });
     this.st.fxLayer.append(el);
     const dur = this.ms(100 + d * 60);
     const rot = ` rotate(${ang}deg)`;
@@ -313,10 +318,18 @@ export class Fx {
         { transform: `translate(${a.x + dx / 2}px, ${a.y + dy / 2 - lift}px)`, offset: 0.5 },
         { transform: `translate(${b.x}px, ${b.y}px) scale(0.85)` },
       ];
+    } else if (mend) {
+      // Sube, se queda un instante arriba y baja sobre quien la recibe.
+      const top = b.y - this.st.cell * 0.9;
+      frames = [
+        { transform: `translate(${a.x}px, ${a.y}px) rotate(-90deg) scale(0.6)` },
+        { transform: `translate(${(a.x + b.x) / 2}px, ${Math.min(top, a.y - this.st.cell * 0.7)}px) rotate(${ang}deg)`, offset: 0.5 },
+        { transform: `translate(${b.x}px, ${b.y}px) rotate(90deg) scale(1.2)` },
+      ];
     } else {
       frames = [{ transform: `translate(${a.x}px, ${a.y}px)${rot}` }, { transform: `translate(${b.x}px, ${b.y}px)${rot}` }];
     }
-    const anim = this.anim(el, frames, { duration: style === 'mortar' ? dur * 1.6 : dur, easing: style === 'mortar' ? 'ease-in-out' : 'linear' }, 'fx');
+    const anim = this.anim(el, frames, { duration: style === 'mortar' ? dur * 1.6 : mend ? dur * 2 : dur, easing: style === 'mortar' ? 'ease-in-out' : 'linear' }, 'fx');
     await anim.finished.catch(() => undefined);
     el.remove();
     if (style === 'mortar') {
@@ -327,16 +340,41 @@ export class Fx {
     }
   }
 
+  /** Fogonazo en la boca del arma y el humo que deja. */
+  private muzzle(from: P, d: P): void {
+    if (this.calm) return;
+    const c = this.chest(from);
+    const el = h('div', { class: 'muzzle' });
+    el.style.left = `${c.x + d.x * this.st.cell * 0.55}px`;
+    el.style.top = `${c.y + d.y * this.st.cell * 0.55}px`;
+    this.st.fxLayer.append(el);
+    const turn = `rotate(${Math.atan2(d.y, d.x)}rad)`;
+    el.animate([{ transform: `${turn} scale(0.5)`, opacity: 1 }, { transform: `${turn} scale(1.5)`, opacity: 1, offset: 0.4 }, { transform: `${turn} scale(1.7)`, opacity: 0 }], { duration: this.ms(170) }).onfinish = () => el.remove();
+    this.dust(from.x + d.x * 0.5, from.y + d.y * 0.5 - 0.6, 0.9);
+  }
+
+  /** El conjuro se junta en la mano antes de salir. */
+  private charge(from: P, d: P, color: string): void {
+    if (this.calm) return;
+    const c = this.chest(from);
+    const el = h('div', { class: 'charge' });
+    el.style.setProperty('--glow', color);
+    el.style.left = `${c.x + d.x * this.st.cell * 0.2}px`;
+    el.style.top = `${c.y - this.st.cell * 0.1}px`;
+    this.st.fxLayer.append(el);
+    el.animate([{ transform: 'scale(0.1)', opacity: 0.3 }, { transform: 'scale(1.5)', opacity: 1 }], { duration: this.ms(REACH), easing: 'ease-in' }).onfinish = () => el.remove();
+  }
+
   /**
    * El gesto de quien ataca, en píxeles: se carga hacia `back`, llega de golpe a `hit` y se queda clavado
    * mientras dura la pausa. Se resuelve en el contacto. La animación arranca un fotograma después que el
    * reloj: llega un fotograma antes y suelta uno después para que las dos figuras paren a la vez.
    */
-  private async strike(el: HTMLElement | undefined, back: P, hit: P): Promise<void> {
-    // La peana va con la figura; solo la figura se inclina al cargar.
+  private async strike(el: HTMLElement | undefined, back: P, hit: P, whole = false): Promise<void> {
+    // Solo quien embiste se lleva la peana (`whole`); los demás se mueven sobre ella, y nada más que la figura se inclina.
     const side = Math.abs(hit.x) > this.st.cell * 0.1 ? Math.sign(hit.x) : el?.classList.contains('left') ? -1 : 1;
     const drive = Math.min(1, Math.hypot(hit.x, hit.y) / (this.st.cell * 0.5)) * side;
-    for (const part of (!this.calm && el?.querySelectorAll('.body, .ped')) || []) {
+    for (const part of (!this.calm && el?.querySelectorAll(whole ? '.body, .ped' : '.body')) || []) {
       const m = part.className === 'ped' ? 0 : 1;
       const at = (p: P, deg = 0, sx = 1, sy = 1) => `translate(${p.x}px, ${p.y}px) rotate(${deg * m}deg) scale(${m ? sx : 1}, ${m ? sy : 1})`;
       const frame = 17;
@@ -346,9 +384,9 @@ export class Fx {
       part.animate(
         [
           { transform: at({ x: 0, y: 0 }), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
-          { transform: at(back, -13 * drive, 1.03, 0.95), offset: (land - this.ms(55)) / dur, easing: 'cubic-bezier(0.6, 0, 1, 0.8)' },
-          { transform: at(hit, 13 * drive, 1.05, 0.98), offset: land / dur },
-          { transform: at(hit, 13 * drive, 1.05, 0.98), offset: free / dur, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+          { transform: at(back, -17 * drive, 1.07, 0.9), offset: (land - this.ms(50)) / dur, easing: 'cubic-bezier(0.6, 0, 1, 0.8)' },
+          { transform: at(hit, 16 * drive, 1.05, 0.98), offset: land / dur },
+          { transform: at(hit, 16 * drive, 1.05, 0.98), offset: free / dur, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
           { transform: at({ x: 0, y: 0 }) },
         ],
         { duration: dur },
@@ -524,6 +562,7 @@ export class Fx {
         const magic = MAGIC.includes(e.style);
         this.posed(e.unit, magic ? 'cast' : 'attack', 620);
         const heavy = e.style === 'quake' || e.style === 'mortar';
+        const mends = next?.t === 'heal' || next?.t === 'revive';
         const melee = MELEE.includes(e.style);
         const k = st.cell;
         const d = this.dir(e.from, e.to);
@@ -540,14 +579,19 @@ export class Fx {
             this.sfx(e.style);
             this.trail(e.to, d, TRAIL[e.style as 'slash' | 'bite']);
           }, this.ms(REACH - 60));
-          await this.strike(el, { x: -d.x * k * 0.22, y: -d.y * k * 0.22 }, { x: d.x * k * 0.52, y: d.y * k * 0.52 });
+          await this.strike(el, { x: -d.x * k * 0.32, y: -d.y * k * 0.32 }, { x: d.x * k * 0.55, y: d.y * k * 0.55 }, true);
         } else {
           // Afianza, suelta y encaja el culatazo.
           // O se alza y suelta el conjuro.
-          if (magic) await this.strike(el, { x: -d.x * k * 0.06, y: k * 0.03 }, { x: d.x * k * 0.08, y: -k * 0.12 });
-          else await this.strike(el, { x: d.x * k * 0.06, y: d.y * k * 0.06 }, { x: -d.x * k * 0.16, y: -d.y * k * 0.16 });
+          if (magic) this.charge(e.from, d, mends ? '#7dffa8' : GLOW[e.style as keyof typeof GLOW]);
+          if (magic) await this.strike(el, { x: -d.x * k * 0.12, y: k * 0.04 }, { x: d.x * k * 0.14, y: -k * 0.2 });
+          else {
+            const shot = this.strike(el, { x: d.x * k * 0.1, y: d.y * k * 0.1 }, { x: -d.x * k * 0.26, y: -d.y * k * 0.26 });
+            if (e.style === 'bullet') window.setTimeout(() => this.muzzle(e.from, d), this.ms(REACH - 30));
+            await shot;
+          }
           this.sfx(e.style);
-          await this.projectile(e.style, e.from, e.to);
+          await this.projectile(e.style, e.from, e.to, mends);
         }
         break;
       }
