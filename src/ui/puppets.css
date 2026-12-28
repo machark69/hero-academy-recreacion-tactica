@@ -5,7 +5,10 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  /* Los pies, para inclinarse al andar. */
+}
+
+/* Los pies, para inclinarse al andar. Solo la figura: en un retrato girado movería el eje del espejo. */
+svg.pup {
   transform-origin: 50% 90%;
 }
 

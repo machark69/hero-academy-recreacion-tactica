@@ -97,6 +97,10 @@ const run = async ([w, h, blue, red, hp]) => {
       if (at !== `${f.u.x},${f.u.y}`) out.push(`tocar la cara de ${f.u.def} (${f.u.x},${f.u.y}) da en ${at}`);
     }
     if (!heads) out.push('ninguna cara asoma por el fondo: la prueba no mira nada');
+    // El retrato del rival va girado: que siga dentro de su marco.
+    const faces = [...document.querySelectorAll('.hud .face .por')];
+    if (faces.length !== 2) out.push(`hay ${faces.length} retratos arriba`);
+    for (const p of faces) if (hit(box(p), box(p.querySelector('image'))) / area(box(p)) < 0.6) out.push('un retrato se sale de su marco');
     const who = (f) => `${f.u.def} (${f.u.x},${f.u.y})`;
     for (const f of figs) {
       const cover = (o) => hit(f.face, o) / area(f.face);
