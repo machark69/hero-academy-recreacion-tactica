@@ -151,10 +151,7 @@ class App implements AppApi {
         first: !this.settings.guideDone,
         onUpdate: this.updateReady ?? undefined,
         notice: this.unreadable ? 'La partida guardada no se pudo abrir en esta versión y se ha apartado. Puedes empezar una nueva.' : undefined,
-        onContinue: () => {
-          audio.play('start');
-          this.continueGame(true);
-        },
+        onContinue: () => this.continueGame(true),
         onPlay: () => this.pick('ai'),
         onLocal: () => this.pick('local'),
         onRules: () => this.openRules(),
@@ -221,10 +218,6 @@ class App implements AppApi {
     // La elección rápida recuerda el equipo, pero no pisa el mapa ni el nivel elegidos en «más opciones».
     this.lastSetup = from === 'setup' ? c : { ...this.lastSetup, mode: c.mode, factions: [c.factions[0], this.lastSetup.factions?.[1] ?? 'random'] };
     setItem('cristalia.setup.v1', JSON.stringify(this.lastSetup));
-    if (c.mode === 'ai') {
-      this.settings.games++;
-      this.saveSettings();
-    }
     const pickFaction = (id: string, avoid?: string) => {
       if (id !== 'random') return id;
       const pool = FACTIONS.map((f) => f.id).filter((f) => f !== avoid);
@@ -250,6 +243,10 @@ class App implements AppApi {
   }
 
   private begin(g: SavedGame): void {
+    if (g.mode === 'ai') {
+      this.settings.games++;
+      this.saveSettings();
+    }
     saveGame(g);
     audio.play('start');
     this.play(g, false);
@@ -335,15 +332,12 @@ window.addEventListener('keydown', app.onKey);
 window.addEventListener('pointerdown', app.onPointer, { passive: true });
 
 // Audio: se crea con el primer gesto y se reanuda en cada toque si el sistema lo pausó (llamadas, Siri, segundo plano).
-// Con el dedo, el gesto que vale es levantarlo, no apoyarlo; y Escape no cuenta como gesto.
-window.addEventListener('pointerup', () => audio.unlock(), { passive: true });
-window.addEventListener('keydown', (e) => e.key !== 'Escape' && audio.unlock());
+audio.listen();
 window.addEventListener('load', () => audio.load());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') audio.wake();
   else audio.sleep();
 });
-audio.fallback();
 // Para `scripts/audit/sonido.mjs`: qué se oye en cada momento.
 if (new URLSearchParams(location.search).has('e2e')) Object.assign(window, { __audio: audio });
 

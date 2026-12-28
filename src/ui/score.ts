@@ -4,6 +4,7 @@
 // Todo sale de un motivo, re-la-sol-do, y de las siete notas naturales. Los efectos usan las mismas,
 // de modo que una jugada nunca desafina con la música.
 
+import { makeRng } from '../engine/rng';
 import type { Mood } from './mood';
 
 export type Voice = 'pad' | 'horn' | 'sea' | 'anvil' | 'pluck' | 'bell' | 'bass' | 'drum' | 'tick' | 'rub' | 'drop';
@@ -43,8 +44,8 @@ export const PIECES: Record<string, Piece> = {
   // Ruina con sol: fa mayor, el más claro de los tres.
   jardin: { bpm: 70, a: [F, C, Dm, G], b: [F, Am, Dm, C] },
 };
-const MENU: Piece = { bpm: 72, a: [], b: [] };
-const END = { win: 80, lose: 54 };
+/** Lo que no es partida lleva su propio paso. */
+const BPM: Partial<Record<Mood['scene'], number>> = { menu: 72, win: 80, lose: 54 };
 
 export const TEAM_VOICE: Record<string, Voice> = { alba: 'horn', marea: 'sea', forja: 'anvil', espinas: 'pluck' };
 
@@ -70,17 +71,6 @@ const RHYTHMS: Record<string, [number, number][][]> = {
 
 /** Re-fa-sol-la-do entre la3 y fa5: la tesitura de la melodía. */
 const SCALE = [57, 60, 62, 65, 67, 69, 72, 74, 77];
-
-/** Azar repetible: el mismo compás de la misma partida suena siempre igual. */
-function dice(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Una nota larga a un semitono de otra del acorde rechina. */
 export const clashes = (n: number, chord: number[]): boolean => chord.some((c) => [1, 11].includes((((n - c) % 12) + 12) % 12));
@@ -118,7 +108,8 @@ function battle(n: number, m: Mood, seed: number, still: boolean): Note[] {
   const k = n % BLOCK;
   const rest = breathing(n);
   const chord = chordAt(m.map, n);
-  const rnd = dice(seed * 7919 + n * 104729);
+  // Azar repetible: el mismo compás de la misma partida suena siempre igual.
+  const rnd = makeRng(seed * 7919 + n * 104729);
 
   if (rest ? k % 4 === 0 : k % 2 === 0) for (const c of chord) out.push({ at: 0, n: c, d: 7.6, v: 0.5, i: 'pad' });
   if (m.map === 'faro' && k === 0) out.push({ at: 0, n: 69, d: 6, v: 0.3, i: 'bell' });
@@ -127,7 +118,7 @@ function battle(n: number, m: Mood, seed: number, still: boolean): Note[] {
   // La melodía deja dos compases de aire al final de cada vuelta, y se calla si nadie juega.
   if (!rest && !m.hush && !still && k % 8 < 6) {
     const start = n - (n % 2);
-    const say = dice(seed * 31 + start * 6151);
+    const say = makeRng(seed * 31 + start * 6151);
     if (start % BLOCK === 0 || say() < 0.62) for (const x of phrase(say, m.team, chord, start % BLOCK === 0 || say() < 0.3)) if (x.at >= (n % 2) * BAR && x.at < (n % 2) * BAR + BAR) out.push({ ...x, at: x.at % BAR });
   }
 
@@ -200,7 +191,7 @@ function lose(n: number, team: string): Note[] {
   return [];
 }
 
-export const tempo = (m: Mood): number => (m.scene === 'win' || m.scene === 'lose' ? END[m.scene] : m.scene === 'menu' ? MENU.bpm : (PIECES[m.map] ?? PIECES.vado).bpm);
+export const tempo = (m: Mood): number => BPM[m.scene] ?? (PIECES[m.map] ?? PIECES.vado).bpm;
 
 /** Las notas del compás `n` de la escena. `still`: el jugador lleva un rato pensando. */
 export function bar(n: number, m: Mood, seed = 1, still = false): Note[] {

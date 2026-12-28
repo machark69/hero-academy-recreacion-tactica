@@ -3,19 +3,13 @@
 // Uso: npx tsx scripts/audit/siluetas.ts <salida.html> <clave.json> [semilla]
 import { writeFileSync } from 'node:fs';
 import { UNITS } from '../../src/engine/index';
+import { makeRng } from '../../src/engine/rng';
 import { cell, LOSA_CSS } from './losa';
 
 const [out = 'siluetas.html', keyFile = 'siluetas.json', seedArg = '20'] = process.argv.slice(2);
 
-// Barajado reproducible (mulberry32 + Fisher-Yates).
-let a = Number(seedArg) >>> 0;
-const rnd = () => {
-  a = (a + 0x6d2b79f5) >>> 0;
-  let t = a;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+// Barajado reproducible (Fisher-Yates).
+const rnd = makeRng(Number(seedArg));
 const shuffled = (list: number[]) => {
   const l = [...list];
   for (let i = l.length - 1; i > 0; i--) {

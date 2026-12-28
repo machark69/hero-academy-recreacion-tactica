@@ -32,6 +32,8 @@ function offlineServiceWorker(): Plugin {
       const hash = createHash('sha256');
       // Los nombres del build ya llevan huella; `index.html` no, y sin esto un cambio solo suyo no llegaría a quien ya lo tiene.
       hash.update(readFileSync('index.html'));
+      // La política de seguridad se guarda con la página: si cambia, también es otra versión.
+      hash.update(readFileSync('public/_headers'));
       for (const f of built) hash.update(f);
       for (const f of pub) hash.update(readFileSync(join('public', f)));
       const version = hash.digest('hex').slice(0, 12);
@@ -41,7 +43,13 @@ function offlineServiceWorker(): Plugin {
 const CACHE = 'cristalia-${version}';
 const ASSETS = ${JSON.stringify(assets, null, 0)};
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  // Siempre del servidor: la caché del navegador puede tener aún el índice anterior, que pide archivos ya borrados.
+  // Y una respuesta redirigida (hay alojamientos que quitan el «.html») no vale para abrir una página: se guarda limpia.
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ASSETS.map(async (u) => {
+    const r = await fetch(u, { cache: 'reload' });
+    if (!r.ok) throw new Error(u);
+    await c.put(u, r.redirected ? new Response(r.body, r) : r);
+  }))));
 });
 self.addEventListener('message', (e) => {
   if (e.data === 'skip-waiting') self.skipWaiting();

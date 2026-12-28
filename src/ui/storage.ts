@@ -128,7 +128,7 @@ export function validState(s: unknown): s is GameState {
     if (!Array.isArray(p.hand) || p.hand.length > 6 || !p.hand.every(tileOk)) return false;
     if (!Array.isArray(p.bag) || !p.bag.every(tileOk)) return false;
   }
-  if (!Array.isArray(g.units) || !Array.isArray(g.crystals)) return false;
+  if (!Array.isArray(g.units) || !Array.isArray(g.crystals) || g.crystals.length !== 4) return false;
   const seen = new Set<string>();
   const pos = (x: unknown, y: unknown) => isInt(x) && isInt(y) && x >= 0 && y >= 0 && x < W && y < H;
   for (const u of g.units) {
@@ -142,7 +142,7 @@ export function validState(s: unknown): s is GameState {
     seen.add(k);
   }
   for (const c of g.crystals) {
-    if (!c || !isInt(c.id) || (c.owner !== 0 && c.owner !== 1) || !pos(c.x, c.y) || typeof c.hp !== 'number' || typeof c.maxHp !== 'number') return false;
+    if (!c || !isInt(c.id) || (c.owner !== 0 && c.owner !== 1) || !pos(c.x, c.y) || typeof c.hp !== 'number' || typeof c.maxHp !== 'number' || c.hp < 0 || c.hp > c.maxHp) return false;
     const k = `${c.x},${c.y}`;
     if (seen.has(k)) return false;
     seen.add(k);

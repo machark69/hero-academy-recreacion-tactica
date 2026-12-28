@@ -786,7 +786,6 @@ export class GameView implements Stage {
 
   private onHand(i: number): void {
     if (this.busy || this.overlayEl) return;
-    audio.unlock();
     const hand = this.s.players[this.handOwner()].hand;
     if (!hand[i]) return;
     if (this.sel.kind === 'hand' && this.sel.index === i) {
@@ -885,7 +884,6 @@ export class GameView implements Stage {
 
   private onEnd(): void {
     if (!this.isInteractive()) return;
-    audio.unlock();
     if (this.s.ap > 0 && !this.endConfirm) {
       this.endConfirm = true;
       this.armedAt = performance.now();
@@ -1769,7 +1767,6 @@ export class GameView implements Stage {
       if (this.overlayEl === ov) btn.focus({ preventScroll: true });
     }, 700);
     btn.addEventListener('click', () => {
-      audio.unlock();
       audio.play('turn');
       this.revealed = true;
       this.closeOverlay(false);
@@ -1781,7 +1778,6 @@ export class GameView implements Stage {
   /** Pausa: «Seguir» es el botón principal; los ajustes son iconos y lo destructivo queda al fondo. */
   private showPause(): void {
     if (this.overlayEl || this.s.winner !== null) return;
-    audio.unlock();
     audio.play('open');
     const st = this.app.settings;
     const toggle = (act: string, label: string, on: () => boolean, flip: () => void, icon: string) => {

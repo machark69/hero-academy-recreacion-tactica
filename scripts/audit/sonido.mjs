@@ -26,111 +26,114 @@ const f1 = (v) => v.toFixed(1).padStart(6);
 
 const site = await serve(dist);
 
-/** Una página que toca cosas en un contexto sin altavoz y mide lo que sale. */
-async function studio() {
-const quiet = await open(site.url, { viewport: VIEWPORTS.movil });
-await quiet.page.evaluate(async (url) => {
-  const kit = await import(url);
-  const mood = { scene: 'battle', map: 'vado', team: 'alba', heat: 0, threat: false, edge: false, hush: false, dim: false };
-  window.__render = async ({ sfx = [], music = null, secs, full = false }) => {
-    const rate = 24000;
-    const ctx = new OfflineAudioContext(1, Math.round(rate * secs), rate);
-    const out = kit.limiter(ctx);
-    const bus = (v) => {
-      const g = ctx.createGain();
-      g.gain.value = v;
-      g.connect(out);
-      return g;
-    };
-    // Los volúmenes con los que llega el juego.
-    if (music) {
-      const m = new kit.Music(ctx, bus(0.6 * 0.55), () => 0);
-      m.set({ ...mood, ...music });
-      // Poco a poco, como en el juego: programarlo todo de golpe falsea lo que cuesta.
-      m.pump(1.7);
-      for (let t = 1; t < secs; t++) void ctx.suspend(t).then(() => (m.pump(t + 1.7), ctx.resume()));
-    }
-    const desk = { ctx, out: bus(0.7), noise: kit.noiseBuffer(ctx, 1.5) };
-    for (const n of sfx) kit.sfx(desk, n, false);
-    const t0 = performance.now();
-    const d = (await ctx.startRendering()).getChannelData(0);
-    const took = (performance.now() - t0) / 1000;
-    // Nivel del medio segundo más fuerte, y el mismo sin graves (paso alto de 300 Hz, dos polos).
-    let peak = 0, bad = 0;
-    const win = Math.round(rate * 0.4);
-    const loudest = (x) => {
-      let s = 0, best = 0;
-      for (let i = 0; i < x.length; i++) {
-        s += x[i] * x[i] - (i >= win ? x[i - win] * x[i - win] : 0);
-        if (s > best) best = s;
-      }
-      return Math.sqrt(best / win);
-    };
-    const hp = new Float32Array(d.length);
-    const a = 1 / (1 + (2 * Math.PI * 300) / rate);
-    let x1 = 0, y1 = 0, z1 = 0, sum = 0, silent = 0, run = 0;
-    for (let i = 0; i < d.length; i++) {
-      const v = d[i];
-      if (!Number.isFinite(v)) bad++;
-      peak = Math.max(peak, Math.abs(v));
-      sum += v * v;
-      if (Math.abs(v) < 0.0005) run++;
-      else run = 0;
-      silent = Math.max(silent, run);
-      const y = a * (y1 + v - x1);
-      hp[i] = a * (z1 + y - y1);
-      x1 = v; y1 = y; z1 = hp[i];
-    }
-    let end = d.length - 1;
-    while (end > 0 && Math.abs(d[end]) < 0.001) end--;
-    return { peak, bad, loud: loudest(d), phone: loudest(hp), avg: Math.sqrt(sum / d.length), dur: end / rate, silent: silent / rate, took, data: full ? Array.from(d, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767)) : null };
-  };
-}, `${site.url}assets/${chunk}`);
-return { render: (o) => quiet.page.evaluate((x) => window.__render(x), o), close: () => quiet.browser.close() };
-}
-
-async function measure() {
-const { render, close } = await studio();
-
-// ── Efectos ──
-const LOUD = ['hit', 'crystalHit', 'crystalBreak', 'quake', 'mortar', 'aoe', 'deploy', 'stomp'];
-const SOFT = ['click', 'open', 'close', 'page', 'on', 'off', 'intent', 'hint', 'undo', 'step', 'draw'];
-const level = {};
-console.log('efecto            nivel   móvil   pico  dura');
-for (const n of names) {
-  const r = await render({ sfx: [n], secs: 2.6 });
-  level[n] = r;
-  console.log(`  ${n.padEnd(14)} ${f1(db(r.loud))}  ${f1(db(r.phone))} ${f1(db(r.peak))}  ${r.dur.toFixed(2)} s`);
-}
-const mean = (l) => l.reduce((a, n) => a + db(level[n].loud), 0) / l.length;
-check(names.every((n) => level[n].loud > 0 && !level[n].bad), `los ${names.length} efectos suenan`);
-check(names.every((n) => db(level[n].peak) < -1), 'ningún efecto pasa de −1 dB');
-check(mean(LOUD) - mean(SOFT) >= 8, `los golpes (${mean(LOUD).toFixed(1)} dB) mandan sobre la interfaz (${mean(SOFT).toFixed(1)} dB)`);
-const deaf = names.filter((n) => db(level[n].phone) < -58);
-check(deaf.length === 0, `todos dejan algo por encima de 300 Hz para el altavoz del móvil${deaf.length ? `: ${deaf}` : ''}`);
-const crowd = await render({ sfx: ['crystalBreak', 'hit', 'crystalHit', 'quake', 'chain', 'aoe', 'ko', 'danger'], music: { heat: 2, threat: true, edge: true }, secs: 6 });
-check(db(crowd.peak) < -0.5, `ocho golpes a la vez sobre la música más densa no saturan (${db(crowd.peak).toFixed(1)} dB)`);
-
-// ── Música ──
-console.log('ambiente                    nivel   móvil   pico');
+/** Cada ambiente: nombre, qué pasa y cuántos segundos se escucha. */
 const SCENES = [
   ['menú', { scene: 'menu' }, 50], ['vado, tranquilo', {}, 60], ['vado, combate', { heat: 1 }, 60], ['faro, combate', { map: 'faro', team: 'marea', heat: 1 }, 60],
   ['jardín, combate', { map: 'jardin', team: 'espinas', heat: 1 }, 60], ['forja, cristal caído', { team: 'forja', heat: 2 }, 60], ['mi cristal casi roto', { heat: 2, threat: true }, 60],
   ['el suyo casi roto', { heat: 2, edge: true }, 60], ['turno del rival', { heat: 1, hush: true }, 60], ['victoria', { scene: 'win' }, 12], ['derrota', { scene: 'lose', team: 'marea' }, 16],
 ];
-const scene = {};
-for (const [n, m, secs] of SCENES) {
-  const r = await render({ music: m, secs });
-  scene[n] = r;
-  console.log(`  ${n.padEnd(24)} ${f1(db(r.loud))}  ${f1(db(r.phone))} ${f1(db(r.peak))}`);
+
+/** Una página que toca cosas en un contexto sin altavoz y mide lo que sale. */
+async function studio() {
+  const quiet = await open(site.url, { viewport: VIEWPORTS.movil });
+  await quiet.page.evaluate(async (url) => {
+    const kit = await import(url);
+    const mood = { scene: 'battle', map: 'vado', team: 'alba', heat: 0, threat: false, edge: false, hush: false, dim: false };
+    window.__render = async ({ sfx = [], music = null, secs, full = false }) => {
+      const rate = 24000;
+      const ctx = new OfflineAudioContext(1, Math.round(rate * secs), rate);
+      const out = kit.limiter(ctx);
+      const bus = (v) => {
+        const g = ctx.createGain();
+        g.gain.value = v;
+        g.connect(out);
+        return g;
+      };
+      // Los volúmenes con los que llega el juego.
+      if (music) {
+        const m = new kit.Music(ctx, bus(0.6 * 0.55), () => 0);
+        m.set({ ...mood, ...music });
+        // Poco a poco, como en el juego: programarlo todo de golpe falsea lo que cuesta.
+        m.pump(1.7);
+        for (let t = 1; t < secs; t++) void ctx.suspend(t).then(() => (m.pump(t + 1.7), ctx.resume()));
+      }
+      const desk = { ctx, out: bus(0.7), noise: kit.noiseBuffer(ctx, 1.5) };
+      for (const n of sfx) kit.sfx(desk, n, false);
+      const t0 = performance.now();
+      const d = (await ctx.startRendering()).getChannelData(0);
+      const took = (performance.now() - t0) / 1000;
+      // Nivel del medio segundo más fuerte, y el mismo sin graves (paso alto de 300 Hz, dos polos).
+      let peak = 0, bad = 0;
+      const win = Math.round(rate * 0.4);
+      const loudest = (x) => {
+        let s = 0, best = 0;
+        for (let i = 0; i < x.length; i++) {
+          s += x[i] * x[i] - (i >= win ? x[i - win] * x[i - win] : 0);
+          if (s > best) best = s;
+        }
+        return Math.sqrt(best / win);
+      };
+      const hp = new Float32Array(d.length);
+      const a = 1 / (1 + (2 * Math.PI * 300) / rate);
+      let x1 = 0, y1 = 0, z1 = 0, sum = 0, silent = 0, run = 0;
+      for (let i = 0; i < d.length; i++) {
+        const v = d[i];
+        if (!Number.isFinite(v)) bad++;
+        peak = Math.max(peak, Math.abs(v));
+        sum += v * v;
+        if (Math.abs(v) < 0.0005) run++;
+        else run = 0;
+        silent = Math.max(silent, run);
+        const y = a * (y1 + v - x1);
+        hp[i] = a * (z1 + y - y1);
+        x1 = v; y1 = y; z1 = hp[i];
+      }
+      let end = d.length - 1;
+      while (end > 0 && Math.abs(d[end]) < 0.001) end--;
+      return { peak, bad, loud: loudest(d), phone: loudest(hp), avg: Math.sqrt(sum / d.length), dur: end / rate, silent: silent / rate, took, data: full ? Array.from(d, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767)) : null };
+    };
+  }, `${site.url}assets/${chunk}`);
+  return { render: (o) => quiet.page.evaluate((x) => window.__render(x), o), close: () => quiet.browser.close() };
 }
-const battle = SCENES.filter(([, m]) => !m.scene).map(([n]) => scene[n]);
-const top = Math.max(...battle.map((r) => db(r.loud)));
-check(Object.values(scene).every((r) => r.loud > 0 && !r.bad && db(r.peak) < -1), 'todos los ambientes suenan y ninguno pasa de −1 dB');
-check(battle.every((r) => db(r.phone) > -58), 'la música de partida se oye en el altavoz de un móvil');
-check(db(level.hit.peak) - top >= 6, `un golpe sobresale de la música (${db(level.hit.peak).toFixed(1)} de pico frente a ${top.toFixed(1)} dB)`);
-check(db(scene['turno del rival'].avg) < db(scene['vado, combate'].avg), 'en el turno del rival hay menos música que en el propio');
-await close();
+
+async function measure() {
+  const { render, close } = await studio();
+
+  // ── Efectos ──
+  const LOUD = ['hit', 'crystalHit', 'crystalBreak', 'quake', 'mortar', 'aoe', 'deploy', 'stomp'];
+  const SOFT = ['click', 'open', 'close', 'page', 'on', 'off', 'intent', 'hint', 'undo', 'step', 'draw'];
+  const level = {};
+  console.log('efecto            nivel   móvil   pico  dura');
+  for (const n of names) {
+    const r = await render({ sfx: [n], secs: 2.6 });
+    level[n] = r;
+    console.log(`  ${n.padEnd(14)} ${f1(db(r.loud))}  ${f1(db(r.phone))} ${f1(db(r.peak))}  ${r.dur.toFixed(2)} s`);
+  }
+  const mean = (l) => l.reduce((a, n) => a + db(level[n].loud), 0) / l.length;
+  check(names.every((n) => level[n].loud > 0 && !level[n].bad), `los ${names.length} efectos suenan`);
+  check(names.every((n) => db(level[n].peak) < -1), 'ningún efecto pasa de −1 dB');
+  check(mean(LOUD) - mean(SOFT) >= 8, `los golpes (${mean(LOUD).toFixed(1)} dB) mandan sobre la interfaz (${mean(SOFT).toFixed(1)} dB)`);
+  const deaf = names.filter((n) => db(level[n].phone) < -58);
+  check(deaf.length === 0, `todos dejan algo por encima de 300 Hz para el altavoz del móvil${deaf.length ? `: ${deaf}` : ''}`);
+  const crowd = await render({ sfx: ['crystalBreak', 'hit', 'crystalHit', 'quake', 'chain', 'aoe', 'ko', 'danger'], music: { heat: 2, threat: true, edge: true }, secs: 6 });
+  check(db(crowd.peak) < -0.5, `ocho golpes a la vez sobre la música más densa no saturan (${db(crowd.peak).toFixed(1)} dB)`);
+
+  // ── Música ──
+  console.log('ambiente                    nivel   móvil   pico');
+  const scene = {};
+  for (const [n, m, secs] of SCENES) {
+    const r = await render({ music: m, secs, full: !!wav });
+    scene[n] = r;
+    if (wav) save(n, r.data);
+    console.log(`  ${n.padEnd(24)} ${f1(db(r.loud))}  ${f1(db(r.phone))} ${f1(db(r.peak))}`);
+  }
+  const battle = SCENES.filter(([, m]) => !m.scene).map(([n]) => scene[n]);
+  const top = Math.max(...battle.map((r) => db(r.loud)));
+  check(Object.values(scene).every((r) => r.loud > 0 && !r.bad && db(r.peak) < -1), 'todos los ambientes suenan y ninguno pasa de −1 dB');
+  check(battle.every((r) => db(r.phone) > -58), 'la música de partida se oye en el altavoz de un móvil');
+  check(db(level.hit.peak) - top >= 6, `un golpe sobresale de la música (${db(level.hit.peak).toFixed(1)} de pico frente a ${top.toFixed(1)} dB)`);
+  check(db(scene['turno del rival'].avg) < db(scene['vado, combate'].avg), 'en el turno del rival hay menos música que en el propio');
+  await close();
 }
 
 async function long(map) {
@@ -140,18 +143,14 @@ async function long(map) {
   check(!r.bad && db(r.peak) < -1 && r.silent < 8 && r.took < 900 * 0.08, `${map}: 15 minutos seguidos, pico ${db(r.peak).toFixed(1)} dB, hueco más largo ${r.silent.toFixed(1)} s, cuesta un ${((r.took / 900) * 100).toFixed(1)} % de un núcleo`);
 }
 
-async function record() {
-  const { render, close } = await studio();
+/** Guarda una grabación de `render({ full: true })` como WAV mono de 16 bits. */
+function save(name, d) {
+  const b = Buffer.alloc(44 + d.length * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + d.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(d.length * 2, 40);
+  d.forEach((v, i) => b.writeInt16LE(v, 44 + i * 2));
   mkdirSync(wav, { recursive: true });
-  const save = (name, d) => {
-    const b = Buffer.alloc(44 + d.length * 2);
-    b.write('RIFF', 0); b.writeUInt32LE(36 + d.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
-    b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(d.length * 2, 40);
-    d.forEach((v, i) => b.writeInt16LE(v, 44 + i * 2));
-    writeFileSync(join(wav, `${name}.wav`), b);
-  };
-  for (const [n, m, secs] of SCENES) save(n.replace(/[^\p{L}]+/gu, '-'), (await render({ music: m, secs, full: true })).data);
-  await close();
+  writeFileSync(join(wav, `${name.replace(/[^\p{L}]+/gu, '-')}.wav`), b);
 }
 
 // ── En el juego ──
@@ -220,6 +219,20 @@ async function screens() {
   await page.evaluate(() => (window.__audio.wake(), window.__audio.sleep()));
   await sleep(200);
   check((await state()) === 'suspended', 'ocultar el juego lo calla aunque acabe de volver');
+  // El final que llega en el turno del rival no suena tapado, y un golpe flojo no devuelve la música que calló un cristal roto.
+  const [tone, aside] = await page.evaluate(async () => {
+    const a = window.__audio;
+    a.wake();
+    a.feel({ scene: 'lose', hush: true });
+    a.play('crystalBreak');
+    a.play('hit');
+    await new Promise((r) => setTimeout(r, 1300));
+    const now = [a.music.tone.frequency.value, a.music.aside.gain.value];
+    a.feel({ scene: 'menu', hush: false });
+    return now;
+  });
+  check(tone > 8000, 'la derrota no suena tapada');
+  check(aside < 0.1, 'al romperse un cristal, la música calla de verdad');
   await press('[data-act="settings"]');
   const named = await page.$$eval('[role="switch"]', (l) => l.every((b) => b.getAttribute('aria-label') || b.getAttribute('aria-labelledby')));
   check(named, 'todos los interruptores tienen nombre');
@@ -295,7 +308,6 @@ async function duel() {
 
 await Promise.all([measure(), screens(), duel()]);
 await Promise.all(['vado', 'faro', 'jardin'].map(long));
-if (wav) await record();
 await site.close();
 console.log(fail ? `\n${fail} fallos` : '\nTodo bien. Medido, no escuchado: si gusta o molesta solo lo dice una persona.');
 process.exit(fail ? 1 : 0);

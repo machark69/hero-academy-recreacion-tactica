@@ -42,7 +42,7 @@ class AudioEngine {
   private touched = 0;
   /** Cuándo sonó cada efecto: dos iguales a la vez solo suman ruido. */
   private last = new Map<Sfx, number>();
-  /** Cuántos efectos se han pedido (ver `fallback`). */
+  /** Cuántos efectos se han pedido (ver `listen`). */
   private asked = 0;
 
   private get on(): boolean {
@@ -63,7 +63,7 @@ class AudioEngine {
   }
 
   /**
-   * Debe llamarse tras un gesto del usuario (requisito de los navegadores). Se llama en cada toque: además de crear
+   * Debe llamarse tras un gesto del usuario (requisito de los navegadores). `listen` lo hace en cada toque: además de crear
    * el contexto la primera vez, lo reanuda si el sistema lo pausó (en iOS queda «interrumpido» tras una llamada,
    * Siri o volver de segundo plano). Con todo apagado no crea nada, para no quitarle el audio a otra app.
    */
@@ -154,10 +154,17 @@ class AudioEngine {
     if (d) this.music?.duck(...d);
   }
 
-  /** Red de seguridad: un botón que no ha pedido ningún sonido suena a «clic». Así ninguno se queda mudo. */
-  fallback(): void {
+  /**
+   * Cada toque despierta el audio antes de que nadie lo atienda, y un botón que no ha pedido ningún sonido suena a
+   * «clic»: así ninguno se queda mudo. Con el dedo, apoyarlo no cuenta como gesto; levantarlo sí. Escape tampoco cuenta.
+   */
+  listen(): void {
     let before = 0;
-    window.addEventListener('click', () => (before = this.asked), true);
+    window.addEventListener('keydown', (e) => e.key !== 'Escape' && this.unlock(), true);
+    window.addEventListener('click', () => {
+      this.unlock();
+      before = this.asked;
+    }, true);
     window.addEventListener('click', (e) => {
       if (this.asked === before && e.target instanceof Element && e.target.closest('button, a')) this.play('click');
     });

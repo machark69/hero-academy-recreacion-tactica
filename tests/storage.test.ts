@@ -6,6 +6,13 @@ const SAVE = 'cristalia.save.v1';
 const RESCUE = 'cristalia.save.rescue';
 const good = readFileSync(new URL('../scripts/audit/fixtures/partida-media.json', import.meta.url), 'utf8');
 
+/** La partida buena con los cristales estropeados. */
+const broken = (spoil: (crystals: { hp: number; maxHp: number }[]) => void): string => {
+  const g = JSON.parse(good);
+  spoil(g.state.crystals);
+  return JSON.stringify(g);
+};
+
 let disk: Map<string, string>;
 let quota: number;
 let storage: typeof import('../src/ui/storage');
@@ -38,6 +45,8 @@ describe('partida guardada', () => {
   it.each([
     ['no es JSON', good.slice(0, 200)],
     ['no pasa la validación', JSON.stringify({ ...JSON.parse(good), difficulty: 'imposible' })],
+    ['no trae sus cristales', broken((c) => c.pop())],
+    ['trae un cristal con vida de más', broken((c) => (c[0].hp = c[0].maxHp + 1))],
   ])('una que %s se aparta entera y avisa una sola vez', (_why, raw) => {
     disk.set(SAVE, raw);
     expect(storage.loadGame()).toBeNull();
@@ -45,6 +54,11 @@ describe('partida guardada', () => {
     expect(disk.get(RESCUE)).toBe(raw);
     expect(storage.takeUnreadableNotice()).toBe(true);
     expect(storage.takeUnreadableNotice()).toBe(false);
+  });
+
+  it('una con un cristal ya caído es buena', () => {
+    disk.set(SAVE, broken((c) => (c[1].hp = 0)));
+    expect(storage.loadGame()?.state.crystals[1].hp).toBe(0);
   });
 
   it('una buena que no se puede mostrar también se aparta', () => {

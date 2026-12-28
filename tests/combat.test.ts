@@ -216,7 +216,7 @@ describe('habilidades de ataque', () => {
     expect(r2.events.filter((e) => e.t === 'chain')).toHaveLength(1);
   });
 
-  it('la Morterista tiene alcance mínimo 2 y salpica al 50 %', () => {
+  it('la Morterista tiene alcance mínimo 2 y salpica al 40 %', () => {
     const s = blank('forja', 'alba');
     const a = place(s, 'forja_morterista', 0, 2, 0);
     const near = place(s, 'alba_ballestera', 1, 3, 0);
@@ -322,7 +322,7 @@ describe('habilidades de ataque', () => {
     expect(crystal(r.state, 1, 1).hp).toBe(4500 - D('forja_coloso').power);
   });
 
-  it('Espinas: el atacante cuerpo a cuerpo recibe 100; a distancia no', () => {
+  it('Espinas: el atacante cuerpo a cuerpo recibe 150; a distancia no', () => {
     const s = blank('alba', 'espinas');
     const g = place(s, 'alba_guardian', 0, 2, 0);
     const b = place(s, 'espinas_bestia', 1, 3, 0);

@@ -24,7 +24,6 @@ export interface SetupChoice {
 type Click = () => void;
 
 const tap = (fn: Click, sound: Sfx = 'click') => () => {
-  audio.unlock();
   audio.play(sound);
   fn();
 };
@@ -125,7 +124,7 @@ export function menuScreen(o: {
   FACTIONS.forEach((f, i) => hill.append(hero(leaderOf(f.id), `h${i}${i > 1 ? ' flip' : ''}`)));
   enliven(hill, 900);
   const cta = h('div', { class: 'cta' });
-  if (o.hasSave) cta.append(button('primary', 'continue', IC.play, 'Seguir', tap(o.onContinue), 'giant'), button('second', 'new', IC.spark, 'Nueva', tap(o.onPlay)));
+  if (o.hasSave) cta.append(button('primary', 'continue', IC.play, 'Seguir', tap(o.onContinue, 'start'), 'giant'), button('second', 'new', IC.spark, 'Nueva', tap(o.onPlay)));
   else cta.append(button('primary', 'play', IC.play, 'Jugar', tap(o.onPlay), 'giant'));
   if (o.first) cta.querySelector('.primary')?.setAttribute('data-next', '');
   cta.append(button('second', 'local', IC.two, '2 jugadores', tap(o.onLocal)));
@@ -174,7 +173,6 @@ export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; 
           html: portraitSVG(leaderOf(x.id), o.team),
           onclick: () => {
             if (cur === x.id) return;
-            audio.unlock();
             audio.play(`sign-${x.id}` as Sfx);
             cur = x.id;
             render(true);

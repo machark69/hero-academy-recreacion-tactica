@@ -84,7 +84,7 @@ Una unidad solo recibe la bonificación mientras está encima (Destructoid).
 | **Línea de visión**: los ataques a distancia los bloquean unidades enemigas vivas y cristales enemigos en la línea; los aliados no bloquean; un objetivo adyacente o en la diagonal inmediata nunca está tapado | [CONFIRMADO] Hamlet; hero-aicademy (línea *supercover*). Indicios en la wiki: el Granadero «sin restricciones de línea de visión», el Espía tapa a sus aliados | Igual, con línea *supercover* (Bresenham / Dedu). Las casillas en alcance pero tapadas se marcan rayadas. |
 | Curaciones y objetos no necesitan línea de visión | [CONFIRMADO] Hamlet | Igual. |
 | Fuego indirecto (Granadero) ignora la línea de visión | [CONFIRMADO] wiki; *heroacademystrategy* | La **Morterista** de la Forja dispara en parábola y la ignora. |
-| Nadie puede curarse ni potenciarse a sí mismo | [CONFIRMADO] Hamlet; wiki (Clériga) | Igual. |
+| Nadie puede curarse ni potenciarse a sí mismo | [CONFIRMADO] Hamlet; wiki (Clériga) | Igual: nadie puede elegirse. [PROPIO] La Druida sí recibe su propia salpicadura cuando cura a alguien de al lado. |
 | Empuje: solo si la casilla de destino está libre; nunca a la casilla de despliegue enemiga salvo que la unidad esté KO | [CONFIRMADO] Hamlet; wiki (Caballero) | Igual; los cadáveres también se pueden empujar. |
 | Ataque en cadena del mago: 100 % → 80 % → 60 % | [CONFIRMADO con discrepancia] wiki 100/80/60; Hamlet y hero-aicademy 100/75/56; Destructoid 100/75/50 | 100/80/60. Salta a enemigos o cristales adyacentes, nunca hacia atrás. |
 | El orden de la cadena no es aleatorio: depende de la dirección del disparo | [CONFIRMADO] Wyatt Cheng; Destructoid («parece aleatorio pero es consistente») | Determinista: recto > lateral > diagonal; a igualdad, menos vida; después, orden de lectura. |
@@ -98,7 +98,7 @@ Una unidad solo recibe la bonificación mientras está encima (Destructoid).
 | A 0 PV la unidad queda KO (cadáver) en su casilla | [CONFIRMADO] Destructoid; Gamezebo | Igual. |
 | El cadáver desaparece si alguien lo pisa, si un hechizo de área lo destruye o si su dueño termina un turno completo sin revivirlo | [CONFIRMADO] Hamlet; Justesen; Destructoid | Igual. |
 | Revivir: sanador (2 × su poder) o poción | [CONFIRMADO] wiki (Clériga: cura 3 × poder, revive 2 × poder); Hamlet | Igual. |
-| La poción cura 1000 PV o revive con **100 PV**, en cualquier lugar del tablero | [CONFIRMADO] Hamlet; Justesen; hero-aicademy (`POTION_REVIVE = 100`); GameFAQs («revive anywhere») | Igual. |
+| La poción cura 1000 PV o revive con **100 PV**, en cualquier lugar del tablero | [CONFIRMADO] Hamlet; Justesen; hero-aicademy (`POTION_REVIVE = 100`); GameFAQs («revive anywhere») | Igual, también en la casilla de despliegue rival: se queda en pie allí hasta que la echen. |
 | El equipo se conserva al caer y al revivir | [CONFIRMADO] wiki («with its equipment intact»); *fan-academy* | Igual, pergamino incluido. |
 | El hechizo de área destruye los cadáveres enemigos; los que mata quedan KO | [CONFIRMADO] wiki; Destructoid; *fan-academy* | Igual. |
 | KO no cuenta como unidad viva para la derrota por eliminación | [CONFIRMADO] Hamlet («aunque quede un objeto para revivir») | Igual. |
