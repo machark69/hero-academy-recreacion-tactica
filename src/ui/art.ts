@@ -1,8 +1,23 @@
-// Arte original dibujado por código (SVG): figuras, retratos, peanas, cristales, objetos de casilla, iconos y logotipo.
+// Arte dibujado por código (SVG): marcos de retrato, peanas, cristales, objetos de casilla, iconos y logotipo.
 import { isUnitTile, unitDef } from '../engine';
 import type { Role, TileKind } from '../engine';
-import { LINE as INK, M, type Mat } from './fig-kit';
 import { puppetInner, puppetSVG } from './puppets';
+
+const INK = '#161c26';
+/** Material: [brillo, base, sombra]. */
+type Mat = readonly [light: string, base: string, shade: string];
+const M = {
+  steel: ['#f4f7fa', '#c3ccd7', '#8793a3'],
+  iron: ['#9aa7b7', '#5d6877', '#39424f'],
+  gold: ['#ffe5a3', '#e0a336', '#a56d14'],
+  brass: ['#f0d28c', '#c4933f', '#83591b'],
+  white: ['#f0f2f4', '#f0f2f4', '#b9c3cf'],
+  crimson: ['#98284a', '#98284a', '#641832'],
+  plum: ['#5d3c69', '#5d3c69', '#3c2446'],
+  dark: ['#434a59', '#434a59', '#2a303c'],
+  leather: ['#6b4c2c', '#6b4c2c', '#432e1a'],
+  bone: ['#e6d8b6', '#e6d8b6', '#b39d70'],
+} satisfies Record<string, Mat>;
 
 /** Fondo del retrato de cada facción: muro y suelo. */
 const BACKDROP: Record<string, readonly [string, string]> = {
@@ -10,6 +25,7 @@ const BACKDROP: Record<string, readonly [string, string]> = {
   marea: ['#a9bfbf', '#839d9f'],
   forja: ['#bfb0a6', '#9c8a7e'],
   espinas: ['#b2bca6', '#8d9a80'],
+  teatro: ['#c3a7b6', '#99798b'],
 };
 
 export const TEAM_COLORS = ['#2f8fe6', '#e5483f'] as const;
@@ -53,10 +69,10 @@ export function pedestalSVG(team: 0 | 1): string {
 }
 
 /** Figura de cuerpo entero sobre su peana. Azul mira a la derecha y Rojo a la izquierda. */
-export function figureHTML(defId: string, team: 0 | 1, o: { lod?: 0 | 1 } = {}): string {
+export function figureHTML(defId: string, team: 0 | 1): string {
   return (
     `<span class="fig t${team}"><span class="fig-ped">${pedestalSVG(team)}</span>` +
-    `<span class="fig-pup"><span class="fig-dir">${puppetSVG(defId, o.lod)}</span></span></span>`
+    `<span class="fig-pup"><span class="fig-dir">${puppetSVG(defId)}</span></span></span>`
   );
 }
 

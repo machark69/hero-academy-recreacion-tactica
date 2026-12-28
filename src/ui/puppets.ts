@@ -1,24 +1,62 @@
-// Las 20 figuras del juego (SVG por código), hechas con fig-kit.ts, y cómo se piden desde la interfaz.
-// Los estados (reposo, lista, ataca, recibe, KO, celebra) se resuelven en puppets.css a partir de las clases de cada parte.
-import { ALBA } from './fig-alba';
-import { ESPINAS } from './fig-espinas';
-import { FORJA } from './fig-forja';
-import { type Fig, type Gesture, render } from './fig-kit';
-import { MAREA } from './fig-marea';
+// Las figuras del juego: una imagen por personaje (hechas con IA; encargos en docs/arte-ia.md) y cómo se piden desde la interfaz.
+// Los estados (reposo, lista, ataca, recibe, KO, celebra) se resuelven en puppets.css moviendo la figura entera.
 
-const FIGS: Record<string, Fig> = { ...ALBA, ...ESPINAS, ...MAREA, ...FORJA };
-
-export const gestureOf = (id: string): Gesture => FIGS[id].gesture;
-
-/** Contenido del busto, ya encajado en un lienzo de 100 × 100 (para los retratos con marco). */
-export function puppetInner(id: string, flip = false): string {
-  const [x, y, side] = FIGS[id].bust;
-  const mirror = flip ? 'translate(100 0) scale(-1 1) ' : '';
-  return `<g class="pup" transform="${mirror}translate(0 6) scale(${(100 / side).toFixed(3)}) translate(${-x} ${-y})">${render(FIGS[id], true, true)}</g>`;
+interface Fig {
+  /** Ancho de la imagen; todas miden 360 de alto y miran a la derecha. */
+  w: number;
+  /** Por dónde pasa el eje del cuerpo: lo que queda centrado sobre la peana. */
+  x: number;
+  /** Dónde empieza el cuerpo, sin contar astas ni cuernos: así todos miden lo que les toca y no lo que mida su lanza. */
+  top: number;
+  /** Alto del cuerpo en el lienzo. */
+  tall: number;
+  /** Recorte cuadrado del retrato: x, y, lado. */
+  bust: [number, number, number];
 }
 
-/** Figura completa de una unidad. `lod` 0 = compacta (casilla) · 1 = esbelta (panel y retrato). */
-export function puppetSVG(id: string, lod: 0 | 1 = 0): string {
-  const fig = FIGS[id];
-  return `<svg viewBox="0 0 100 116" class="pup${fig.flat ? ' flat' : ''}" data-pup="${id}" aria-hidden="true">${render(fig, lod === 1)}</svg>`;
+const fig = (w: number, x: number, top: number, tall: number, bust: Fig['bust']): Fig => ({ w, x, top, tall, bust });
+
+const FIGS: Record<string, Fig> = {
+  alba_guardian: fig(196, 120, 50, 95, [38, 24, 134]),
+  alba_ballestera: fig(255, 97, 2, 94, [36, -6, 126]),
+  alba_clariga: fig(170, 110, 0, 99, [48, -4, 128]),
+  alba_heraldo: fig(278, 114, 34, 93, [38, 14, 142]),
+  alba_paladina: fig(211, 130, 62, 99, [70, 36, 128]),
+  marea_coloso: fig(314, 155, 40, 95, [76, -6, 168]),
+  marea_arponera: fig(287, 92, 2, 94, [36, -10, 124]),
+  marea_sirena: fig(188, 107, 30, 98, [34, -6, 132]),
+  marea_hechicera: fig(268, 141, 18, 92, [66, 4, 146]),
+  marea_leviatan: fig(231, 118, 16, 101, [62, -4, 156]),
+  forja_automata: fig(212, 109, 28, 94, [42, 0, 138]),
+  forja_mosquetera: fig(198, 80, 10, 94, [18, -6, 132]),
+  forja_mecanica: fig(163, 95, 22, 92, [32, 2, 126]),
+  forja_morterista: fig(272, 137, 2, 88, [66, -8, 152]),
+  forja_coloso: fig(267, 137, 14, 101, [66, -8, 152]),
+  espinas_bestia: fig(349, 178, 12, 84, [170, 36, 184]),
+  espinas_cazadora: fig(224, 150, 38, 94, [82, 18, 136]),
+  espinas_druida: fig(238, 141, 34, 95, [62, -2, 156]),
+  espinas_fiera: fig(293, 145, 2, 100, [104, -10, 156]),
+  espinas_micomante: fig(223, 119, 2, 90, [14, -16, 208]),
+  teatro_forzudo: fig(273, 115, 16, 95, [40, -8, 156]),
+  teatro_cuchillera: fig(226, 141, 2, 95, [86, -10, 126]),
+  teatro_titiritera: fig(182, 82, 0, 95, [26, -6, 134]),
+  teatro_ilusionista: fig(207, 122, 0, 97, [58, -6, 134]),
+  teatro_arlequin: fig(349, 225, 34, 100, [134, 20, 156]),
+};
+
+/** `<image>` con la figura a escala `k` y el punto (x, y) de la imagen en el origen del lienzo. */
+const image = (id: string, k: number, x: number, y: number): string =>
+  `<image href="${new URL(`./arte/${id}.webp`, import.meta.url).href}" x="${(-x * k).toFixed(2)}" y="${(-y * k).toFixed(2)}" width="${(FIGS[id].w * k).toFixed(2)}" height="${(360 * k).toFixed(2)}"/>`;
+
+/** Busto ya encajado en un lienzo de 100 × 100 (para los retratos con marco). */
+export function puppetInner(id: string, flip = false): string {
+  const [x, y, side] = FIGS[id].bust;
+  return `<g class="pup"${flip ? ' transform="translate(100 0) scale(-1 1)"' : ''}>${image(id, 100 / side, x, y)}</g>`;
+}
+
+/** Figura completa de una unidad: lienzo de 100 × 116 con el suelo en y = 104. */
+export function puppetSVG(id: string): string {
+  const { x, top, tall } = FIGS[id];
+  const k = tall / (358 - top);
+  return `<svg viewBox="0 0 100 116" class="pup" data-pup="${id}" aria-hidden="true"><g class="p-fig"><g transform="translate(50 104)">${image(id, k, x, 358)}</g></g></svg>`;
 }

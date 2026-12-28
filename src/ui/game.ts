@@ -420,8 +420,6 @@ export class GameView implements Stage {
     el.classList.toggle('left', left);
     // Su barra de vida va a la espalda y no cambia de lado aunque se gire a pegar.
     if (!to) this.bars.get(Number(el.dataset.uid))?.classList.toggle('left', left);
-    el.style.setProperty('--lx', (side ? Math.abs(dx) * 1.3 : 0.5).toFixed(2));
-    el.style.setProperty('--ly', (dy * 1.7).toFixed(2));
   }
 
   private layout(force = false): void {
@@ -1779,7 +1777,7 @@ export class GameView implements Stage {
       h(
         'div',
         { class: `modal card p${p}` },
-        h('div', { class: 'big', 'aria-hidden': 'true', html: figureHTML(leaderOf(f.id), p, { lod: 1 }) }),
+        h('div', { class: 'big', 'aria-hidden': 'true', html: figureHTML(leaderOf(f.id), p) }),
         h('h2', null, `Turno ${TEAM_NAMES[p].toLowerCase()}`),
         h('button', { class: 'btn primary', 'data-act': 'reveal' }, tk(IC.check, 'ic'), h('span', null, 'Listo')),
       ),
@@ -1952,7 +1950,7 @@ export class GameView implements Stage {
     const shown: PlayerId = win ? w : other(w);
     const f = factionDef(s.players[shown].faction);
     const stage = h('div', { class: `rstage ${win ? 'st-cheer' : 'st-hurt'}`, 'aria-hidden': 'true' });
-    for (const id of win ? [f.units[0], f.units[4], f.units[2]] : [f.units[4]]) stage.append(h('span', { class: 'rfig', html: figureHTML(id, shown, { lod: 1 }) }));
+    for (const id of win ? [f.units[0], f.units[4], f.units[2]] : [f.units[4]]) stage.append(h('span', { class: 'rfig', html: figureHTML(id, shown) }));
     if (win) for (let i = 0; i < 12; i++) stage.append(h('i', { class: 'ember', style: { '--i': String(i) } }));
     const st = s.stats;
     const row = (label: string, v: [number, number]) => [h('div', null, label), h('div', { class: 'v p0' }, String(v[0])), h('div', { class: 'v p1' }, String(v[1]))];

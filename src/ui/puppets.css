@@ -1,4 +1,4 @@
-/* Muñecos: expresiones y poses de cada estado. Solo se animan transform y opacity. */
+/* Figuras: la postura de cada estado. Solo se animan transform y opacity. */
 
 .pup {
   display: block;
@@ -7,120 +7,39 @@
   overflow: visible;
 }
 
-.pup .p-fig,
-.pup .p-head,
-.pup .p-arm,
-.pup .p-pp,
-.pup .p-eyes {
+/* Aquí 1px es una unidad del lienzo (100 × 116), no un píxel de pantalla. El eje está en los pies. */
+.pup .p-fig {
+  transform-origin: 50px 104px;
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-/* Aquí 1px es una unidad del lienzo (100 × 116), no un píxel de pantalla. */
-.pup .p-fig {
-  transform-origin: 50px 104px;
-}
-
-/* Mirada: los ojos siguen al rival o al objetivo (variables que fija el juego). */
-.pup .p-pp {
-  transform: translate(calc(var(--lx, 0) * 1px), calc(var(--ly, 0) * 0.6px));
-}
-
-/* Expresiones: solo se ve una pareja de ojos y una boca. */
-.pup .e-joy,
-.pup .e-hurt,
-.pup .e-ko,
-.pup .m-open,
-.pup .m-ouch {
-  display: none;
-}
-
-.st-cheer .pup .e-open,
-.st-hurt .pup .e-open,
-.st-ko .pup .e-open,
-.st-attack .pup .m-idle,
-.st-cheer .pup .m-idle,
-.st-hurt .pup .m-idle,
-.st-ko .pup .m-idle {
-  display: none;
-}
-
-.st-cheer .pup .e-joy,
-.st-hurt .pup .e-hurt,
-.st-ko .pup .e-ko,
-.st-attack .pup .m-open,
-.st-cheer .pup .m-open,
-.st-hurt .pup .m-ouch,
-.st-ko .pup .m-ouch {
-  display: inline;
-}
-
-/* Listo (elegida): se yergue, levanta el arma y abre los ojos. */
+/* Lista (elegida): se yergue. */
 .st-ready .pup .p-fig {
-  transform: translateY(-2px) scale(1.04);
+  transform: translateY(-2px) scale(1.05);
 }
 
-.st-ready .pup .p-arm {
-  transform: translateY(-2px) rotate(-3deg);
-}
-
-.st-ready .pup .p-eyes {
-  transform: scale(1.1, 1.25);
-}
-
-/* Ataca: se echa adelante y lleva el arma hacia el rival (el golpe lo da la animación). */
+/* Ataca: se echa adelante (el golpe lo da la animación). */
 .st-attack .pup .p-fig {
-  transform: translateX(3px) rotate(4deg);
+  transform: translateX(3px) skewX(-7deg) rotate(4deg);
 }
 
-.st-attack .pup .p-arm {
-  transform: translate(5px, -2px) rotate(6deg);
-}
-
-.st-attack .pup .p-head {
-  transform: rotate(-3deg);
-}
-
-/* Recibe: el golpe lo echa atrás y la cabeza cae hacia delante. */
+/* Recibe: el golpe la echa atrás. */
 .st-hurt .pup .p-fig {
-  transform: translateX(-4px) rotate(-9deg);
+  transform: translateX(-4px) skewX(6deg) rotate(-7deg);
 }
 
-.st-hurt .pup .p-head {
-  transform: rotate(12deg);
-}
-
-.st-hurt .pup .p-arm {
-  transform: rotate(10deg);
-}
-
-.st-hurt .pup.flat .p-fig {
-  transform: translateX(-4px) scale(1.03, 0.93);
-}
-
-/* KO: tumbada de espaldas, con el arma caída a un lado de la cara. */
+/* KO: tumbada de espaldas sobre su losa. */
 .st-ko .pup .p-fig {
   transform: translate(41px, -13px) rotate(-86deg) scale(0.86);
 }
 
-.st-ko .pup .p-head {
-  transform: rotate(var(--nod, -8deg));
-}
-
-.st-ko .pup .p-arm {
-  transform: rotate(var(--fall, 65deg));
-}
-
-.st-ko .pup.flat .p-fig {
-  transform: translateY(2px) scale(1.12, 0.62);
-}
-
 .st-ko .pup {
-  filter: saturate(0.4) brightness(0.8);
+  filter: saturate(0.35) brightness(0.8);
 }
 
-/* El cuerpo del que recibe aguanta la pausa del impacto (la cara cambia ya); al caer, acelera como un peso. */
+/* El cuerpo del que recibe aguanta la pausa del impacto; al caer, acelera como un peso. */
 @media (prefers-reduced-motion: no-preference) {
-  .st-hurt .pup :is(.p-fig, .p-head, .p-arm) {
+  .st-hurt .pup .p-fig {
     transition-delay: var(--hold, 0.07s);
   }
   .st-ko .pup .p-fig {
@@ -135,36 +54,23 @@
   filter: brightness(0) invert(1);
 }
 
-.breath .pup.lit :is(.p-fig, .p-head, .p-arm) {
+.breath .pup.lit .p-fig {
   transform: none;
 }
 
-/* Celebra: el arma en alto, sin saltos. */
-.st-cheer .pup .p-arm {
-  transform: translate(1px, -7px) rotate(-5deg);
-}
-
+/* Celebra: saca pecho, sin saltos. */
 .st-cheer .pup .p-fig {
   animation: pup-hail 2.6s ease-in-out infinite;
 }
 
 @keyframes pup-hail {
   50% {
-    transform: translateY(-2px);
+    transform: translateY(-2px) scale(1.03);
   }
 }
 
-/* Las partículas del gesto (burbujas, vapor, notas) solo aparecen mientras dura. */
-.pup .p-puff {
-  opacity: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .pup .p-fig,
-  .pup .p-head,
-  .pup .p-arm,
-  .pup .p-pp,
-  .pup .p-eyes {
+  .pup .p-fig {
     transition: none;
   }
   .st-cheer .pup .p-fig {

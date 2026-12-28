@@ -1,4 +1,4 @@
-/* Escenarios: fondo, arquitectura de piedra y un detalle vivo por lugar. Solo transform y opacity. */
+/* Escenarios: una pintura y un detalle vivo por lugar. Solo transform y opacity. */
 
 .scene {
   position: absolute;
@@ -6,59 +6,6 @@
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
-}
-
-.sc-prop {
-  position: absolute;
-  display: block;
-}
-
-.sc-prop svg {
-  width: 100%;
-  height: auto;
-}
-
-/* Cada orientación tiene su decorado; en un móvil tumbado no hay sitio y se queda el fondo. */
-.game.landscape .sc-prop.pt,
-.side-scene {
-  display: none;
-}
-
-/*
- * En apaisado el decorado ocupa la columna derecha, entre el marcador y las gemas: lo alto arriba y lo ancho
- * apoyado justo encima de la tarjeta (que mide siempre `--card-h`), así nunca lo corta.
- */
-.game.landscape:not(.short) .side-scene {
-  grid-area: info;
-  display: block;
-  pointer-events: none;
-  /* Por detrás del tablero, que el haz del faro cruza por debajo; gana al z-index general de `.game > *`. */
-  z-index: 0 !important;
-}
-
-.sc-side {
-  position: absolute;
-  display: block;
-}
-
-.sc-side svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.sc-side.big {
-  top: 0;
-  height: min(100% - var(--card-h) - 1.5rem, 34vmin);
-}
-
-.sc-side.big svg {
-  width: auto;
-  height: 100%;
-}
-
-.sc-side.low {
-  bottom: calc(var(--card-h) + 0.125rem);
 }
 
 .amb {
@@ -134,23 +81,26 @@
   }
 }
 
-/* Vado de Ámbar: un puente sobre agua oscura. */
+/* Los tres mapas: un patio de piedra visto desde arriba, con su lugar al fondo. El tablero va encima del patio. */
 .sc-vado {
-  background: linear-gradient(180deg, #587c84 0%, #2b4a53 54%, #132830 100%);
+  background: #4a5b66 url(./arte/fondo-vado.webp) 50% 0 / cover;
 }
 
-.sc-vado::before {
-  content: '';
-  position: absolute;
-  inset: 54% 0 0;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='96'%3E%3Cpath d='M12 14h64M120 34h46M40 58h30M150 78h58' stroke='%2391b8bd' stroke-width='2' stroke-linecap='round' opacity='.28'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #1c3a43 0%, #0f2229 100%);
+.sc-faro {
+  background: #56626b url(./arte/fondo-faro.webp) 50% 0 / cover;
 }
 
-/* En apaisado el puente se apoya sobre la tarjeta: el agua empieza a su pie. */
-.game.landscape .sc-vado::before {
-  top: max(30%, 100% - 25.4rem);
+.sc-jardin {
+  background: #5f5f5e url(./arte/fondo-jardin.webp) 50% 0 / cover;
+}
+
+/* De pie cabe un cuarto de la pintura: el que tiene lo suyo (el puente, la torre). */
+.game:not(.landscape) .sc-vado {
+  background-position-x: 62%;
+}
+
+.game:not(.landscape) .sc-faro {
+  background-position-x: 2%;
 }
 
 .a-glint {
@@ -175,43 +125,16 @@
   }
 }
 
-/* Paso del Faro: torre de piedra y su haz, de noche. */
-.sc-faro {
-  background: linear-gradient(180deg, #3d527c 0%, #1f2d4b 52%, #0f1729 100%);
-}
-
-.a-beam {
-  right: 50%;
-  top: 21.7%;
-  width: 150vmax;
-  height: 46vmin;
-  margin-top: -23vmin;
-  transform-origin: 100% 50%;
-  background: linear-gradient(270deg, rgba(214, 230, 250, 0.5), rgba(214, 230, 250, 0) 72%);
-  clip-path: polygon(100% 48%, 0 0, 0 100%, 100% 52%);
-  /* Quieto (movimiento reducido), a media vuelta. */
-  transform: rotate(-28deg);
-  opacity: 0.8;
-  animation: beam 14s ease-in-out infinite alternate;
-}
-
-@keyframes beam {
-  from {
-    transform: rotate(-52deg);
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 0.9;
-  }
-  to {
-    transform: rotate(-4deg);
-    opacity: 0.5;
-  }
-}
-
-/* Jardín Hundido: columnas con enredadera y luz que entra entre ellas. */
-.sc-jardin {
-  background: linear-gradient(180deg, #5a7a70 0%, #2b443f 52%, #14231f 100%);
+/* La linterna del faro respira. */
+.a-glow {
+  left: -4%;
+  top: -14vmin;
+  width: 40vmin;
+  height: 40vmin;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 205, 110, 0.5), rgba(255, 205, 110, 0));
+  opacity: 0.5;
+  animation: shaft 6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
