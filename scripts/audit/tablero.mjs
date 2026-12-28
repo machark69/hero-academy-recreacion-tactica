@@ -19,8 +19,8 @@ const FACE = Object.fromEntries(
   ]),
 );
 
-/** Partida con las trece unidades de cada bando ocupando sus tres columnas. */
-function full(blue, red) {
+/** Partida con las trece unidades de cada bando ocupando sus tres columnas, sanas a medias o malheridas (dobladas). */
+function full(blue, red, hp = 600) {
   const save = JSON.parse(fixture('partida-media.json'));
   const s = save.state ?? save;
   const taken = new Set(s.crystals.map((c) => `${c.x},${c.y}`));
@@ -30,7 +30,7 @@ function full(blue, red) {
     const roster = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 4].map((k) => `${team}_${UNITS[team][k]}`);
     for (let y = 0; y < 5; y++) for (let c = 0; c < 3; c++) {
       const x = owner ? 8 - c : c;
-      if (!taken.has(`${x},${y}`)) s.units.push({ id: 100 + s.units.length, def: roster.pop(), owner, x, y, hp: 600, maxHp: 1000, ko: false, koTurn: 0, items: [], scroll: 0, shell: false, weak: false, poison: 0, poisonDmg: 0 });
+      if (!taken.has(`${x},${y}`)) s.units.push({ id: 100 + s.units.length, def: roster.pop(), owner, x, y, hp, maxHp: 1000, ko: false, koTurn: 0, items: [], scroll: 0, shell: false, weak: false, poison: 0, poisonDmg: 0 });
     }
   });
   s.nextId = 500;
@@ -39,20 +39,24 @@ function full(blue, red) {
 
 const srv = await serve(dist);
 let fail = 0;
-const jobs = SIZES.flatMap(([w, h], i) => (i < 2 ? TEAMS.map((t, k) => [w, h, t, TEAMS[(k + 1) % 5]]) : [[w, h, TEAMS[i % 5], 'teatro']]));
-const run = async ([w, h, blue, red]) => {
-  const { browser, page, press, errors } = await open(srv.url, { viewport: { width: w, height: h, touch: w < 1000 }, save: full(blue, red), scale: shots ? 2 : 1 });
+const jobs = SIZES.flatMap(([w, h], i) => (i < 2 ? TEAMS.flatMap((t, k) => [600, 250].map((hp) => [w, h, t, TEAMS[(k + 1) % 5], hp])) : [[w, h, TEAMS[i % 5], 'teatro']]));
+const run = async ([w, h, blue, red, hp]) => {
+  const { browser, page, press, errors } = await open(srv.url, { viewport: { width: w, height: h, touch: w < 1000 }, save: full(blue, red, hp), scale: shots ? 2 : 1 });
   await press('[data-act="continue"]');
   await waitReady(page);
   await settle(page);
-  const r = await page.evaluate((FACE) => {
+  const r = await page.evaluate(([FACE, standing]) => {
     const out = [];
     const box = (e) => e.getBoundingClientRect();
     const hit = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
     const area = (a) => (a.right - a.left) * (a.bottom - a.top);
-    const part = (b, [x0, y0, x1, y1], flip) => {
-      const [l, r2] = flip ? [1 - x1, 1 - x0] : [x0, x1];
-      return { left: b.left + b.width * l, right: b.left + b.width * r2, top: b.top + b.height * y0, bottom: b.top + b.height * y1 };
+    const part = (b, [x0, y0, x1, y1]) => ({ left: b.left + b.width * x0, right: b.left + b.width * x1, top: b.top + b.height * y0, bottom: b.top + b.height * y1 });
+    /** Lo mismo con una figura, que puede ir girada o doblada: las esquinas pasan por sus giros. */
+    const turned = (img, [x0, y0, x1, y1]) => {
+      const m = img.getScreenCTM();
+      const at = (k) => +img.getAttribute(k);
+      const c = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => new DOMPoint(at('x') + at('width') * x, at('y') + at('height') * y).matrixTransform(m));
+      return { left: Math.min(...c.map((p) => p.x)), right: Math.max(...c.map((p) => p.x)), top: Math.min(...c.map((p) => p.y)), bottom: Math.max(...c.map((p) => p.y)) };
     };
     const touch = (x, y) => { const p = window.__cristalia.touch(x, y); return p ? `${p.x},${p.y}` : 'nada'; };
     const state = window.__cristalia.state();
@@ -69,16 +73,16 @@ const run = async ([w, h, blue, red]) => {
     if (cells.length !== 45) out.push(`hay ${cells.length} losas`);
     const figs = [...document.querySelectorAll('.piece.unit')].map((el) => {
       const u = state.units.find((v) => v.id === +el.dataset.uid);
-      const b = box(el.querySelector('image'));
-      const flip = el.classList.contains('left');
-      return { u, z: +getComputedStyle(el).zIndex || 0, tall: b.height, face: part(b, FACE[u.def].face, flip), core: part(b, FACE[u.def].core, flip) };
+      const img = el.querySelector('image');
+      return { u, z: +getComputedStyle(el).zIndex || 0, tall: box(img).height, face: turned(img, FACE[u.def].face), core: turned(img, FACE[u.def].core) };
     });
     const crystals = [...document.querySelectorAll('.piece.crystal')].map((el) => ({ z: +getComputedStyle(el).zIndex || 0, tall: box(el.querySelector('svg')).height * 0.81, b: part(box(el.querySelector('svg')), [0.2, 0.22, 0.8, 0.9]) }));
     const bars = [...document.querySelectorAll('.hp')].filter((e) => e.getClientRects().length).map(box);
     const mean = (l) => l.reduce((a, b) => a + b.tall, 0) / l.length;
-    if (mean(figs) < mean(crystals) * 1.5) out.push(`las figuras solo miden ${(mean(figs) / mean(crystals)).toFixed(2)} veces un cristal`);
+    // La talla se mide de pie: malherida va doblada a propósito.
+    if (standing && mean(figs) < mean(crystals) * 1.5) out.push(`las figuras solo miden ${(mean(figs) / mean(crystals)).toFixed(2)} veces un cristal`);
     const tile = cells.reduce((a, c) => a + box(c).height, 0) / cells.length;
-    if (mean(figs) < tile * 1.4) out.push(`las figuras miden ${(mean(figs) / tile).toFixed(2)} losas`);
+    if (standing && mean(figs) < tile * 1.4) out.push(`las figuras miden ${(mean(figs) / tile).toFixed(2)} losas`);
     for (const f of figs) {
       const at = touch((f.core.left + f.core.right) / 2, f.core.bottom - (f.core.bottom - f.core.top) * 0.15);
       if (at !== `${f.u.x},${f.u.y}`) out.push(`tocar el cuerpo de ${f.u.def} (${f.u.x},${f.u.y}) da en ${at}`);
@@ -102,16 +106,16 @@ const run = async ([w, h, blue, red]) => {
       for (const b of bars) if (hit(f.core, b) / area(b) > 0.25) out.push(`una barra cae sobre el cuerpo de ${who(f)}`);
     }
     return { out, small: small.map(Math.round), wide: box(document.querySelector('.board')).width / innerWidth, figs: figs.length };
-  }, FACE);
+  }, [FACE, hp !== 250]);
   if (r.figs !== 26) r.out.push(`hay ${r.figs} figuras`);
   // En el móvil tumbado manda la altura: cinco filas, la mano y la barra en 390 px.
   if (w === 390 && Math.min(...r.small) < 44) r.out.push(`la losa más pequeña mide ${r.small.join('×')}`);
   if (w === 844 && (r.wide < 0.8 || r.small[1] < 36 || r.small[0] < 44)) r.out.push(`tablero al ${Math.round(r.wide * 100)} % del ancho, losa ${r.small.join('×')}`);
   r.out.push(...errors);
   if (r.out.length) fail++;
-  console.log(`${r.out.length ? 'ERR' : 'ok '} ${w}×${h} ${blue}/${red} · losa menor ${r.small.join('×')} · tablero ${Math.round(r.wide * 100)} % del ancho`);
+  console.log(`${r.out.length ? 'ERR' : 'ok '} ${w}×${h} ${blue}/${red}${hp === 250 ? ' malheridos' : ''} · losa menor ${r.small.join('×')} · tablero ${Math.round(r.wide * 100)} % del ancho`);
   for (const p of r.out.slice(0, 8)) console.log(`      ✗ ${p}`);
-  if (shots) await page.screenshot({ path: `${shots}/${w}x${h}-${blue}.png` });
+  if (shots) await page.screenshot({ path: `${shots}/${w}x${h}-${blue}${hp === 250 ? '-malheridos' : ''}.png` });
   await browser.close();
 };
 await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(jobs.shift()); }));
@@ -134,7 +138,9 @@ await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(j
   const bad = [];
   if (got.over !== '2' || !got.free) bad.push(`el caso no se da: ${JSON.stringify(got)}`);
   if (got.touch?.x !== 4 || got.touch?.y !== 3) bad.push(`tocar la cara del enemigo da en ${JSON.stringify(got.touch)}`);
-  await page.mouse.move(x, y);
+  // Como detrás hay adónde ir, un clic solo enseña el golpe: pegar pide el segundo.
+  await page.mouse.click(x, y);
+  if (await page.evaluate(() => window.__cristalia.state().ap) !== (s.ap ?? 5)) bad.push('un solo clic dudoso ha gastado la acción');
   const marks = await page.evaluate(() => [...document.querySelectorAll('.mark')].map((m) => { const b = m.getBoundingClientRect(); return { left: b.left + b.width / 2, text: m.textContent }; }).sort((a, b) => a.left - b.left));
   if (marks.length !== 2 || Math.abs(marks[0].left - (await spot(903, 0.5))[0]) > 60) bad.push(`las cifras del trueque salen mal: ${JSON.stringify(marks)}`);
   if (bad.length) fail++;

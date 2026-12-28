@@ -36,6 +36,11 @@ Enfrentamientos (fila contra columna, % de victorias de la fila):
 Criterio pedido: cada facción entre el 45 y el 55 % y ningún enfrentamiento fuera del 40–60 % → **cumplido** (46,1–53,0 %; de 44 a 56 %).
 La Marea es la más floja y las Espinas la más fuerte, a siete puntos.
 
+**Segunda tanda, con otra semilla** (1600 partidas, semilla 21000, sin errores): Alba 56,6 %, Marea 46,7 %, Forja 47,7 %, Espinas 52,3 %,
+Teatro 46,7 %. En esa tanda suelta el Alba se pasa del 55 % y su cruce con la Marea llega al 62 % (128 partidas por cruce: margen de unos nueve
+puntos). Sumadas las 4800: Alba 54,1 %, Marea 46,3 %, Forja 49,0 %, Espinas 52,8 %, Teatro 47,8 %, con todos los cruces entre el
+43 y el 57 %. Cumple, pero el Alba es la primera a la que mirar si se toca algo.
+
 **Partidas atascadas: ninguna.** Las 3200 terminaron, con un máximo de 95 turnos globales, unos 48 por jugador.
 
 Antes del Teatro, con cuatro facciones (1024 partidas, semilla 3000): Alba 50,5 %, Marea 52,1 %, Forja 47,7 %, Espinas 49,7 %.

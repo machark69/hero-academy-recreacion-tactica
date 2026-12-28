@@ -1,7 +1,7 @@
 {
   "name": "Cristalia — duelo táctico",
   "short_name": "Cristalia",
-  "description": "Duelo táctico por turnos: rompe los dos cristales del rival. Cuatro equipos y tres mapas, contra la máquina o a dos en el mismo dispositivo.",
+  "description": "Duelo táctico por turnos: rompe los dos cristales del rival. Cinco equipos y tres mapas, contra la máquina o a dos en el mismo dispositivo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

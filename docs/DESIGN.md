@@ -308,7 +308,7 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 - [x] Guardado automático: recargar la página permite continuar la partida (`npm run e2e`).
 - [x] Accesibilidad: axe-core sin infracciones en 90 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil: 99 en rendimiento y 100 en accesibilidad, buenas prácticas y SEO.
 - [x] De 320 × 568 a 2560 × 1440 y girando: 18 tamaños, 252 comprobaciones, nada se corta ni se sale.
-- [x] Peso: JS inicial 61 kB gzip (tope 80), CSS 14,2 kB gzip (tope 20), `dist/` 1296 kB (tope 1536), de ellos unos 900 de figuras y escenarios.
+- [x] Peso: JS inicial 61 kB gzip (tope 80), CSS 14,2 kB gzip (tope 20), `dist/` 1296 kB (tope 1536), de ellos 436 de figuras y escenarios.
 - [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (la partida completa, repetida con esta versión, también en Firefox 162; lo demás, medido en la v1.0).
 - [x] Preparado para publicar: política de privacidad, licencias, cabeceras de seguridad, build nativo y recursos de tienda (ver `LANZAMIENTO.md`).
 

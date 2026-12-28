@@ -50,7 +50,7 @@
 
 /* Malherida: doblada, apagada y con el aliento corto. */
 .w2 .pup .p-fig {
-  transform: skewX(-13deg) rotate(17deg) scale(1.05, 0.8);
+  transform: translateX(-3px) skewX(-3deg) rotate(12deg) scale(1.05, 0.78);
 }
 
 .w2:not(.st-ko) .pup image {
@@ -61,8 +61,8 @@
   animation-duration: 1.4s;
 }
 
-/* Lista (elegida): se yergue. */
-.st-ready .pup .p-fig {
+/* Lista (elegida): se yergue, si puede. */
+.st-ready:not(.w2) .pup .p-fig {
   transform: translateY(-2px) scale(1.05);
 }
 

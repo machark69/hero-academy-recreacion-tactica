@@ -214,7 +214,7 @@ export class GameView implements Stage {
     });
     this.wrapEl.addEventListener('click', (e) => {
       const at = this.touched(e);
-      if (at) this.onCell(at.x, at.y);
+      if (at) this.onCell(at.x, at.y, at.doubt);
     });
     // Dentro de una misma losa se puede pasar de ella a la cabeza que la tapa: no basta con entrar y salir.
     this.wrapEl.addEventListener('pointermove', (e) => {
@@ -245,9 +245,9 @@ export class GameView implements Stage {
   /**
    * Qué casilla se ha tocado. Las figuras son más altas que su losa y pisan la de detrás: tocar un cuerpo es tocar a su
    * dueño, y la cabeza también, salvo que en la losa que tapa haya alguien, algo que hacer o algo que consultar. Si a quien
-   * se toca se le puede pegar o curar, manda él: nadie apunta a una cara para andar hasta detrás de ella.
+   * se toca se le puede pegar o curar, manda él; pero si detrás hay una losa a la que ir, queda la duda (`doubt`) y se confirma.
    */
-  private touched(e: MouseEvent): { x: number; y: number } | null {
+  private touched(e: MouseEvent): { x: number; y: number; doubt?: boolean } | null {
     const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
     const under = cell && { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
     const r = this.boardEl.getBoundingClientRect();
@@ -262,7 +262,7 @@ export class GameView implements Stage {
         return Math.abs(e.clientX - r.left - p.x) < size * 0.33 && up > 0 && up < (quiet || (!taken && this.targets.has(key(u.x, u.y))) ? 1.05 : 0.5);
       })
       .sort((a, b) => b.p.y - a.p.y)[0];
-    return hit ? { x: hit.u.x, y: hit.u.y } : under;
+    return hit ? { x: hit.u.x, y: hit.u.y, doubt: !!under && under.y !== hit.u.y && this.targets.has(key(under.x, under.y)) } : under;
   }
 
   // ───────────── Teclado y accesibilidad del tablero ─────────────
@@ -773,7 +773,7 @@ export class GameView implements Stage {
     this.refreshGuide();
   }
 
-  private onCell(x: number, y: number): void {
+  private onCell(x: number, y: number, doubt = false): void {
     if (this.busy || this.overlayEl) return;
     const k = key(x, y);
     const t = this.isInteractive() ? this.targets.get(k) : undefined;
@@ -788,7 +788,7 @@ export class GameView implements Stage {
         void this.commit(this.pending.target.action);
         return;
       }
-      if (this.lastPointer === 'mouse') {
+      if (this.lastPointer === 'mouse' && !doubt) {
         void this.commit(t.action);
         return;
       }

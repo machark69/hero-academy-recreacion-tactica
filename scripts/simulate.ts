@@ -151,6 +151,6 @@ if (!isMainThread) {
   const text = lines.join('\n');
   console.log(text);
   const balanced = ids.every((f) => pct[f] >= 40 && pct[f] <= 60);
-  console.log(`\nBALANCE ${balanced ? 'OK' : 'FUERA DE RANGO'} (40–60 %)`);
+  console.log(`\nBALANCE ${balanced ? 'OK' : 'FUERA DE RANGO'} (cada facción entre el 40 y el 60 %; los cruces, a mano en la tabla)`);
   if (report) writeFileSync(report, text + '\n');
 }

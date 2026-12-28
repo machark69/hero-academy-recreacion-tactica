@@ -173,7 +173,7 @@ async function brand() {
     await page.setContent(`<body style="margin:0">${icon(size)}</body>`);
     await page.screenshot({ path: `store/icon-${size}.png`, clip: { x: 0, y: 0, width: size, height: size } });
   }
-  // Gráfico destacado: el cielo del menú, el nombre y las cuatro capitanas.
+  // Gráfico destacado: el cielo del menú, el nombre y las capitanas.
   await page.goto(`${BASE}?e2e`);
   await page.waitForSelector('[data-screen="menu"]');
   await page.setViewportSize({ width: 1024, height: 500 });
