@@ -2,8 +2,12 @@
 // Los estados (reposo, listo, ataca, recibe, KO, celebra) se resuelven en puppets.css a partir de las clases de cada parte.
 //
 // Lienzo: 100 × 116. Los pies pisan en y = 104. La figura mira a la derecha; para mirar a la izquierda se voltea el envoltorio.
+// Las figuras de `FIGS` ya usan el kit (fig-kit.ts); las de `PUPPETS` son el dibujo antiguo, que sale con cada equipo migrado.
+import { ALBA } from './fig-alba';
+import { type Fig, type Gesture, LINE as INK, render } from './fig-kit';
 
-export const INK = '#161c26';
+export { INK };
+export const FIGS: Record<string, Fig> = { ...ALBA };
 
 export interface Look {
   skin: string;
@@ -19,7 +23,6 @@ export interface Look {
 }
 
 export const LOOKS: Record<string, Look> = {
-  alba: { skin: '#ffd9b0', hair: '#a8622a', main: '#f6b93b', light: '#fff6e0', accent: '#c2366b', shade: '#c98a1c' },
   marea: { skin: '#9fe6d2', hair: '#1c6f8c', main: '#18a999', light: '#e9fff8', accent: '#ff9a5c', shade: '#0f6f73' },
   forja: { skin: '#f0b98a', hair: '#5a3a28', main: '#c9773f', light: '#ffe2b8', accent: '#ffb52e', shade: '#8a4a26' },
   espinas: { skin: '#cfe58f', hair: '#6a4a2a', main: '#5fae4a', light: '#f1ffd6', accent: '#a56cf0', shade: '#3a7a35' },
@@ -155,15 +158,6 @@ export interface Parts {
   bust?: [number, number, number];
 }
 
-export interface Gesture {
-  /** rot: gira · bob: sube y baja · pulse: late · puff: sube y se desvanece (burbujas, vapor, notas). */
-  kind: 'rot' | 'bob' | 'pulse' | 'puff';
-  amount: number;
-  ms: number;
-  /** Qué parte lo hace: por defecto la marcada en el dibujo o, si no hay, el brazo. */
-  part?: 'head';
-}
-
 interface Puppet {
   draw: (p: Look, lod: number) => Parts;
   gesture: Gesture;
@@ -174,129 +168,6 @@ interface Puppet {
 }
 
 const PUPPETS: Record<string, Puppet> = {
-  // ───────────── Orden del Alba ─────────────
-  alba_guardian: {
-    size: 1.04,
-    gesture: { kind: 'rot', amount: -7, ms: 520 },
-    draw: (p, lod) => ({
-      body: boots('#7a4a22') + P('M30 72 Q30 62 50 62 Q70 62 70 72 L72 95 Q50 101 28 95 Z', p.main) + (lod ? F('M33 72 Q34 65 46 64 L44 94 Q36 93 31 92 Z', '#fff', 0.3) : ''),
-      head:
-        G(P('M50 24 Q44 6 60 5 Q74 7 71 22 Q63 13 57 24 Z', p.accent), 52, 24, 'g2') +
-        P('M30 42 Q30 22 50 22 Q70 22 70 42 L70 57 Q50 65 30 57 Z', p.main) +
-        (lod ? F('M34 40 Q34 27 46 25 L44 56 Q38 55 34 53 Z', '#fff', 0.35) : '') +
-        `<rect x="35.5" y="38" width="29" height="12" rx="5" fill="${INK}"/>` +
-        L('M50 30 V38', INK, 2.2),
-      face: { y: 44, dx: 7, eye: 'glow', glow: '#fff3c4', k: 0.72, ink: '#fff3c4', mouth: 'none' },
-      hat: P('M50 58 Q42 53 33 59 Q41 69 50 62 Q59 69 67 59 Q58 53 50 58 Z', '#fff1d0', true),
-      arm:
-        P('M55 53 Q72 46 89 53 L89 82 Q85 97 72 102 Q59 97 55 82 Z', p.light) +
-        P('M61 59 Q72 55 83 59 L83 80 Q80 90 72 94 Q64 90 61 80 Z', p.accent, true) +
-        C(72, 74, 6.5, p.main),
-      pivot: [58, 76],
-      bust: [16, 2, 74],
-    }),
-  },
-  alba_ballestera: {
-    gesture: { kind: 'rot', amount: -9, ms: 700 },
-    draw: (p, lod) => ({
-      back: P('M33 62 Q26 90 33 100 L67 100 Q73 90 67 62 Z', '#8f2450'),
-      body: boots('#5a3a22', 42, 58) + P('M38 70 Q50 63 62 70 L64 95 Q50 100 36 95 Z', p.light) + L('M37 84 Q50 88 63 84', '#8a5730', 3.2),
-      head:
-        L('M33 52 Q27 64 32 76', p.hair, 6) + C(32, 77, 3.2, p.main) +
-        C(50, 47, 17, p.skin, false) +
-        P('M31 53 Q24 28 42 19 Q33 13 27 4 Q46 5 57 16 Q76 23 70 53 Q66 37 50 36 Q35 37 31 53 Z', p.accent) +
-        (lod ? F('M35 44 Q32 28 45 22 Q38 30 38 40 Z', '#fff', 0.3) : ''),
-      face: { y: 48, dx: 7.5, eye: 'eye', k: 0.92, brow: 'angry', mouth: 'smirk', my: 58, mw: 4, blush: '#ff9d8a' },
-      arm:
-        L('M46 79 L84 75', '#8a5730', 6.5) + L('M46 79 L84 75', '#b97a45', 3.5) +
-        L('M79 58 Q93 75 79 92', INK, 7) + L('M79 58 Q93 75 79 92', p.main, 3.6) +
-        L('M79 59 L79 91', '#fff', 1.3) +
-        P('M84 71 L94 75 L84 79 Z', '#e8eef5', true) +
-        C(55, 78, 4.2, p.skin),
-      pivot: [50, 78],
-      bust: [12, 0, 74],
-    }),
-  },
-  alba_clariga: {
-    gesture: { kind: 'pulse', amount: 1.22, ms: 900 },
-    draw: (p, lod) => ({
-      body:
-        P('M50 61 Q65 63 71 99 Q50 106 29 99 Q35 63 50 61 Z', '#ffffff') +
-        P('M30.5 92 Q50 99 69.5 92 L71 99 Q50 106 29 99 Z', p.main, true) +
-        C(50, 76, 4, p.main),
-      head:
-        P('M30 52 Q25 22 50 20 Q75 22 70 52 Q72 63 66 71 L62 56 Q62 36 50 35 Q38 36 38 56 L34 71 Q28 63 30 52 Z', '#ffffff') +
-        C(50, 47, 15.5, p.skin, false) +
-        P('M35 41 Q50 27 65 41 Q50 33 35 41 Z', p.hair, true) +
-        L('M33.5 34 Q50 24 66.5 34', p.main, 4.2) +
-        (lod ? L('M52 21 q5 -8 10 -2', p.hair, 2.4) : ''),
-      face: { y: 49, dx: 7, eye: 'dot', k: 1, brow: 'soft', mouth: 'smile', my: 58, mw: 4, blush: '#ff9d8a' },
-      arm:
-        L('M81 104 L81 36', INK, 7.5) + L('M81 103 L81 37', '#b97a45', 4) +
-        G(
-          L('M81 8 v5 M81 37 v5 M64 25 h5 M93 25 h5 M69 13 l3.5 3.5 M93 13 l-3.5 3.5 M69 37 l3.5 -3.5 M93 37 l-3.5 -3.5', p.main, 3.2) + C(81, 25, 9, p.main, false) + (lod ? `<circle cx="78" cy="22" r="3" fill="#fff" opacity="0.6"/>` : ''),
-          81, 25, 'g1',
-        ) +
-        C(79, 74, 4.2, p.skin),
-      pivot: [80, 80],
-      bust: [14, 6, 74],
-    }),
-  },
-  alba_heraldo: {
-    gesture: { kind: 'rot', amount: -10, ms: 620 },
-    draw: (p, lod) => ({
-      body:
-        boots('#5a3a22', 42, 58) +
-        P('M36 70 Q50 62 64 70 L66 95 Q50 101 34 95 Z', p.accent) +
-        P('M50 64 L57 67 L48 98 L40 97 Z', p.light, true) +
-        E(35, 73, 6, 6.5, p.main) ,
-      head:
-        C(50, 47, 16, p.skin, false) +
-        P('M35 44 Q36 34 50 33 Q64 34 65 44 Q50 39 35 44 Z', p.hair, true) +
-        P('M27 40 Q27 19 51 19 Q75 19 73 39 Q50 30 27 40 Z', p.accent) +
-        G(P('M60 24 Q54 3 28 6 Q43 11 47 27 Z', '#ffffff'), 58, 25, 'g2') +
-        C(60, 25, 3.4, p.main) +
-        (lod ? P('M50 60 q-3 6 0 9 q3 -3 0 -9 Z', p.hair, true) : ''),
-      face: { y: 48, dx: 7, eye: 'eye', k: 0.88, lid: true, mouth: 'smirk', my: 57.5, mw: 3.6, blush: '#ff9d8a' },
-      arm:
-        ROD('M58 57 L80 32', p.main, 4.2) +
-        P('M76 30 Q82 22 80 9 L99 27 Q88 27 82 36 Z', p.main) +
-        `<ellipse cx="89.5" cy="18" rx="13" ry="4.4" transform="rotate(43 89.5 18)" fill="${p.shade}" ${S2}/>` +
-        P('M62 52 L73 40 L77 55 L70 61 Z', p.light, true) + C(70, 51, 2.6, p.accent) +
-        C(61, 61, 4.2, p.skin),
-      pivot: [58, 60],
-      bust: [14, 0, 76],
-    }),
-  },
-  alba_paladina: {
-    size: 1.1,
-    gesture: { kind: 'rot', amount: 6, ms: 900 },
-    draw: (p, lod) => ({
-      back: P('M30 64 Q22 92 30 102 L70 102 Q78 92 70 64 Z', p.accent),
-      body:
-        boots('#7a4a22', 42, 58) +
-        P('M36 68 Q50 61 64 68 L66 84 L70 97 Q50 103 30 97 L34 84 Z', p.light) +
-        P('M36 68 Q50 61 64 68 L64 82 Q50 89 36 82 Z', p.main) +
-        (lod ? F('M39 69 Q43 65 48 65 L46 85 Q41 84 39 82 Z', '#fff', 0.35) : '') +
-        C(50, 76, 3.6, p.accent),
-      head:
-        P('M33 46 Q25 60 31 72 L39 58 Z', p.hair, true) +
-        C(50, 47, 16, p.skin, false) +
-        P('M35 37 Q21 31 16 15 Q25 20 30 22 Q28 14 31 9 Q40 20 40 33 Z', '#ffffff') +
-        P('M65 37 Q79 31 84 15 Q75 20 70 22 Q72 14 69 9 Q60 20 60 33 Z', '#ffffff') +
-        P('M31 47 Q30 24 50 23 Q70 24 69 47 L64.5 45 Q62 35 50 35 Q38 35 35.5 45 Z', p.main) +
-        (lod ? F('M34 42 Q34 29 46 26 Q38 33 38 43 Z', '#fff', 0.4) : '') +
-        P('M50 23 L46 33 L50 37 L54 33 Z', p.accent, true),
-      face: { y: 49, dx: 7, eye: 'eye', k: 0.9, brow: 'soft', mouth: 'smile', my: 58.5, mw: 4, blush: '#ff9d8a' },
-      arm:
-        L('M82 104 L82 6', INK, 7) + L('M82 103 L82 7', '#b97a45', 3.6) +
-        G(P('M82 7 Q66 3 52 9 Q60 15 52 24 Q68 20 82 26 Z', p.light) + C(69, 15.5, 4, p.main), 82, 16, 'g1') +
-        C(82, 5, 3.2, p.main) +
-        C(80, 76, 4.2, p.skin),
-      pivot: [82, 84],
-      bust: [12, 2, 76],
-    }),
-  },
   // ───────────── Marea Abisal ─────────────
   marea_coloso: {
     size: 1.06,
@@ -650,12 +521,12 @@ const dummy = (p: Look): Parts => ({
   face: { y: 48, dx: 8, eye: 'dot' },
 });
 
-export const gestureOf = (id: string): Gesture => PUPPETS[id]?.gesture ?? { kind: 'bob', amount: -3, ms: 600 };
+export const gestureOf = (id: string): Gesture => (FIGS[id] ?? PUPPETS[id])?.gesture ?? { kind: 'bob', amount: -3, ms: 600 };
 
 /** Contenido del busto, ya encajado en un lienzo de 100 × 100 (para los retratos con marco). */
 export function puppetInner(id: string, faction: string, flip = false): string {
   const full = puppetSVG(id, faction, { lod: 1, bust: true });
-  const b = (PUPPETS[id] ? PUPPETS[id].draw(LOOKS[faction], 1).bust : undefined) ?? [14, 2, 74];
+  const b = FIGS[id]?.bust ?? PUPPETS[id]?.draw(LOOKS[faction], 1).bust ?? [14, 2, 74];
   const k = 100 / b[2];
   const inner = full.slice(full.indexOf('>') + 1, full.lastIndexOf('</svg>'));
   const mirror = flip ? 'translate(100 0) scale(-1 1) ' : '';
@@ -664,11 +535,16 @@ export function puppetInner(id: string, faction: string, flip = false): string {
 
 /**
  * Figura completa de una unidad.
- * `lod` 0 = ficha de tablero (formas planas) · 1 = retrato (brillos, rubor y detalle).
+ * `lod` 0 = compacta (casilla) · 1 = esbelta (panel y retrato).
  * `bust` recorta la cabeza y los hombros.
  */
-export function puppetSVG(id: string, faction: string, o: { lod?: 0 | 1; bust?: boolean; cls?: string } = {}): string {
+export function puppetSVG(id: string, faction: string, o: { lod?: 0 | 1; bust?: boolean } = { }): string {
   const lod = o.lod ?? 0;
+  const fig = FIGS[id];
+  if (fig) {
+    const [x, y, side] = fig.bust;
+    return `<svg viewBox="${o.bust ? `${x} ${y} ${side} ${side}` : '0 0 100 116'}" class="pup${fig.flat ? ' flat' : ''}" data-pup="${id}" aria-hidden="true">${render(fig, lod === 1)}</svg>`;
+  }
   const p = LOOKS[faction];
   const parts = PUPPETS[id] ? PUPPETS[id].draw(p, lod) : dummy(p);
   const [nx, ny] = parts.neck ?? [50, 62];
@@ -677,7 +553,7 @@ export function puppetSVG(id: string, faction: string, o: { lod?: 0 | 1; bust?: 
   const b = parts.bust ?? [14, 2, 74];
   const vb = o.bust ? `${b[0]} ${b[1]} ${b[2]} ${b[2]}` : '0 0 100 116';
   const k = o.bust ? 1 : (PUPPETS[id]?.size ?? 1);
-  const cls = `pup${PUPPETS[id]?.flat ? ' flat' : ''}${o.cls ? ` ${o.cls}` : ''}`;
+  const cls = `pup${PUPPETS[id]?.flat ? ' flat' : ''}`;
   return (
     `<svg viewBox="${vb}" class="${cls}" data-pup="${id}" aria-hidden="true"><g transform="translate(50 104) scale(${k}) translate(-50 -104)"><g class="p-fig">` +
     (parts.back ?? '') +
