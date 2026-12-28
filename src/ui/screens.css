@@ -235,9 +235,9 @@
     0 0.12em 0.5em rgba(10, 15, 23, 0.75);
 }
 
-/* La grada: las cuatro capitanas de pie sobre la plataforma de la arena. */
+/* La grada: las cinco capitanas de pie sobre la plataforma de la arena, con la quinta en el centro. */
 .hill {
-  --hw: min(27vw, 30vh, 13.125rem);
+  --hw: min(21.5vw, 30vh, 13.125rem);
   position: relative;
   pointer-events: none;
   align-self: end;
@@ -278,7 +278,7 @@
 .hill .hero {
   position: relative;
   width: var(--hw);
-  margin: 0 calc(var(--hw) * -0.07);
+  margin: 0 calc(var(--hw) * -0.04);
   animation: hero-in 0.55s var(--pop) both;
   transform-origin: 50% 90%;
 }
@@ -308,12 +308,21 @@
   z-index: 1;
 }
 
-.hill .h2 {
+.hill .h4 {
+  order: 1;
   animation-delay: 0.4s;
+  z-index: 2;
+  top: calc(var(--hw) * 0.1);
+}
+
+.hill .h2 {
+  order: 2;
+  animation-delay: 0.34s;
   z-index: 1;
 }
 
 .hill .h3 {
+  order: 3;
   animation-delay: 0.52s;
   top: calc(var(--hw) * 0.08);
 }
@@ -363,7 +372,7 @@
 }
 
 .pstage {
-  /* Lo que queda de alto tras la barra, el bocadillo, el nombre, los cuatro retratos y el botón. */
+  /* Lo que queda de alto tras la barra, el bocadillo, el nombre, los cinco retratos y el botón. */
   --pw: min(62vw, calc((100vh - 22.125rem) / 1.27), 21.25rem);
   display: flex;
   flex-direction: column;
@@ -375,6 +384,7 @@
 /* La frase de la capitana: una placa oscura con filo de metal, centrada sobre ella y por encima del estandarte. */
 .bubble {
   position: relative;
+  z-index: 1;
   max-width: 86vw;
   padding: 0.6875rem 1.2225rem 0.67rem;
   border: var(--bw) solid #7f90a6;
@@ -462,13 +472,13 @@
 .picks {
   display: flex;
   justify-content: center;
-  gap: clamp(0.5rem, 3vw, 1.125rem);
+  gap: clamp(0.375rem, 2vw, 1.125rem);
 }
 
 .pick .pick {
   display: block;
-  width: clamp(3.625rem, 19vw, 5.75rem);
-  height: clamp(3.625rem, 19vw, 5.75rem);
+  width: clamp(3.125rem, 16vw, 5.75rem);
+  height: clamp(3.125rem, 16vw, 5.75rem);
   padding: 0;
   border-radius: 50%;
   transition: transform 0.16s var(--pop);
@@ -482,7 +492,7 @@
 
 /* Las que no están elegidas siguen a todo color, solo más pequeñas; la elegida sube y lleva un aro claro. */
 .pick .pick:not(.sel) {
-  transform: scale(0.82);
+  transform: scale(0.9);
 }
 
 .pick .pick.sel {
@@ -514,10 +524,22 @@
   color: var(--p1l);
 }
 
+/* De tres en tres en el móvil; todos en fila si caben. */
 .frow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
+}
+
+.frow .fopt {
+  flex: 0 0 calc((100% - 1rem) / 3);
+}
+
+@media (min-width: 560px) {
+  .frow .fopt {
+    flex: 1 1 0;
+  }
 }
 
 .fopt,
@@ -572,13 +594,6 @@
   line-height: 1.1;
   text-align: center;
   overflow-wrap: anywhere;
-}
-
-/* Cinco tarjetas en un móvil estrecho: sitio para el nombre más largo, ocupe las líneas que ocupe. */
-@media (min-width: 360px) and (max-width: 392px) {
-  .frow:has(> :nth-child(5)) .fopt b {
-    min-height: 3.3em;
-  }
 }
 
 .maps {
@@ -681,12 +696,12 @@
 .tabs {
   display: flex;
   justify-content: center;
-  gap: clamp(0.375rem, 2.4vw, 0.875rem);
+  gap: clamp(0.25rem, 1.4vw, 0.875rem);
 }
 
 .tab {
-  width: clamp(3rem, 15vw, 4.25rem);
-  height: clamp(3rem, 15vw, 4.25rem);
+  width: clamp(2.75rem, 14vw, 4.25rem);
+  height: clamp(2.75rem, 14vw, 4.25rem);
   padding: 0.3125rem;
   border-radius: var(--r);
 }
@@ -701,7 +716,7 @@
 }
 
 .tab[data-tab='rules'] {
-  padding: clamp(0.625rem, 3.6vw, 1rem);
+  padding: clamp(0.5rem, 3.2vw, 1rem);
 }
 
 /* Las pestañas de equipo son el retrato redondo, sin caja alrededor; la elegida lleva un aro claro. */
@@ -715,10 +730,6 @@
 
 .tab.face svg {
   overflow: visible;
-}
-
-.tab.face:not(.sel) {
-  transform: scale(0.88);
 }
 
 .tab.face.sel {
@@ -1219,9 +1230,9 @@
 /* En vertical, foto de grupo en dos filas: caben más grandes. */
 @media (max-aspect-ratio: 3 / 4) {
   .hill {
-    --hw: min(44vw, 21.5vh, calc((100vh - 23.5rem) / 2.3), 14.375rem);
+    --hw: min(34vw, 21.5vh, calc((100vh - 23.5rem) / 2.3), 14.375rem);
     display: grid;
-    grid-template-columns: repeat(2, auto);
+    grid-template-columns: repeat(6, calc(var(--hw) * 0.47));
     justify-content: center;
     align-content: end;
     padding-bottom: calc(var(--hw) * 0.1);
@@ -1233,25 +1244,26 @@
     height: calc(var(--hw) * 5);
   }
   .hill .hero {
-    margin: 0 calc(var(--hw) * -0.02);
+    margin: 0 calc(var(--hw) * -0.03);
     top: 0;
   }
   .hill .h0 {
-    grid-area: 1 / 1;
+    grid-area: 1 / 2 / 2 / 4;
   }
   .hill .h2 {
-    grid-area: 1 / 2;
+    grid-area: 1 / 4 / 2 / 6;
   }
   .hill .h1 {
-    grid-area: 2 / 1;
-    margin-top: calc(var(--hw) * -0.05);
-    left: calc(var(--hw) * -0.08);
-    z-index: 2;
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  .hill .h4 {
+    grid-area: 2 / 3 / 3 / 5;
   }
   .hill .h3 {
-    grid-area: 2 / 2;
+    grid-area: 2 / 5 / 3 / 7;
+  }
+  .hill :is(.h1, .h3, .h4) {
     margin-top: calc(var(--hw) * -0.05);
-    left: calc(var(--hw) * 0.08);
     z-index: 2;
   }
 }
@@ -1276,7 +1288,7 @@
   }
   .menu .hill {
     grid-area: hill;
-    --hw: min(15vw, 44vh);
+    --hw: min(11.5vw, 44vh);
   }
   .menu .cta {
     grid-area: side;
@@ -1310,8 +1322,8 @@
     padding-bottom: 0.25rem;
   }
   .pick .pick {
-    width: clamp(3rem, 9vw, 4.75rem);
-    height: clamp(3rem, 9vw, 4.75rem);
+    width: clamp(3.125rem, 7.4vw, 4.75rem);
+    height: clamp(3.125rem, 7.4vw, 4.75rem);
   }
 }
 
@@ -1321,7 +1333,7 @@
     font-size: 1.5rem;
   }
   .hill {
-    --hw: min(25vw, 24vh);
+    --hw: min(25vw, 23vh);
   }
   .pstage {
     --pw: min(46vw, 28vh);

@@ -7,7 +7,7 @@ export type TileKind = 'plain' | 'deploy' | 'power' | 'armor' | 'ward' | 'assaul
 export type Slot = 'armor' | 'weapon' | 'ward' | 'boots' | 'charm';
 export type ItemKind = 'equip' | 'potion' | 'aoe' | 'scroll' | 'shell';
 /** Estilo visual del ataque (solo lo usa la interfaz). */
-export type AttackStyle = 'slash' | 'arrow' | 'bolt' | 'chain' | 'mortar' | 'harpoon' | 'bullet' | 'quake' | 'bite' | 'spore' | 'wave';
+export type AttackStyle = 'slash' | 'arrow' | 'bolt' | 'chain' | 'mortar' | 'harpoon' | 'bullet' | 'knife' | 'quake' | 'bite' | 'spore' | 'wave';
 
 export interface Pos {
   x: number;
@@ -19,6 +19,8 @@ export interface AttackProfile {
   knockback?: boolean;
   /** Si el objetivo está a más de 1 casilla, lo atrae 1 casilla hacia el atacante. */
   pull?: boolean;
+  /** Si el objetivo sigue en pie, el atacante y él se cambian el sitio. */
+  swap?: boolean;
   /** Saltos extra a enemigos o cristales adyacentes (también en diagonal), con su multiplicador (p. ej. [0.8, 0.6]). */
   chain?: number[];
   /** Porcentaje del daño a enemigos en las 8 casillas vecinas del objetivo. */
@@ -63,6 +65,8 @@ export interface Passive {
   stomp?: { heal: number; maxHp: number };
   /** Al noquear a un enemigo recupera 1 acción (una vez por turno). */
   refundOnKo?: boolean;
+  /** Poder extra (0,2 = +20 %) por cada cuerpo caído en el tablero, de cualquier bando y hasta tres. */
+  corpsePower?: number;
 }
 
 export interface UnitDef {
@@ -93,6 +97,7 @@ export interface AoeProfile {
   crystalMult?: number;
   allyHeal?: number;
   poison?: { dmg: number; turns: number };
+  weaken?: boolean;
 }
 
 export interface ItemDef {

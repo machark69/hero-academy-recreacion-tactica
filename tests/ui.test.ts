@@ -21,7 +21,7 @@ describe('Dibujos de los ítems', () => {
 
 describe('Elenco', () => {
   it('cada unidad tiene epíteto, tres rasgos y una frase corta', () => {
-    expect(UNITS).toHaveLength(20);
+    expect(UNITS).toHaveLength(25);
     for (const u of UNITS) {
       const p = CAST[u.id];
       expect(p, u.id).toBeDefined();
@@ -36,8 +36,8 @@ describe('Elenco', () => {
 
   it('no hay dos personajes con el mismo epíteto ni la misma frase', () => {
     const all = UNITS.map((u) => CAST[u.id]);
-    expect(new Set(all.map((p) => p.epithet)).size).toBe(20);
-    expect(new Set(all.map((p) => p.phrase)).size).toBe(20);
+    expect(new Set(all.map((p) => p.epithet)).size).toBe(25);
+    expect(new Set(all.map((p) => p.phrase)).size).toBe(25);
   });
 
   it('los textos no suenan infantiles', () => {
@@ -81,7 +81,7 @@ describe('Primera batalla guiada', () => {
     expect(a.players[1].faction).toBe(GUIDE_RIVAL.alba);
   });
 
-  // Quien toca solo lo que señala la mano (la jugada que propone la IA) gana con cualquiera de los cuatro equipos.
+  // Quien toca solo lo que señala la mano (la jugada que propone la IA) gana con cualquiera de los cinco equipos.
   it.each(FACTIONS.map((f) => f.id))('siguiendo la mano se gana con %s', (faction) => {
     let s = guideGame(faction);
     let guard = 0;

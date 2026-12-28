@@ -121,6 +121,22 @@ export function applyPoison(ctx: Ctx, u: UnitState, p: { dmg: number; turns: num
   ctx.ev.push({ t: 'status', unit: u.id, status: 'poison', x: u.x, y: u.y });
 }
 
+/** Su próximo golpe hará la mitad de daño. */
+function weakenUnit(ctx: Ctx, u: UnitState): void {
+  u.weak = true;
+  ctx.ev.push({ t: 'status', unit: u.id, status: 'weak', x: u.x, y: u.y });
+}
+
+/** Dos unidades en pie se cambian el sitio, salvo que una acabase en una casilla de despliegue de la otra. */
+function swapUnits(ctx: Ctx, a: UnitState, b: UnitState): void {
+  if (isEnemyDeploy(ctx.s, a.owner, b.x, b.y) || isEnemyDeploy(ctx.s, b.owner, a.x, a.y)) return;
+  const pa = { x: a.x, y: a.y };
+  const pb = { x: b.x, y: b.y };
+  Object.assign(a, pb);
+  Object.assign(b, pa);
+  ctx.ev.push({ t: 'push', unit: b.id, from: pb, to: pa }, { t: 'push', unit: a.id, from: pa, to: pb });
+}
+
 const sign = (n: number): number => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
 /** Resuelve el ataque de `a` contra la casilla (tx, ty). Asume que es legal. */
@@ -233,11 +249,9 @@ export function resolveAttack(ctx: Ctx, a: UnitState, tx: number, ty: number): v
     if (atk.pierce) hitAny(tx + dir.x, ty + dir.y, atk.pierce);
     if (tu) {
       if (!tu.ko) {
-        if (atk.weaken) {
-          tu.weak = true;
-          ctx.ev.push({ t: 'status', unit: tu.id, status: 'weak', x: tu.x, y: tu.y });
-        }
+        if (atk.weaken) weakenUnit(ctx, tu);
         if (atk.poison) applyPoison(ctx, tu, atk.poison);
+        if (atk.swap) swapUnits(ctx, a, tu);
       }
       // El empujón también mueve al que acaba de caer (si la casilla está libre).
       if (atk.knockback) pushUnit(ctx, tu, dir);
@@ -310,6 +324,7 @@ export function resolveItem(ctx: Ctx, owner: PlayerId, item: ItemDef, x: number,
           else {
             damageUnit(ctx, u, aoe.dmg * (1 - effRes(s, u, aoe.dmgType)), aoe.dmgType);
             if (aoe.poison && !u.ko) applyPoison(ctx, u, aoe.poison);
+            if (aoe.weaken && !u.ko) weakenUnit(ctx, u);
           }
         } else if (aoe.allyHeal && !u.ko) {
           healUnit(ctx, u, aoe.allyHeal);

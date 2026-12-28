@@ -157,6 +157,43 @@ export const UNITS: UnitDef[] = [
     ability: 'Cacería: si noquea a un enemigo recuperas 1 acción (una vez por turno). Mueve 4.',
     blurb: 'Rápida, cruel y nunca sacia.',
   }),
+
+  // ───────────── Teatro de Máscaras ─────────────
+  u({
+    id: 'teatro_forzudo', name: 'Forzudo', faction: 'teatro', role: 'tank', count: 3,
+    hp: 1050, power: 200, physRes: 0.1, magRes: 0.1, move: 2, range: 1, dmg: 'phys', style: 'slash',
+    attack: { weaken: true },
+    ability: 'Mazazo: debilita al objetivo (su próximo golpe hace la mitad).',
+    blurb: 'Sostiene el telón y rompe a quien lo toca.',
+  }),
+  u({
+    id: 'teatro_cuchillera', name: 'Cuchillera', faction: 'teatro', role: 'ranged', count: 3,
+    hp: 800, power: 260, physRes: 0, magRes: 0, move: 2, range: 3, dmg: 'phys', style: 'knife',
+    attack: { indirect: true },
+    ability: 'Lanza por encima de todos: no necesita línea de visión.',
+    blurb: 'Nunca falla cuando la función va en serio.',
+  }),
+  u({
+    id: 'teatro_titiritera', name: 'Titiritera', faction: 'teatro', role: 'healer', count: 3,
+    hp: 800, power: 200, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'bolt',
+    heal: { mult: 2.5, reviveMult: 3 },
+    ability: 'Cura 2,5× su poder. Hilos: revive con 3× su poder.',
+    blurb: 'Quien cae vuelve a escena en sus hilos.',
+  }),
+  u({
+    id: 'teatro_ilusionista', name: 'Ilusionista', faction: 'teatro', role: 'mage', count: 3,
+    hp: 800, power: 240, physRes: 0, magRes: 0, move: 2, range: 2, dmg: 'mag', style: 'bolt',
+    attack: { swap: true },
+    ability: 'Trueque: si el objetivo sigue en pie, cambia de sitio con él. Nadie acaba en el despliegue rival.',
+    blurb: 'Donde estaba, ahora estás tú.',
+  }),
+  u({
+    id: 'teatro_arlequin', name: 'Arlequín', faction: 'teatro', role: 'elite', count: 1,
+    hp: 1000, power: 230, physRes: 0, magRes: 0, move: 3, range: 1, dmg: 'phys', style: 'slash',
+    passive: { corpsePower: 0.2 },
+    ability: 'Último acto: +20 % de poder por cada caído en el tablero, de cualquier bando (máximo 3).',
+    blurb: 'Cuantos menos quedan en pie, mejor actúa.',
+  }),
 ];
 
 const equip = (
@@ -195,6 +232,14 @@ export const ITEMS: ItemDef[] = [
   { id: 'espinas_savia', name: 'Savia', faction: 'espinas', kind: 'potion', count: 2, heal: 1000, revive: 100, desc: 'Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté.' },
   { id: 'espinas_esporas', name: 'Nube de esporas', faction: 'espinas', kind: 'aoe', count: 2, aoe: { dmg: 200, dmgType: 'mag', poison: { dmg: 100, turns: 2 } }, desc: '200 de daño mágico en 3×3 a enemigos y los envenena. Destruye cadáveres enemigos.' },
   equip('espinas_semilla', 'Semilla vital', 'espinas', 'charm', { regen: 100 }, 'La unidad regenera 100 PV al empezar tu turno.', 2),
+
+  // Teatro de Máscaras
+  equip('teatro_jubon', 'Jubón acolchado', 'teatro', 'armor', { physRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia física y +10 % de vida máxima.'),
+  equip('teatro_estilete', 'Estilete', 'teatro', 'weapon', { powerPct: 0.5 }, '+50 % de poder.'),
+  equip('teatro_antifaz', 'Antifaz', 'teatro', 'ward', { magRes: 0.2, hpPct: 0.1 }, '+20 % de resistencia mágica y +10 % de vida máxima.'),
+  { id: 'teatro_tonico', name: 'Tónico', faction: 'teatro', kind: 'potion', count: 2, heal: 1000, revive: 100, desc: 'Cura 1000 PV, o revive a una unidad caída con 100 PV, esté donde esté.' },
+  { id: 'teatro_humo', name: 'Humo de escena', faction: 'teatro', kind: 'aoe', count: 2, aoe: { dmg: 200, dmgType: 'mag', weaken: true }, desc: '200 de daño mágico en 3×3 a enemigos y los debilita (su próximo golpe hace la mitad). Destruye cadáveres enemigos.' },
+  equip('teatro_careta', 'Careta de oro', 'teatro', 'charm', { powerPct: 0.25, hpPct: 0.1 }, '+25 % de poder y +10 % de vida máxima.', 2),
 ];
 
 export const FACTIONS: FactionDef[] = [
@@ -221,5 +266,11 @@ export const FACTIONS: FactionDef[] = [
     motto: 'El bosque no olvida.', style: 'Movilidad y desgaste',
     units: ['espinas_bestia', 'espinas_cazadora', 'espinas_druida', 'espinas_micomante', 'espinas_fiera'],
     items: ['espinas_corteza', 'espinas_colmillo', 'espinas_amuleto', 'espinas_savia', 'espinas_esporas', 'espinas_semilla'],
+  },
+  {
+    id: 'teatro', name: 'Teatro de Máscaras', color: '#c2478c', color2: '#f7e9f1',
+    motto: 'La función termina contigo.', style: 'Engaño y posición',
+    units: ['teatro_forzudo', 'teatro_cuchillera', 'teatro_titiritera', 'teatro_ilusionista', 'teatro_arlequin'],
+    items: ['teatro_jubon', 'teatro_estilete', 'teatro_antifaz', 'teatro_tonico', 'teatro_humo', 'teatro_careta'],
   },
 ];

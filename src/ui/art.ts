@@ -96,6 +96,7 @@ export function portraitSVG(defId: string, team: 0 | 1 | null, round = false): s
 const TEAL: Mat = ['#8fdccd', '#2f9a8c', '#17635f'];
 const COPPER: Mat = ['#f0b48a', '#b96a3b', '#773c1f'];
 const BARK: Mat = ['#a8845a', '#6e4c2e', '#432c1a'];
+const MAGENTA: Mat = ['#ee9cc6', '#c2478c', '#7d2459'];
 const MOSS: Mat = ['#b4de78', '#659b3f', '#38612b'];
 /** Trazo sin relleno; con `rim`, además, su contorno de tinta (astas, cordones, mechas). */
 const rule = (d: string, c: string = INK, w = 1.8, rim = false): string =>
@@ -174,6 +175,18 @@ const ITEM_ART: Record<string, string> = {
   espinas_semilla:
     facet('M32 17Q53 28 50 43Q46 56 32 63Q18 56 14 43Q11 28 32 17Z', 'M32 17Q11 28 14 43Q16 50 22 56Q17 36 32 17Z', 'M32 17Q53 28 50 43Q46 56 32 63Q46 42 32 17Z', BARK) + facet('M33 21L41 36L34 57L24 42L30 34Z', '', 'M33 21L41 36L34 57L35 38Z', ['', '#c9f06a', '#7cb83a']) +
     rule('M32 21Q31 13 36 9', MOSS[1], 3, true) + facet('M35 12Q38 1 57 2Q54 17 35 12Z', '', 'M35 12Q46 9 57 2Q54 17 35 12Z', MOSS) + facet('M32 15Q20 17 15 7Q28 4 32 15Z', '', 'M32 15Q25 9 15 7Q28 4 32 15Z', MOSS),
+
+  // Teatro de Máscaras: marfil, negro y magenta.
+  teatro_jubon: facet('M18 6L26 11H38L46 6L60 17L53 31L47 28V58H17V28L11 31L4 17Z', 'M18 6L4 17L11 31L17 28V58H22V26L18 20L22 9Z', 'M46 6L60 17L53 31L47 28V58H32V11H38Z', M.bone) +
+    facet('M32 13L41 24L32 35L23 24Z', '', 'M32 13L41 24L32 35Z', MAGENTA) + facet('M32 36L41 47L32 58L23 47Z', '', 'M32 36L41 47L32 58Z', M.dark) + rule('M22 58V36M42 58V36', M.bone[2], 1.6),
+  teatro_estilete: turn(45, facet('M32 -5L37 6V40H27V6Z', 'M32 -5L27 6V40H30V6Z', 'M32 -5L37 6V40H32Z', M.steel) + facet('M28 45H36V58H28Z', '', 'M32 45H36V58H32Z', M.dark) + facet('M14 36Q23 43 32 39Q41 43 50 36L48 45Q40 49 32 46Q24 49 16 45Z', '', 'M32 39Q41 43 50 36L48 45Q40 49 32 46Z', M.gold) + dot(32, 61, 4.6, MAGENTA[1])),
+  teatro_antifaz: facet('M4 22Q14 12 32 21Q50 12 60 22Q63 40 50 46Q38 49 32 38Q26 49 14 46Q1 40 4 22Z', 'M4 22Q14 12 32 21V25Q15 18 8 27Q6 38 14 46Q1 40 4 22Z', 'M60 22Q63 40 50 46Q38 49 32 38V32Q40 43 50 40Q58 35 60 22Z', MAGENTA) +
+    flat('M12 30Q18 23 27 31Q21 39 14 36ZM52 30Q46 23 37 31Q43 39 50 36Z', '#161c26') + facet('M32 20Q24 11 27 1Q32 6 32 6Q32 6 37 1Q40 11 32 20Z', '', 'M32 20V6L37 1Q40 11 32 20Z', M.gold),
+  teatro_tonico: flask('M26 10H38V22L52 36V60H12V36L26 22Z', 'M14.5 40H49.5V57.5H14.5Z', 'M38 40H49.5V57.5H38Z', MAGENTA, 'M19 44V52') + facet('M24 3H40V12H24Z', '', 'M32 3H40V12H32Z', M.leather) + facet('M20 41H44V54H20Z', '', 'M32 41H44V54H32Z', M.bone) + rule('M25 47.5H39', M.dark[1], 2.4),
+  teatro_humo: facet('M10 40Q-1 34 6 24Q4 11 18 13Q27 1 39 9Q54 5 56 20Q66 30 56 40Q46 48 34 44Q20 49 10 40Z', 'M6 24Q4 11 18 13Q27 1 39 9Q28 9 25 17Q13 17 12 26Q7 32 10 40Q-1 34 6 24Z', 'M56 20Q66 30 56 40Q46 48 34 44Q20 49 14 43Q30 44 36 35Q50 37 56 20Z', M.plum) +
+    dot(32, 50, 12, '#454e5e') + flat('M22 54A12 12 0 0 0 43 53Q34 56 22 54Z', '#262c38') + rule('M40 41Q46 33 54 36', BARK[0], 2.6, true) + dot(56, 36, 3.6, '#ffb03a'),
+  teatro_careta: facet('M10 8Q32 -1 54 8Q59 38 32 62Q5 38 10 8Z', 'M10 8Q21 4 27 3.6Q16 12 17 27Q20 46 32 62Q5 38 10 8Z', 'M54 8Q59 38 32 62V52Q47 34 45 5Q50 6 54 8Z', M.gold) +
+    flat('M15 24Q22 16 29 25Q22 31 15 24ZM49 24Q42 16 35 25Q42 31 49 24ZM18 38Q32 47 46 38Q41 54 32 54Q23 54 18 38Z', '#161c26') + rule('M32 25L29 35H34', M.gold[2], 2),
 };
 
 export function itemSVG(itemId: string): string {

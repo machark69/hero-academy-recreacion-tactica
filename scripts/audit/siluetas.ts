@@ -1,5 +1,5 @@
-// Prueba de siluetas: las 20 fichas de tablero a 36 px y en gris, barajadas y con una letra;
-// debajo, los 20 retratos grandes en color y con un número. Quien no conoce el juego las empareja.
+// Prueba de siluetas: las 25 fichas de tablero a 36 px y en gris, barajadas y con una letra;
+// debajo, las 25 figuras grandes en color y con un número. Quien no conoce el juego las empareja.
 // Uso: npx tsx scripts/audit/siluetas.ts <salida.html> <clave.json> [semilla]
 import { writeFileSync } from 'node:fs';
 import { UNITS } from '../../src/engine/index';
@@ -35,10 +35,10 @@ writeFileSync(
   .grid>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:18px}
   .pup .p-fig,.pup *{animation:none!important}
   </style>
-  <h3>Fichas del tablero (36 px, en gris): A–T</h3>
-  <div class="grid">${tokens.map((u, i) => `<div>${cell(UNITS[u], 41, 0, { cls: 'gray' })}<span>${letter(i)}</span></div>`).join('')}</div>
-  <h3>Retratos: 1–20</h3>
-  <div class="grid">${portraits.map((u, i) => `<div>${cell(UNITS[u], 88, 1)}<span>${i + 1}</span></div>`).join('')}</div>`,
+  <h3>Fichas del tablero (36 px, en gris): A–Y</h3>
+  <div class="grid">${tokens.map((u, i) => `<div>${cell(UNITS[u], 41, { cls: 'gray' })}<span>${letter(i)}</span></div>`).join('')}</div>
+  <h3>Figuras: 1–25</h3>
+  <div class="grid">${portraits.map((u, i) => `<div>${cell(UNITS[u], 88)}<span>${i + 1}</span></div>`).join('')}</div>`,
 );
 writeFileSync(keyFile, JSON.stringify({ seed: Number(seedArg), key, tokens: tokens.map((u) => UNITS[u].id), portraits: portraits.map((u) => UNITS[u].id) }, null, 2));
 console.log(out, keyFile);

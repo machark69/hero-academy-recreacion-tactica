@@ -1033,6 +1033,7 @@
 
 .proj.arrow,
 .proj.harpoon,
+.proj.knife,
 .proj.bullet {
   border-radius: 6.1875rem;
   height: calc(var(--cell) * 0.11);
@@ -1043,6 +1044,11 @@
 
 .proj.arrow {
   background: #eef0f2;
+}
+
+.proj.knife {
+  background: #eef0f2;
+  width: calc(var(--cell) * 0.34);
 }
 
 .proj.harpoon {

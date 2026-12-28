@@ -1,5 +1,4 @@
-// Lámina de personajes sobre losa y con peana: esbelta a 230 px y retratos; compacta a 230, 72 y 44 px, en gris y en negro;
-// y los seis estados en las dos proporciones.
+// Lámina de personajes sobre losa y con peana: a 230, 72 y 44 px, en gris y en negro; retratos; y los seis estados.
 // Uso: npx tsx scripts/audit/lamina.ts <salida.html> [facción]
 import { writeFileSync } from 'node:fs';
 import { FACTIONS, UNITS } from '../../src/engine/index';
@@ -24,11 +23,10 @@ writeFileSync(
   .black .fg{filter:brightness(0)}
   </style>
   <h3>${only ? FACTIONS.find((f) => f.id === only)!.name : FACTIONS.map((f) => f.name).join(' · ')}</h3>
-  ${row('Esbelta · 230 px', all((u) => cell(u, 230, 1)))}
-  ${row('Compacta · 230 px', all((u) => cell(u, 230, 0)))}
-  ${row('Compacta · 72 px', all((u) => cell(u, 72, 0) + cell(u, 72, 0, { team: 1 })))}
-  ${row('Compacta · 44 px, en gris y en negro', all((u) => cell(u, 44, 0) + cell(u, 44, 0, { team: 1 }) + cell(u, 44, 0, { cls: 'gray' }) + cell(u, 44, 0, { cls: 'black' })))}
+  ${row('230 px', all((u) => cell(u, 230)))}
+  ${row('72 px', all((u) => cell(u, 72) + cell(u, 72, { team: 1 })))}
+  ${row('44 px, en gris y en negro', all((u) => cell(u, 44) + cell(u, 44, { team: 1 }) + cell(u, 44, { cls: 'gray' }) + cell(u, 44, { cls: 'black' })))}
   ${row('Retratos', all((u) => face(u, 96, 0) + face(u, 96, 1)) + all((u) => face(u, 40, 0) + face(u, 40, 1)))}
-  ${row('Estados (reposo, lista, ataca, recibe, KO, celebra)', all((u) => ([1, 0] as const).map((lod) => states.map((s) => cell(u, 190, lod, { cls: s })).join('')).join('')))}`,
+  ${row('Estados (reposo, lista, ataca, recibe, KO, celebra)', all((u) => states.map((s) => cell(u, 190, { cls: s })).join('')))}`,
 );
 console.log(out, list.length);

@@ -508,3 +508,65 @@ describe('cadáveres y casillas de despliegue', () => {
     expect(U(act(s2, { type: 'attack', unit: g2.id, x: 5, y: 2 }).state, t2.id)).toMatchObject({ ko: true, x: 6, y: 2 });
   });
 });
+
+describe('Teatro de Máscaras', () => {
+  const IL = D('teatro_ilusionista');
+  const AR = D('teatro_arlequin');
+
+  it('el Ilusionista cambia su sitio con el del objetivo', () => {
+    const s = blank('teatro', 'alba');
+    const a = place(s, 'teatro_ilusionista', 0, 3, 0);
+    const t = place(s, 'alba_guardian', 1, 5, 0);
+    const r = act(s, { type: 'attack', unit: a.id, x: 5, y: 0 });
+    expect(U(r.state, t.id)).toMatchObject({ x: 3, y: 0, hp: GU.hp - hit(IL.power, GU.magRes) });
+    expect(U(r.state, a.id)).toMatchObject({ x: 5, y: 0 });
+    expect(r.events.filter((e) => e.t === 'push').map((e) => e.t === 'push' && e.unit).sort()).toEqual([a.id, t.id].sort());
+  });
+
+  it('no hay cambio si el objetivo cae o si uno acabaría en el despliegue del otro', () => {
+    const s = blank('teatro', 'alba');
+    const a = place(s, 'teatro_ilusionista', 0, 3, 0);
+    const t = place(s, 'alba_guardian', 1, 5, 0, { hp: 1 });
+    const r = act(s, { type: 'attack', unit: a.id, x: 5, y: 0 });
+    expect(U(r.state, t.id)).toMatchObject({ x: 5, ko: true });
+    expect(U(r.state, a.id).x).toBe(3);
+    // El rival, en su propio despliegue (8,0); y yo en el mío (0,0).
+    const s2 = blank('teatro', 'alba');
+    const b = place(s2, 'teatro_ilusionista', 0, 6, 0);
+    place(s2, 'alba_guardian', 1, 8, 0);
+    expect(U(act(s2, { type: 'attack', unit: b.id, x: 8, y: 0 }).state, b.id).x).toBe(6);
+    const s3 = blank('teatro', 'alba');
+    const c = place(s3, 'teatro_ilusionista', 0, 0, 0);
+    place(s3, 'alba_guardian', 1, 2, 0);
+    expect(U(act(s3, { type: 'attack', unit: c.id, x: 2, y: 0 }).state, c.id).x).toBe(0);
+  });
+
+  it('las espinas no alcanzan a quien golpea de lejos aunque acabe al lado', () => {
+    const s = blank('teatro', 'espinas');
+    const a = place(s, 'teatro_ilusionista', 0, 3, 0);
+    place(s, 'espinas_bestia', 1, 5, 0);
+    expect(U(act(s, { type: 'attack', unit: a.id, x: 5, y: 0 }).state, a.id).hp).toBe(IL.hp);
+  });
+
+  it.each([[0, 0], [1, 1], [2, 2], [3, 3], [5, 3]])('el Arlequín con %i caídos de cualquier bando cuenta %i', (fallen, counted) => {
+    const s = blank('teatro', 'alba');
+    const a = place(s, 'teatro_arlequin', 0, 3, 0);
+    const t = place(s, 'forja_coloso', 1, 4, 0);
+    for (let i = 0; i < fallen; i++) place(s, i % 2 ? 'alba_guardian' : 'teatro_forzudo', (i % 2) as 0 | 1, 2 + i, 4, { hp: 0, ko: true, koTurn: 3 });
+    const r = act(s, { type: 'attack', unit: a.id, x: 4, y: 0 });
+    const dmg = roundAmount(AR.power * (1 + AR.passive.corpsePower! * counted) * (1 - D('forja_coloso').physRes));
+    expect(U(r.state, t.id).hp).toBe(D('forja_coloso').hp - dmg);
+  });
+
+  it('el Forzudo y el humo de escena debilitan', () => {
+    const s = blank('teatro', 'alba');
+    s.players[0].hand = ['teatro_humo'];
+    const f = place(s, 'teatro_forzudo', 0, 3, 0);
+    const t = place(s, 'alba_guardian', 1, 4, 0);
+    const far = place(s, 'alba_guardian', 1, 4, 4);
+    const r = act(s, { type: 'attack', unit: f.id, x: 4, y: 0 });
+    expect(U(r.state, t.id).weak).toBe(true);
+    const r2 = act(r.state, { type: 'item', hand: 0, x: 4, y: 4 });
+    expect(U(r2.state, far.id)).toMatchObject({ weak: true, hp: GU.hp - hit(itemDef('teatro_humo').aoe!.dmg, GU.magRes) });
+  });
+});

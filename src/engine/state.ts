@@ -70,7 +70,9 @@ export function itemSum(u: UnitState, key: 'physRes' | 'magRes' | 'powerPct' | '
 /** Poder efectivo: la casilla de Fuerza suma +100 antes de los porcentajes, como en el original. */
 export function effPower(s: GameState, u: UnitState): number {
   const tile = cellAt(s.mapId, u.x, u.y).kind === 'power' ? TILE_POWER : 0;
-  return (unitDef(u.def).power + tile) * (1 + itemSum(u, 'powerPct'));
+  const { power, passive } = unitDef(u.def);
+  const fallen = passive.corpsePower ? Math.min(3, s.units.filter((v) => v.ko).length) * passive.corpsePower : 0;
+  return (power + tile) * (1 + itemSum(u, 'powerPct') + fallen);
 }
 
 /** ¿Es (x, y) una casilla de despliegue del rival de `p`? Las unidades de `p` no pueden entrar en ella. */

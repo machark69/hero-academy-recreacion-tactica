@@ -399,24 +399,16 @@ export class GameView implements Stage {
     return `rotate(${Math.round((Math.atan2(f.dr, f.dc) * 180) / Math.PI)}deg)`;
   }
 
-  /** Orienta la figura y su mirada: hacia el rival o, si se indica, hacia una casilla. */
+  /** Orienta la figura: hacia el rival o, si se indica, hacia una casilla. */
   private face(el: HTMLElement, owner: PlayerId, from?: { x: number; y: number }, to?: { x: number; y: number }): void {
-    let dx: number;
-    let dy: number;
+    let dx = this.forward(owner).dc;
     if (from && to) {
       const a = this.center(from.x, from.y);
       const b = this.center(to.x, to.y);
-      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      dx = (b.x - a.x) / d;
-      dy = (b.y - a.y) / d;
-    } else {
-      const f = this.forward(owner);
-      dx = f.dc;
-      dy = f.dr;
+      dx = (b.x - a.x) / (Math.hypot(b.x - a.x, b.y - a.y) || 1);
     }
     // Con el rival arriba o abajo, cada equipo mira hacia un lado distinto.
-    const side = Math.abs(dx) > 0.15;
-    const left = side ? dx < 0 : owner === 1;
+    const left = Math.abs(dx) > 0.15 ? dx < 0 : owner === 1;
     el.classList.toggle('left', left);
     // Su barra de vida va a la espalda y no cambia de lado aunque se gire a pegar.
     if (!to) this.bars.get(Number(el.dataset.uid))?.classList.toggle('left', left);

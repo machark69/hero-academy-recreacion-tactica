@@ -1,42 +1,47 @@
-// Dibujo de las figuras del kit: poses completas, dos proporciones de verdad y degradados que no chocan entre copias.
+// Las figuras: cada unidad tiene su imagen, con las medidas que dice el código, y sale entera en la casilla y en el retrato.
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { UNITS } from '../src/engine';
+import { MAPS, UNITS } from '../src/engine';
+import { portraitSVG } from '../src/ui/art';
 import { puppetSVG } from '../src/ui/puppets';
 
-const LODS = [0, 1] as const;
-const ids = (svg: string) => [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
-/** Contenido del grupo `<g class="…">`, contando los grupos anidados. */
-function group(svg: string, cls: string): string {
-  const from = svg.search(new RegExp(`<g class="${cls}[ "]`));
-  let depth = 0;
-  for (const m of svg.slice(from).matchAll(/<(\/?)g[ >]/g)) {
-    depth += m[1] ? -1 : 1;
-    if (!depth) return svg.slice(from, from + m.index);
-  }
-  return '';
-}
+const DIR = new URL('../src/ui/arte/', import.meta.url);
+
+/** Ancho y alto de un WebP con transparencia (cabecera VP8X). */
+const size = (b: Buffer): [number, number] => {
+  expect(b.toString('latin1', 12, 16)).toBe('VP8X');
+  return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+};
+const num = (svg: string, k: string) => Number(new RegExp(` ${k}="([-\\d.]+)"`).exec(svg.slice(svg.indexOf('<image')))![1]);
+
+it('hay una imagen por unidad y un escenario por mapa, y ninguna de más', () => {
+  expect(readdirSync(DIR).sort()).toEqual([...UNITS.map((u) => `${u.id}.webp`), ...MAPS.map((m) => `fondo-${m.id}.webp`)].sort());
+});
 
 describe.each(UNITS.map((u) => u.id))('Figura %s', (id) => {
-  it.each(LODS)('tiene todas las piezas y expresiones (lod %i)', (lod) => {
-    const svg = puppetSVG(id, lod);
-    for (const cls of ['p-fig', 'p-body', 'p-head', 'p-eyes', 'e-open', 'e-joy', 'e-hurt', 'e-ko']) expect(group(svg, cls), cls).not.toBe('');
-    expect(group(svg, 'e-open')).not.toMatch(/<(circle|ellipse)/);
+  const file = readFileSync(new URL(`${id}.webp`, DIR));
+
+  it('la imagen mide lo que dice el código y pesa poco', () => {
+    const [w, h] = size(file);
+    const svg = puppetSVG(id);
+    expect(h).toBe(360);
+    expect(num(svg, 'width') / num(svg, 'height')).toBeCloseTo(w / h, 2);
+    expect(file.length).toBeLessThan(20 * 1024);
   });
 
-  it('la compacta no es la esbelta encogida: el cuerpo es otro dibujo', () => {
-    const body = (lod: 0 | 1) => group(puppetSVG(id, lod), 'p-body').replace(/url\(#\w+\)/g, '');
-    expect(body(0)).not.toBe(body(1));
+  it('pisa el suelo de su lienzo y su cuerpo queda dentro', () => {
+    const svg = puppetSVG(id);
+    expect(svg).toContain('translate(50 104)');
+    expect(Math.abs(num(svg, 'y') + num(svg, 'height'))).toBeLessThan(1);
+    // Astas y capas pueden asomar un poco por los lados, nunca hasta la casilla de al lado.
+    expect(num(svg, 'x')).toBeGreaterThan(-66);
+    expect(num(svg, 'x') + num(svg, 'width')).toBeLessThan(66);
   });
 
-  it.each(LODS)('cada copia trae sus propios degradados (lod %i)', (lod) => {
-    const [a, b] = [puppetSVG(id, lod), puppetSVG(id, lod)];
-    expect(new Set([...ids(a), ...ids(b)]).size).toBe(ids(a).length + ids(b).length);
-    for (const [, ref] of a.matchAll(/url\(#([^)]+)\)/g)) expect(ids(a)).toContain(ref);
-  });
-
-  it('el contorno de la compacta es siempre la línea de dibujo', () => {
-    const svg = puppetSVG(id, 0);
-    expect(svg).not.toContain('#2b1a3d');
-    for (const [tag] of svg.matchAll(/<(path|circle)[^>]*stroke="[^>]*>/g)) if (!tag.includes('fill="none"')) expect(tag).toContain('stroke="#161c26"');
+  it('su retrato usa la misma imagen, recortada por su marco', () => {
+    const p = portraitSVG(id, 1);
+    expect(p).toContain(`${id}`);
+    expect(p).toContain('scale(-1 1)');
+    expect(p).toMatch(/clip-path="url\(#pf\d+\)"/);
   });
 });

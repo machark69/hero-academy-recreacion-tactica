@@ -34,6 +34,11 @@ export const CAST: Record<string, Persona> = {
   espinas_druida: { epithet: 'Raíz del bosque', traits: ['paciente', 'sabio', 'firme'], phrase: 'El roble crece sin prisa.', does: 'Cura a un aliado y a quienes lo rodean.' },
   espinas_micomante: { epithet: 'Señor de esporas', traits: ['callado', 'metódico', 'venenoso'], phrase: 'Respira hondo. Ya es tarde.', does: 'Sus esporas envenenan dos turnos.' },
   espinas_fiera: { epithet: 'Colmillo veloz', traits: ['salvaje', 'leal', 'inquieta'], phrase: 'Una presa lleva a otra.', does: 'Si derriba a alguien, ganas una acción.' },
+  teatro_forzudo: { epithet: 'Peso del telón', traits: ['imponente', 'callado', 'leal'], phrase: 'Conmigo se cierra el telón.', does: 'Su mazazo debilita el próximo golpe rival.' },
+  teatro_cuchillera: { epithet: 'Filo sin red', traits: ['precisa', 'temeraria', 'sarcástica'], phrase: 'No te muevas. Nunca fallo.', does: 'Lanza por encima de todos.' },
+  teatro_titiritera: { epithet: 'Hilos de ultratumba', traits: ['paciente', 'inquietante', 'meticulosa'], phrase: 'Arriba. Aún hay función.', does: 'Cura y levanta a los caídos con mucha vida.' },
+  teatro_ilusionista: { epithet: 'Truco sin salida', traits: ['elegante', 'astuto', 'vanidoso'], phrase: 'Mira bien. Ya no estoy.', does: 'Hiere al rival y cambia de sitio con él.' },
+  teatro_arlequin: { epithet: 'Último acto', traits: ['burlón', 'cruel', 'imprevisible'], phrase: 'La función termina contigo.', does: 'Pega más fuerte por cada caído.' },
 };
 
 /** La élite de cada facción hace de capitana: es su cara en el menú y en el marcador. */
@@ -43,7 +48,7 @@ export const leaderOf = (faction: string): string => factionDef(faction).units[4
 export function itemShort(it: ItemDef): string {
   switch (it.kind) {
     case 'equip':
-      return { armor: 'Aguanta más los golpes.', weapon: 'Pega más fuerte.', ward: 'Aguanta más la magia.', boots: 'Se mueve una casilla más.', charm: 'Se cura un poco cada turno.' }[it.slot!];
+      return { armor: 'Aguanta más los golpes.', weapon: 'Pega más fuerte.', ward: 'Aguanta más la magia.', boots: 'Se mueve una casilla más.', charm: it.regen ? 'Se cura un poco cada turno.' : 'Pega más y aguanta más.' }[it.slot!];
     case 'potion':
       return 'Cura a un aliado o lo levanta.';
     case 'aoe':
@@ -56,7 +61,7 @@ export function itemShort(it: ItemDef): string {
 }
 
 /** Rival fijo de la primera batalla guiada. */
-export const GUIDE_RIVAL: Record<string, string> = { alba: 'espinas', marea: 'forja', forja: 'marea', espinas: 'alba' };
+export const GUIDE_RIVAL: Record<string, string> = { alba: 'espinas', marea: 'forja', forja: 'marea', espinas: 'alba', teatro: 'alba' };
 
 // ───────────── Textos de las hojas de detalle: frases cortas, nunca un párrafo ─────────────
 
@@ -94,6 +99,7 @@ export function itemFacts(it: ItemDef): string[] {
     if (it.aoe.crystalMult) f.push(`+${pct(it.aoe.crystalMult - 1)} contra cristales.`);
     if (it.aoe.allyHeal) f.push(`Cura ${it.aoe.allyHeal} a tus aliados.`);
     if (it.aoe.poison) f.push(`Envenena: ${it.aoe.poison.dmg} durante ${it.aoe.poison.turns} turnos.`);
+    if (it.aoe.weaken) f.push('Debilita: su próximo golpe hace la mitad.');
     f.push('Destruye los cuerpos rivales.');
   }
   if (it.scrollMult) f.push(`Su próximo ataque o cura vale ×${it.scrollMult}.`);

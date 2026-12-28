@@ -7,11 +7,11 @@ import type { Desk } from './synth';
 
 export type Sfx =
   | 'click' | 'select' | 'deny' | 'undo' | 'open' | 'close' | 'page' | 'on' | 'off' | 'sure' | 'hint'
-  | 'sign-alba' | 'sign-marea' | 'sign-forja' | 'sign-espinas'
+  | 'sign-alba' | 'sign-marea' | 'sign-forja' | 'sign-espinas' | 'sign-teatro'
   | 'start' | 'turn' | 'rival' | 'intent' | 'spent' | 'danger' | 'draw' | 'discard' | 'refund'
   | 'equip' | 'status-weak' | 'status-poison' | 'status-shell' | 'status-scroll' | 'rune'
   | 'step' | 'push' | 'deploy' | 'stomp' | 'ko' | 'expire'
-  | 'slash' | 'arrow' | 'bolt' | 'chain' | 'mortar' | 'bullet' | 'harpoon' | 'quake' | 'bite' | 'spore' | 'wave' | 'aoe' | 'hit' | 'sting'
+  | 'slash' | 'arrow' | 'bolt' | 'chain' | 'mortar' | 'bullet' | 'knife' | 'harpoon' | 'quake' | 'bite' | 'spore' | 'wave' | 'aoe' | 'hit' | 'sting'
   | 'crystalHit' | 'crystalBreak' | 'erosion' | 'heal' | 'revive' | 'victory' | 'defeat';
 
 /** Los que apartan la música: a qué volumen la dejan y cuántos segundos. */

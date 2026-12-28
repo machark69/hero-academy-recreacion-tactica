@@ -140,6 +140,20 @@ function note(k: Strip, i: Voice, n: number, at: number, dur: number, v: number)
       osc(k, bend, 'sine', f * 3.51, at, end);
       break;
     }
+    // Teatro de Máscaras: organillo, tres tubos con el fuelle temblando.
+    case 'organ': {
+      const end = at + dur + 0.16;
+      const g = env(k, at, 0.1 * v, 0.02, dur * 0.8, dur * 0.2 + 0.1);
+      const lp = filter(k, g, 'lowpass', 2200);
+      lfo(k, g.gain, 6.2, 0.018 * v, at, end);
+      [1, 2, 3].forEach((h, j) => {
+        const pipe = k.ctx.createGain();
+        pipe.gain.value = [1, 0.5, 0.2][j];
+        pipe.connect(lp);
+        osc(k, pipe, 'triangle', f * h, at, end, j * 3);
+      });
+      break;
+    }
     // Círculo de Espinas: cuerda pulsada.
     case 'pluck':
     case 'tick': {

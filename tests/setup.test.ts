@@ -15,8 +15,8 @@ describe('datos', () => {
       for (const u of f.units) expect(unitDef(u).faction).toBe(f.id);
       for (const i of f.items) expect(itemDef(i).faction).toBe(f.id);
     }
-    expect(UNITS).toHaveLength(20);
-    expect(ITEMS).toHaveLength(24);
+    expect(UNITS).toHaveLength(25);
+    expect(ITEMS).toHaveLength(30);
   });
 
   it('los mapas son simétricos y tienen 2 cristales y 2 despliegues por bando en su columna trasera', () => {

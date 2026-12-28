@@ -119,9 +119,9 @@ export function menuScreen(o: {
   /** Primera vez: el botón de jugar late para que se vea dónde tocar. */
   first?: boolean;
 }): HTMLElement {
-  // Las cuatro capitanas en la grada: las de la derecha miran hacia el centro.
+  // Las cinco capitanas en la grada: las de la derecha miran hacia el centro.
   const hill = h('div', { class: 'hill', 'aria-hidden': 'true' });
-  FACTIONS.forEach((f, i) => hill.append(hero(leaderOf(f.id), `h${i}${i > 1 ? ' flip' : ''}`)));
+  FACTIONS.forEach((f, i) => hill.append(hero(leaderOf(f.id), `h${i}${i === 2 || i === 3 ? ' flip' : ''}`)));
   enliven(hill, 900);
   const cta = h('div', { class: 'cta' });
   if (o.hasSave) cta.append(button('primary', 'continue', IC.play, 'Seguir', tap(o.onContinue, 'start'), 'giant'), button('second', 'new', IC.spark, 'Nueva', tap(o.onPlay)));
@@ -146,7 +146,7 @@ export function menuScreen(o: {
 // ───────────── Elegir equipo ─────────────
 
 /**
- * Elegir equipo es tocar a una de las cuatro capitanas. La elegida sale al frente y dice su frase;
+ * Elegir equipo es tocar a una de las cinco capitanas. La elegida sale al frente y dice su frase;
  * «Empezar» empieza. El resto de opciones queda detrás del icono de «más opciones».
  */
 export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; /** Falta que elija el otro equipo. */ next?: boolean; onGo: (faction: string) => void; onMore: (faction: string) => void; onBack: Click }): HTMLElement {

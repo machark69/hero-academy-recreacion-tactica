@@ -272,7 +272,7 @@ export class Fx {
     const el = h('div', { class: `proj ${style}` });
     this.st.fxLayer.append(el);
     const dur = this.ms(100 + d * 60);
-    const rot = ['arrow', 'harpoon', 'bullet'].includes(style) ? ` rotate(${ang}deg)` : '';
+    const rot = ['arrow', 'harpoon', 'bullet', 'knife'].includes(style) ? ` rotate(${ang}deg)` : '';
     let frames: Keyframe[];
     if (style === 'mortar') {
       const lift = this.st.cell * (0.8 + d * 0.25);
@@ -557,7 +557,9 @@ export class Fx {
       }
       case 'push': {
         const el = st.unitEl(e.unit);
-        this.sfx('push');
+        // Un trueque son dos empujones cruzados: los dos se mueven a la vez y suena una sola vez.
+        const crossed = next?.t === 'push' && next.to.x === e.from.x && next.to.y === e.from.y;
+        if (!crossed) this.sfx('push');
         if (el) {
           const to = this.st.stand(e.to.x, e.to.y);
           const from = el.style.transform;
@@ -571,7 +573,7 @@ export class Fx {
             num.style.translate = `${b.x - a.x}px ${b.y - a.y}px`;
             if (!this.calm) num.animate([{ translate: '0 0' }, { translate: num.style.translate }], slide);
           }
-          await this.wait(170);
+          if (!crossed) await this.wait(170);
         }
         break;
       }
@@ -617,7 +619,7 @@ export class Fx {
       }
       case 'aoe': {
         const def = itemDef(e.item);
-        const color = def.faction === 'alba' ? '#ff7b2e' : def.faction === 'marea' ? '#4fd1e8' : def.faction === 'forja' ? '#ffb347' : '#c58cff';
+        const color = def.faction === 'alba' ? '#ff7b2e' : def.faction === 'marea' ? '#4fd1e8' : def.faction === 'forja' ? '#ffb347' : def.faction === 'teatro' ? '#e58abb' : '#c58cff';
         this.area(e.x, e.y, color);
         this.sfx('aoe');
         this.blow = { from: e, to: e, px: 0 };

@@ -9,6 +9,7 @@ const SIGN: Record<string, number[]> = {
   marea: [0, 0.3, 0.6, 0.9],
   forja: [0, 0.27, 0.54, 0.72],
   espinas: [0, 0.12, 0.36, 0.48],
+  teatro: [0, 0.18, 0.27, 0.54],
 };
 
 /** Toca un efecto ya. `solo`: no hay música y el final de la partida tiene que cerrarlo él. */
@@ -98,7 +99,7 @@ export function sfx(k: Desk, name: Sfx, solo = false): void {
     case 'sure': tone(294, 0.08, 'triangle', 0.26); tone(349, 0.12, 'triangle', 0.26, 0.1); break;
     case 'hint': tone(587, 0.12, 'sine', 0.09, 0, undefined, 0.02); tone(880, 0.2, 'sine', 0.08, 0.1, undefined, 0.02); break;
     // Elegir equipo: el motivo del juego con el instrumento y el paso de cada uno.
-    case 'sign-alba': case 'sign-marea': case 'sign-forja': case 'sign-espinas': {
+    case 'sign-alba': case 'sign-marea': case 'sign-forja': case 'sign-espinas': case 'sign-teatro': {
       const team = name.slice(5);
       SIGN[team].forEach((t, i) => play(k, TEAM_VOICE[team], MOTIF[i], now + t, i === 3 ? 0.7 : 0.16, team === 'marea' ? 0.5 : 0.8));
       break;
@@ -138,6 +139,8 @@ export function sfx(k: Desk, name: Sfx, solo = false): void {
     case 'bite': noise(0.05, 0.36, 'bandpass', 760); noise(0.05, 0.36, 'bandpass', 520, 0.06); tone(98, 0.1, 'square', 0.16, 0.02, 60); break;
     case 'arrow': tone(130, 0.08, 'triangle', 0.26, 0, 84); noise(0.1, 0.75, 'bandpass', 1200, 0, 480); metal(392, 0.1, 0.01, 0.07); break;
     case 'bullet': noise(0.07, 1.25, 'lowpass', 2400, 0, 400); tone(82, 0.1, 'triangle', 0.45, 0, 40); break;
+    // El cuchillo silba y vibra.
+    case 'knife': noise(0.12, 0.6, 'bandpass', 1600, 0, 900, 3); metal(587, 0.09, 0.02, 0.09); break;
     case 'harpoon': thud(110, 0.26, 0, 0.09); noise(0.13, 0.5, 'bandpass', 950, 0, 380); metal(420, 0.1, 0.04, 0.16); break;
     case 'mortar': thud(74, 1, 0, 0.2); noise(0.18, 1.8, 'bandpass', 330, 0, 262, 2.5); break;
     case 'bolt': noise(0.17, 0.7, 'bandpass', 900, 0, 260, 2); tone(392, 0.17, 'sawtooth', 0.16, 0, 131); break;

@@ -14,7 +14,7 @@ describe('Partitura', () => {
   it('cada mapa y cada equipo tienen su música', () => {
     expect(Object.keys(PIECES).sort()).toEqual(MAPS.map((m) => m.id).sort());
     expect(Object.keys(TEAM_VOICE).sort()).toEqual(FACTIONS.map((f) => f.id).sort());
-    expect(new Set(Object.values(TEAM_VOICE)).size).toBe(4);
+    expect(new Set(Object.values(TEAM_VOICE)).size).toBe(FACTIONS.length);
   });
 
   it('solo notas naturales, dentro del compás, sin choques largos ni amontonamientos', () => {

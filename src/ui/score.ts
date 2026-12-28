@@ -7,7 +7,7 @@
 import { makeRng } from '../engine/rng';
 import type { Mood } from './mood';
 
-export type Voice = 'pad' | 'horn' | 'sea' | 'anvil' | 'pluck' | 'bell' | 'bass' | 'drum' | 'tick' | 'rub' | 'drop';
+export type Voice = 'pad' | 'horn' | 'sea' | 'anvil' | 'pluck' | 'organ' | 'bell' | 'bass' | 'drum' | 'tick' | 'rub' | 'drop';
 
 /** Una nota: cuándo entra y cuánto dura (en pulsos), qué altura (MIDI), con qué fuerza y qué instrumento. */
 export interface Note {
@@ -47,9 +47,9 @@ export const PIECES: Record<string, Piece> = {
 /** Lo que no es partida lleva su propio paso. */
 const BPM: Partial<Record<Mood['scene'], number>> = { menu: 72, win: 80, lose: 54 };
 
-export const TEAM_VOICE: Record<string, Voice> = { alba: 'horn', marea: 'sea', forja: 'anvil', espinas: 'pluck' };
+export const TEAM_VOICE: Record<string, Voice> = { alba: 'horn', marea: 'sea', forja: 'anvil', espinas: 'pluck', teatro: 'organ' };
 
-/** Ritmos de frase (dos compases): galope, oleaje, tres-tres-dos y contratiempo. */
+/** Ritmos de frase (dos compases): galope, oleaje, tres-tres-dos, contratiempo y paso de feria. */
 const RHYTHMS: Record<string, [number, number][][]> = {
   alba: [
     [[0, 1.5], [1.5, 0.25], [1.75, 0.25], [2, 2], [4, 1], [5, 1], [6, 2]],
@@ -66,6 +66,10 @@ const RHYTHMS: Record<string, [number, number][][]> = {
   espinas: [
     [[0.5, 0.5], [1.5, 1], [3, 0.5], [3.5, 1.5], [5.5, 0.5], [6, 2]],
     [[0, 1], [1.5, 0.5], [2, 1.5], [4.5, 0.5], [5, 2]],
+  ],
+  teatro: [
+    [[0, 0.5], [1, 0.5], [2, 1.5], [4, 0.5], [5, 0.5], [6, 2]],
+    [[0, 0.75], [0.75, 0.25], [1, 1], [3, 0.5], [4, 0.75], [4.75, 0.25], [5, 2]],
   ],
 };
 
