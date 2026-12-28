@@ -17,8 +17,8 @@ export const rivalSeed = (s: GameState): number => (s.rng ^ (s.turn * 2654435761
 /** Turnos propios seguidos sin que salte la mano de las pistas para que se retire el resto de la partida. */
 export const HANDS_OFF_TURNS = 3;
 
-/** Racha de turnos sin mano al terminar un turno: si saltó, vuelta a empezar. */
-export const quietTurns = (prev: number, hinted: boolean): number => (hinted ? 0 : prev + 1);
+/** Racha de turnos sin mano al terminar un turno: si saltó, o si no podía salir (`on`), vuelta a empezar. */
+export const quietTurns = (prev: number, hinted: boolean, on: boolean): number => (on && !hinted ? prev + 1 : 0);
 
 /** Estado inicial de la primera batalla: tú empiezas, con el equipo elegido, contra su rival fijo. */
 export function guideGame(faction: string): GameState {

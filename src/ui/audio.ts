@@ -151,14 +151,14 @@ class AudioEngine {
       case 'mortar': this.thud(74, 1, 0, 0.2); this.noise(0.18, 1.8, 'bandpass', 330, 0, 262, 2.5); break;
       case 'bolt': this.noise(0.17, 0.7, 'bandpass', 900, 0, 260, 2); this.tone(392, 0.17, 'sawtooth', 0.16, 0, 131); break;
       case 'chain':
-        for (let i = 0; i < 4; i++) this.tone(180 + Math.random() * 420, 0.04, 'square', 0.08, i * 0.035);
+        for (let i = 0; i < 4; i++) this.tone(280 + Math.random() * 320, 0.04, 'square', 0.09, i * 0.035);
         this.noise(0.16, 0.24, 'bandpass', 1500, 0, 500);
         break;
       case 'spore': this.noise(0.28, 1.5, 'bandpass', 440, 0, 270, 2); this.tone(165, 0.14, 'triangle', 0.16, 0, 110); break;
       case 'wave': this.noise(0.34, 1.3, 'bandpass', 260, 0, 330, 2); this.tone(147, 0.24, 'triangle', 0.12, 0, 196, 0.03); break;
       case 'quake': this.tone(47, 0.42, 'sine', 0.6, 0, 26); this.thud(88, 0.34, 0, 0.16); this.noise(0.36, 0.4, 'lowpass', 380, 0, 70); break;
       case 'aoe': this.noise(0.42, 0.9, 'lowpass', 1500, 0, 120); this.tone(74, 0.36, 'triangle', 0.5, 0, 32); break;
-      case 'hit': this.thud(98, 0.58, 0, 0.11); this.noise(0.04, 0.12, 'bandpass', 360); break;
+      case 'hit': this.thud(98, 0.58, 0, 0.11); this.noise(0.06, 1.8, 'bandpass', 640, 0, 400, 1.2); this.metal(330, 0.15, 0, 0.06); break;
       // Cristal: piedra que se astilla.
       case 'crystalHit': this.thud(140, 0.3, 0, 0.1); this.metal(740, 0.17, 0, 0.15); this.noise(0.04, 0.4, 'bandpass', 1300); break;
       case 'crystalBreak':

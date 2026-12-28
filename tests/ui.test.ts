@@ -102,9 +102,14 @@ describe('Primera batalla guiada', () => {
 describe('La mano de las pistas se retira', () => {
   it('cuenta los turnos seguidos sin quedarse parado y vuelve a cero si saltó', () => {
     expect(HANDS_OFF_TURNS).toBe(3);
-    expect(quietTurns(0, false)).toBe(1);
-    expect(quietTurns(2, false)).toBe(3);
-    expect(quietTurns(2, true)).toBe(0);
+    expect(quietTurns(0, false, true)).toBe(1);
+    expect(quietTurns(2, false, true)).toBe(3);
+    expect(quietTurns(2, true, true)).toBe(0);
+  });
+
+  it('sin pistas que ver (apagadas o en la batalla guiada) el turno no cuenta', () => {
+    expect(quietTurns(0, false, false)).toBe(0);
+    expect(quietTurns(2, false, false)).toBe(0);
   });
 });
 

@@ -803,7 +803,7 @@ export class GameView implements Stage {
     } else this.hintPlan = null;
     this.hintOn = false;
     if (a.type === 'end') {
-      this.quiet[before.current] = quietTurns(this.quiet[before.current], this.hinted);
+      this.quiet[before.current] = quietTurns(this.quiet[before.current], this.hinted, this.app.settings.hints && !this.guided);
       this.hinted = false;
     }
     this.clearNext();
@@ -1675,6 +1675,7 @@ export class GameView implements Stage {
     }
     this.overlayEl = ov;
     this.clearNext();
+    clearTimeout(this.hintTimer);
     for (const el of [this.hudEl, this.wrapEl, this.infoEl, this.barEl, this.handEl]) el.inert = true;
     this.root.append(ov);
     requestAnimationFrame(() => {
@@ -1752,7 +1753,7 @@ export class GameView implements Stage {
     };
     const sound = toggle('sound', 'Sonido', () => st.sound, () => { st.sound = !st.sound; audio.setEnabled(st.sound); }, IC.sound, IC.mute);
     const fast = toggle('fast', 'Animaciones rápidas', () => st.fast, () => { st.fast = !st.fast; }, IC.fast);
-    const hints = toggle('hints', 'Pistas', () => st.hints, () => { st.hints = !st.hints; }, IC.bulb);
+    const hints = toggle('hints', 'Pistas', () => st.hints, () => { st.hints = !st.hints; this.quiet = [0, 0]; }, IC.bulb);
     const surrender = h('button', { class: 'btn danger', 'data-act': 'surrender' }, tk(IC.flag, 'ic'), h('span', null, 'Rendirse'));
     surrender.onclick = () => {
       if (surrender.dataset.sure) {

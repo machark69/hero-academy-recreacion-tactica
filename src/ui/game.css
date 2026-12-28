@@ -697,6 +697,16 @@
   z-index: 1;
 }
 
+/* Huellas e insignias esperan a que se apague la cifra del golpe; la casilla ya responde al toque. */
+.hlc.move,
+.htag {
+  transition: opacity 0.15s;
+}
+
+.board:has(.float.dmg) :is(.hlc.move, .htag) {
+  opacity: 0;
+}
+
 .hlc.move::after {
   background: rgba(255, 255, 255, 0.72);
   border: 0.125rem solid var(--p0d);

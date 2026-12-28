@@ -121,11 +121,22 @@
 /* El cuerpo del que recibe aguanta la pausa del impacto (la cara cambia ya); al caer, acelera como un peso. */
 @media (prefers-reduced-motion: no-preference) {
   .st-hurt .pup :is(.p-fig, .p-head, .p-arm) {
-    transition-delay: 0.07s;
+    transition-delay: var(--hold, 0.07s);
   }
   .st-ko .pup .p-fig {
     transition: transform 0.2s cubic-bezier(0.5, 0, 0.9, 0.7);
   }
+}
+
+/* Fogonazo del golpe: una copia en blanco de la figura, en reposo como ella durante la pausa. */
+.breath .pup.lit {
+  position: absolute;
+  inset: 0;
+  filter: brightness(0) invert(1);
+}
+
+.breath .pup.lit :is(.p-fig, .p-head, .p-arm) {
+  transform: none;
 }
 
 /* Celebra: el arma en alto, sin saltos. */
