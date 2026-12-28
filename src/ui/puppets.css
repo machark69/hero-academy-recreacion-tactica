@@ -103,7 +103,7 @@
 }
 
 .st-ko .pup .p-head {
-  transform: rotate(-8deg);
+  transform: rotate(var(--nod, -8deg));
 }
 
 .st-ko .pup .p-arm {

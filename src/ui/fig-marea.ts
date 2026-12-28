@@ -21,6 +21,7 @@ const GLOW: Mat = ['#fffbe0', '#ffe27a', '#e0a53a'];
 export const MAREA: Record<string, Fig> = {
   marea_leviatan: {
     size: 1.09,
+    flat: true,
     gesture: { kind: 'rot', amount: -6, ms: 420, part: 'head' },
     back: () =>
       P('M15 64Q6 60 1 48Q3 63 9 69Q2 75 2 87Q8 79 16 77Z', FIN) + P('M38 72Q34 92 23 88Q12 82 13 72L11 63L18 66Q20 75 25 75Q30 71 32 60Z', HIDE) +
@@ -48,11 +49,13 @@ export const MAREA: Record<string, Fig> = {
     pivot: [28, 52],
     neck: [38, 46],
     fall: 20,
+    nod: 66,
     chibi: { head: [38, 50, 1.1], arm: [27, 56, 1] },
-    bust: [18, -7, 80],
+    bust: [11, -9, 98],
   },
   marea_coloso: {
     size: 0.96,
+    flat: true,
     gesture: { kind: 'rot', amount: 6, ms: 900 },
     body: (s) =>
       s
@@ -60,7 +63,7 @@ export const MAREA: Record<string, Fig> = {
           P('M20 44L33 33L64 32L80 44L75 58L78 66L66 84L51 89L36 84L24 68L27 58Z', REEF) + F('M54 58L68 49L73 60L74 66L64 81L51 86L58 72Z', REEF[2], 0.55) + L('M34 62L42 69L39 78M42 69L50 66', LINE, 1.2) +
           ROD('M12 42Q4 34 1 26M6 34L10 25M16 40V28', CORAL, 3.4, '#f0a07c') +
           P('M2 50L8 37L24 32L35 40L36 54L25 65L9 63Z', REEF) + P('M8 63L27 62L30 81L4 82Z', REEF) + P('M-1 88L5 79L20 75L31 82L32 95L25 104H6L0 97Z', REEF) + L('M8 87L9 96M16 85V97M24 86L23 96M11 42L17 46L15 54', LINE, 1.2) +
-          C(66, 68, 3, M.bone) + C(60.5, 73, 2.2, M.bone) + C(67, 75, 1.8, M.bone)
+          gear(C(66, 68, 3, M.bone) + C(60.5, 73, 2.2, M.bone) + C(67, 75, 1.8, M.bone))
         : P('M29 80H48V104H26L30 92ZM53 80H71L70 92L75 104H53Z', REEF) +
           P('M20 50L34 39H66L80 50L75 63L78 71L67 87L51 92L35 87L23 72L26 62Z', REEF) + F('M55 62L69 54L73 64L74 70L65 84L52 88L59 74Z', REEF[2], 0.55) +
           ROD('M12 44Q4 36 0 28M6 36L10 26', CORAL, 4) +
@@ -76,7 +79,7 @@ export const MAREA: Record<string, Fig> = {
     fall: 8,
     neck: [51, 56],
     chibi: { head: [51, 61, 1.06], arm: [81, 49, 1] },
-    bust: [10, 0, 82],
+    bust: [8, 6, 86],
   },
   marea_arponera: {
     gesture: { kind: 'rot', amount: -6, ms: 700 },
@@ -97,15 +100,16 @@ export const MAREA: Record<string, Fig> = {
     arm: () =>
       P('M58 53Q65 50 69 55L80 62L78 70L68 68L60 64Z', SALT) +
       gear(ROD(fine('M31 104L86 26', 'M35.2 98L86 26'), '#6f5a40', 2.8, '#a08760') + P('M101 3L97.6 16.5L94.8 29.2L92.8 19.9L89.8 24.5L88.5 34.6L87 27.4L82.7 24.4L75.4 25.4L84.6 20.8L87.9 16.4L78.4 17.7L89.4 10.8Z', M.steel) + L('M97.5 8L86 24.3', M.steel[2], 1.2) + fine(L('M80 31L83.4 33.4M78 34L81.4 36.4M76 37L79.4 39.4', M.bone[1], 1.6))) +
-      P('M70 66L78 71L82 64L76 48L67 51Z', SCALE) + FIST(70, 49, SALT) +
+      gear(P('M70 66L78 71L82 64L76 48L67 51Z', SCALE) + FIST(70, 49, SALT)) +
       P('M30 58Q30 49 40 50Q47 53 44 61L38 69L31 68Z', SALT) + P('M29 66L39 68L47 75L43 84L30 77Z', SCALE) + P('M29 66L20 72L26 74L22 80L32 79Z', SCALE) + FIST(48, 79, SALT) +
       P('M27 60Q25 47 37 46Q47 48 47 57L42 62L38 58L34 64Z', SCALE),
     pivot: [37, 54],
-    fall: 95,
+    fall: -12,
     chibi: { head: [50, 52, 1.1], arm: [36, 60, 0.98] },
     bust: [12, -2, 72],
   },
   marea_sirena: {
+    flat: true,
     gesture: { kind: 'pulse', amount: 1.12, ms: 900 },
     back: () =>
       P('M40 20Q26 24 24 36Q23 44 13 48Q18 52 22 51Q20 58 9 62Q18 67 25 63Q24 74 30 84L50 70L68 86Q76 80 75 70Q80 70 83 67Q74 58 73 46Q72 30 60 20Z', ROSE) +
@@ -129,10 +133,11 @@ export const MAREA: Record<string, Fig> = {
     arm: () =>
       P('M60 54Q68 51 72 57L78 62L77 52L85 51L86 66L78 73L66 67Z', SEA) + P('M75 59L87 56L86.6 68L78 74L74 71Z', PEARL) +
       P('M73 43L78 47L86 47L92 42L90 51L85 55H78Z', SEA) +
-      gear(G(C(83, 31, 10.5, WATER) + L('M76 33Q80 38 86 36Q91 33 88 28Q84 25 81 28Q80 31 83 32', '#e9fbff', 1.6), 83, 31, 'g1') + fine(C(95, 40, 1.8, WATER) + C(70, 22, 1.5, WATER))) +
+      gear(G(C(83, 31, 10.5, WATER) + L('M76 33Q80 38 86 36Q91 33 88 28Q84 25 81 28Q80 31 83 32', '#e9fbff', 1.6), 83, 31, 'g1')) +
       P('M58 57Q56 48 64 46Q72 45 74 51L82 54L76 60Q67 64 58 57Z', PEARL) + L('M66 46.6Q64 53 66 61M72 49Q70 54 72 60.6', PEARL[2], 1.2),
     pivot: [66, 55],
-    fall: 140,
+    fall: 116,
+    nod: 14,
     chibi: { head: [51, 52, 1.1], arm: [68, 60, 0.98] },
     bust: [14, -5, 74],
   },

@@ -125,6 +125,8 @@ export interface Fig {
   pivot?: [number, number];
   /** Giro del brazo al caer (65°): el arma no debe tapar la cara. */
   fall?: number;
+  /** Giro de la cabeza al caer (−8°): para que cuelgue en las figuras `flat`. */
+  nod?: number;
   /** Compacta: dónde caen el cuello y el pivote, y cuánto crecen la cabeza y el arma. */
   chibi: { head: [x: number, y: number, k: number]; arm?: [x: number, y: number, k: number] };
   /** Recorte del retrato, sobre la esbelta. */
@@ -147,7 +149,7 @@ export function render(f: Fig, isSlim: boolean, isBust = false): string {
   };
   W = base;
   const arm = f.arm ? place('p-arm', f.pivot ?? [50, 60], f.chibi.arm, f.arm, f.fall ? `;--fall:${f.fall}deg` : '') : '';
-  const head = place('p-head', f.neck ?? [50, 45], f.chibi.head, () => f.head() + face(f.face) + (f.hat?.() ?? ''));
+  const head = place('p-head', f.neck ?? [50, 45], f.chibi.head, () => f.head() + face(f.face) + (f.hat?.() ?? ''), f.nod ? `;--nod:${f.nod}deg` : '');
   const inner = `${f.back?.(slim) ?? ''}${f.armBehind ? arm : ''}<g class="p-body">${f.body(slim)}</g>${head}${f.armBehind ? '' : arm}`;
   const stop = (o: number, c: string) => `<stop offset="${o}" stop-color="${c}"/>`;
   const defs = [...used].map(([[a, b, c], id]) => `<radialGradient id="${id}" cx=".2" cy=".15" r="1.05">${a === b ? '' : stop(0.2, a) + stop(0.22, b)}${stop(0.62, b)}${stop(0.64, c)}</radialGradient>`).join('');
