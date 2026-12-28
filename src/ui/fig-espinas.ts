@@ -51,7 +51,7 @@ export const ESPINAS: Record<string, Fig> = {
     pivot: [70, 68],
     neck: [60, 62],
     chibi: { head: [60, 62, 1.08], arm: [70, 68, 1] },
-    bust: [22, 14, 74],
+    bust: [31, 16, 66],
   },
   espinas_cazadora: {
     gesture: { kind: 'rot', amount: 9, ms: 420, part: 'head' },
@@ -104,6 +104,7 @@ export const ESPINAS: Record<string, Fig> = {
           G(P('M86 11L91 17L88 26L83.6 24L82 17Z', AMBER), 86, 18, 'g1'),
       ) + P('M57 53Q65 50 68 56L79 62L80 80L70 85L59 68Z', PINE) + FIST(82, 69, M.skin),
     pivot: [61, 58],
+    fall: 150,
     chibi: { head: [50, 52, 1.1], arm: [65.5, 62.5, 0.98] },
     bust: [11, -8, 78],
   },
@@ -125,9 +126,10 @@ export const ESPINAS: Record<string, Fig> = {
     arm: () =>
       gear(
         G(L('M82 58L82 74M82 62L76 78M82 62L88 78', LINE, 1.5) + P('M74.6 79L82 70L89.4 79Z', M.brass) + P('M73 78H91L89.6 88L82 93L74.4 88Z', M.brass) + L('M77.6 81.4V86M82 81.4V88M86.4 81.4V86', '#b9ec7c', 1.8), 82, 58, 'g1') +
-          `<g class="p-puff">${P('M84 66L88 62L92 65L91 69L86 70ZM90 55L93 52L96 55L93 58Z', PALE)}</g>`,
+          `<g class="p-puff" style="transform-origin:90px 58px">${P('M84 66L88 62L92 65L91 69L86 70ZM90 55L93 52L96 55L93 58Z', PALE)}</g>`,
       ) + P('M57 53L66 52L80 52L82 60L78 72L70 66L58 64Z', CAP) + FIST(82, 56, PALE),
     pivot: [61, 57],
+    fall: 82,
     chibi: { head: [50, 53, 1.06], arm: [64, 62, 1] },
     bust: [6, -7, 88],
   },
@@ -137,7 +139,7 @@ export const ESPINAS: Record<string, Fig> = {
     gesture: { kind: 'rot', amount: 12, ms: 380 },
     back: (s) =>
       G(P('M22 56Q8 54 1 68L7 67L3 78L10 74L9 85L17 77L26 70Z', HIDE), 22, 62, 'g1') +
-      P(s ? 'M18 60L9 45L22 53L18 35L31 48L28 28L41 44L40 21L51 40L53 17L62 37L67 18L74 40L40 62Z' : 'M18 60L9 43L25 53L23 31L39 46L39 21L54 41L58 15L70 37L74 44L40 62Z', QUILL) +
+      gear(P(s ? 'M18 60L9 45L22 53L18 35L31 48L28 28L41 44L40 21L51 40L53 17L62 37L67 18L74 40L40 62Z' : 'M18 60L9 43L25 53L23 31L39 46L39 21L54 41L58 15L70 37L74 44L40 62Z', QUILL)) +
       P('M36 68L41 82L37 92L32 99L30 104H45L46 90L49 72ZM60 74L63 88L59 96L54 100L53 104H68L71 90V72Z', HIDE[2]),
     body: (s) =>
       P(s ? 'M12 64L15 54L13 49L25 53L26 43L36 50L39 38L48 47L53 33L60 42L68 34L76 44L82 56L78 68L70 80L62 78L58 81L52 74L44 73L34 76L18 78Z' : 'M12 64L14 54L26 53L30 42L43 49L50 35L60 43L68 34L76 44L82 56L78 68L70 80L60 79L52 73L42 72L32 77L18 78Z', FELL) +
@@ -151,6 +153,6 @@ export const ESPINAS: Record<string, Fig> = {
     face: { x: 80.4, y: 53.8, dx: 6, k: 1, glow: '#eef08a' },
     neck: [70, 58],
     chibi: { head: [66.5, 58, 1.04] },
-    bust: [48, 13, 76],
+    bust: [38, 5, 88],
   },
 };
