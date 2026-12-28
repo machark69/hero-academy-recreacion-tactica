@@ -6,8 +6,8 @@ cristales** del rival o dejarlo sin unidades. Cuatro facciones originales, tres 
 tres niveles y partida a dos en el mismo dispositivo. Funciona en móvil y escritorio, se instala
 como app (PWA) y se juega sin conexión.
 
-Está hecho para jugarse **sin leer**: veinte figuras con carácter propio, un tablero dentro de
-un paisaje, una mano que señala qué tocar en la primera batalla y un solo botón principal por
+Está hecho para jugarse **sin leer**: veinte figuras con silueta propia, un tablero de losas en
+una arena de piedra, una mano que señala qué tocar en la primera batalla y un solo botón principal por
 pantalla. De abrir el juego a estar jugando hay dos toques.
 
 Recrea las **mecánicas** de *Hero Academy* (Robot Entertainment, 2012): tablero, economía de

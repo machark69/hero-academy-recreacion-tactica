@@ -11,9 +11,9 @@ Nombre, facciones, unidades, ítems, mapas, arte y sonido son originales.
    quién salpica. El motor es determinista: la vista previa nunca miente.
 3. **Riesgo y rescate.** Una unidad KO puede revivirse un turno; el rival puede pisotearla.
 4. **Facciones con identidad**, todas con los mismos 5 roles para que se aprendan rápido.
-5. **Un juguete vivo.** Figuras con carácter sobre peanas, un tablero dentro de un paisaje y una
-   interfaz que parece un objeto. Nada debe recordar a un panel de control (`ARTE.md`,
-   `PERSONAJES.md`).
+5. **Una arena de piedra.** Figuras con oficio sobre peanas, un tablero de losas talladas y una
+   interfaz sobria de piedra y metal. El color vivo es para los bandos, los héroes y la acción
+   principal (`ARTE.md`, `PERSONAJES.md`).
 6. **Sin leer.** Quien aún no lee juega su primer turno sin ayuda: iconos, una mano que señala y
    un solo botón principal por pantalla. Las cifras exactas están a un toque, no a la vista.
 
@@ -45,8 +45,11 @@ src/
                    la mano que guía (primera batalla y pistas).
     screens.ts     Menú, elegir equipo, «Más opciones», álbum + cinco tarjetas de reglas y
                    ajustes.
-    puppets.ts     Las 20 figuras: muñecos SVG por partes (cuerpo, cabeza, ojos, boca, brazo o
-                   arma) con dos niveles de detalle, ficha de tablero y retrato.
+    fig-kit.ts     Kit de dibujo: materiales, trazos, caras y montaje de una figura en sus dos
+                   proporciones (esbelta para panel y retrato, compacta para la casilla).
+    fig-alba.ts, fig-marea.ts, fig-forja.ts, fig-espinas.ts
+                   Las 20 figuras, cinco por facción, hechas con el kit.
+    puppets.ts     Cómo se piden desde la interfaz: figura entera, busto y gesto.
     cast.ts        Carácter de cada figura: epíteto, tres rasgos, frase y una línea por
                    habilidad y objeto (todas de 12 palabras o menos).
     world.ts       Escenario de cada mapa en capas y sus detalles vivos; pausa las animaciones
@@ -82,7 +85,8 @@ vite.config.ts     Build con `base: './'` y plugin que genera `sw.js` con todo p
                    (`npm run build:native`) genera `dist-native/` sin service worker para
                    empaquetar con Capacitor.
 tests/             Vitest: reglas, ítems, KO, victoria, IA y ramas defensivas del motor;
-                   `ui.test.ts` comprueba el elenco y que la primera batalla guiada se gana.
+                   `ui.test.ts` comprueba el elenco y que la primera batalla guiada se gana;
+                   `figures.test.ts`, que las 20 figuras traen todas sus piezas y poses.
 ```
 
 El motor no conoce la interfaz. La interfaz solo llama a `legalActions`, `applyAction`,
@@ -151,7 +155,8 @@ elemento late (`data-next`): la ficha de la mano, la casilla, «Usar» o «Termi
 señala es la que propone la IA en nivel Veterano para ese estado, con una semilla que depende
 solo del turno y de las acciones que quedan, así que la batalla es reproducible. En cualquier
 otra partida, tras 6 s sin tocar nada, la misma mano sugiere una jugada legal; tocar otra cosa
-la esconde y se apaga en Ajustes («Pistas»).
+la esconde y se apaga en Ajustes («Pistas»). Tras tres turnos propios sin que haga falta, se retira el resto de la
+partida.
 
 ## 5. Reglas propias de Cristalia (resumen)
 
@@ -222,10 +227,10 @@ balanceo, están en `docs/FACTIONS.md`, que se genera desde los datos.
 
 ## 8. Pantallas
 
-De abrir el juego a estar jugando hay dos toques: «Jugar» y «¡Vamos!».
+De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar».
 
 1. **Menú**: «Jugar» gigante (o «Seguir» si hay partida guardada), «2 jugadores» como
-   secundario y dos iconos: cómo se juega y ajustes. Las cuatro capitanas en la colina.
+   secundario y dos iconos: cómo se juega y ajustes. Las cuatro capitanas en la arena.
 2. **Elegir equipo**: se toca una de las cuatro capitanas, que saluda con su frase. Rival, mapa
    y nivel se eligen solos (Aprendiz en las tres primeras partidas). Con dos jugadores elige
    primero Azul y después Rojo.
@@ -234,12 +239,12 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y «¡Vamos!».
 4. **Partida**: marcador con las dos capitanas y sus cristales (la vida se ve en el brillo y en
    las grietas, sin cifras), tablero dentro del escenario del mapa, figuras con barra de vida,
    panel de lo elegido, gemas de acción, deshacer, «Terminar» y la mano de fichas (la bolsa es una
-   ficha más). El panel enseña dibujo y nombre, con las pegatinas de lo que lleva debajo; la frase
+   ficha más). El panel enseña dibujo y nombre, con las insignias de lo que lleva debajo; la frase
    queda para el lector de pantalla y los números, tras el botón ⓘ. Mide siempre lo mismo, haya
    figura, objeto, vista previa o nada, así que el tablero no se mueve al tocar. Con una vista
    previa abierta el botón principal es el verbo («Usar», «Atacar»…) y se ve a quién le toca y la
    cifra; «Terminar» solo pasa a principal cuando quedan 0 acciones. El equipo de una figura son
-   pegatinas enteras en el borde de su losa: tres, dos o una según el tamaño de la casilla. Sin
+   insignias enteras en el borde de su losa: tres, dos o una según el tamaño de la casilla. Sin
    nada elegido, el panel es una píldora con tres dibujos (mano, figura, losa) que se apaga
    mientras la mano guía señala: una sola pista a la vez.
 5. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
@@ -247,8 +252,8 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y «¡Vamos!».
 6. **Pausa**: seguir, sonido, velocidad y pistas (interruptores verdes si están encendidos,
    pálidos si no), cómo se juega (libro), registro (reloj), salir y rendirse. Lo destructivo solo
    vive aquí y es lo menos vistoso de la bandeja: una bandera roja sobre papel.
-7. **Resultado**: fiesta de tres figuras con confeti o consuelo de la capitana propia; «Otra
-   vez», salir y los números de la partida detrás de un icono.
+7. **Resultado**: «Victoria» con tres figuras y ascuas doradas, o «Derrota» con la capitana propia;
+   «Revancha», salir y los números de la partida detrás de un icono.
 8. **Cómo se juega**: cinco tarjetas ilustradas de 8 palabras o menos y el álbum de las 20
    figuras (nombre y frase; el epíteto, los rasgos y los números están en su hoja). La hoja de
    cada figura y de cada objeto, y las reglas completas, están a un toque.
@@ -273,7 +278,7 @@ tarjeta de la columna derecha, que tiene altura fija y descansa en las gemas y e
 tableta el panel y la barra se recogen al ancho del tablero y crecen de escala. En pantallas
 bajas (< 720 px) un modo apretado compacta marcador, panel, barra y mano para dar más sitio al
 tablero. Los detalles se abren siempre en una hoja flotante. Reglas, ajustes y «Más opciones»
-comparten cielo, sol y prado con el menú, y «Volver» ocupa la misma esquina en todas. Todas las
+comparten la arena de piedra con el menú, y «Volver» ocupa la misma esquina en todas. Todas las
 medidas van en rem: en un móvil 1 rem son 16 px y en tableta y escritorio la raíz crece con el
 lado corto de la ventana, así que botones, texto y trazos escalan a la vez. Probado de
 320 × 568 a 2560 × 1440, con giro de pantalla (`scripts/audit/tamanos.mjs`).
@@ -298,7 +303,7 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 - [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (medido en la v1.0; no repetido tras el rediseño).
 - [x] Preparado para publicar: política de privacidad, licencias, cabeceras de seguridad, build nativo y recursos de tienda (ver `LANZAMIENTO.md`).
 
-Criterios propios del rediseño («un juguete vivo» y «sin leer»):
+Criterios propios de la interfaz («arena de piedra» y «sin leer»):
 
 | Criterio | Resultado |
 |---|---|
@@ -310,15 +315,15 @@ Criterios propios del rediseño («un juguete vivo» y «sin leer»):
 | Director de arte | Dos rondas a ciegas con capturas de antes y después en móvil, tableta y escritorio: 14 y 12 hallazgos, todos atendidos. No hubo tercera ronda (el tope eran dos). |
 | Movimiento | Solo `transform` y `opacity`; con la pestaña oculta no queda nada en marcha; con «reducir movimiento», 0 bucles y solo fundidos. |
 
-## 10. Decisiones del rediseño
+## 10. Decisiones de la interfaz
 
 Una línea por decisión, para no reabrirlas sin motivo.
 
-- **Tipografía**: Grandstander 800 en títulos y botones, Nunito en lo demás; las dos OFL y servidas desde el propio juego.
+- **Tipografía**: Nunito, 900 en títulos y botones; OFL y servida desde el propio juego. Grandstander se retiró por infantil.
 - **Sin librería de animación**: Web Animations API y CSS dan los muelles y secuencias que hacían falta; `motion` no se añadió.
 - **Solo `transform` y `opacity`**, y bucles parados con la pestaña oculta. Las entradas sí terminan aunque la página nazca oculta.
 - **La primera pantalla no nace invisible**: si todo arranca con opacidad 0 y después solo lo mueve el compositor, el navegador a veces no registra ningún «primer pintado» (una de cada cuatro cargas, medido). La clase `boot` lo evita.
-- **«Reducir movimiento»**: sin bucles ni sacudidas; lo que entraba con rebote, se funde. El halo del botón principal se queda quieto y visible.
+- **«Reducir movimiento»**: sin bucles ni sacudidas; lo que entraba con movimiento, se funde. El halo del botón principal se queda quieto y visible.
 - **Latido**: el botón que toca lleva un halo blanco que se expande (`.btn.pulse`, `[data-next]`); es la misma señal en menú, preparación y partida.
 - **Primera batalla guiada**: semilla 7 en Vado de Ámbar, con estado inicial construido con la API pública del motor; la mano señala la jugada que propone la IA.
 - **Pistas**: tras 6 s sin tocar, la mano sugiere una jugada legal; se apaga en Ajustes y en la pausa. Mientras la mano señala, la píldora de dibujos calla.
@@ -326,11 +331,11 @@ Una línea por decisión, para no reabrirlas sin motivo.
 - **Equipos por forma además de color**: marco redondo para Azul, hexagonal para Rojo.
 - **Vida sin cifras**: barra en las figuras; brillo y grietas en tres fases en los cristales. Los números exactos, en la vista previa y en la hoja ⓘ.
 - **Frases fuera de la vista, no fuera del juego**: cada texto retirado sigue como `aria-label` o texto solo para lector de pantalla.
-- **Pegatinas de equipo por tamaño de casilla** (3, 2 o 1) en vez de una pila superpuesta, que se leía como un fallo.
+- **Insignias de equipo por tamaño de casilla** (3, 2 o 1) en vez de una pila superpuesta, que se leía como un fallo.
 - **Panel de altura fija** en cada diseño: el tablero no cambia de tamaño al seleccionar.
 - **Lo destructivo, en la pausa** y sin relleno: «Rendirse» no puede ser lo más vistoso de la bandeja.
 - **Escala en rem** con la raíz ligada al lado corto de la ventana: tableta y escritorio no se quedan con controles de móvil.
-- **Barra de estado de iOS en `default`** (antes `black-translucent`, pensada para el fondo oscuro de la v1.0): con el juego claro, la hora en blanco sobre el cielo no se leería. Sin probar en un teléfono físico.
+- **Barra de estado de iOS en `black-translucent`**: sobre la piedra oscura la hora se lee en blanco. Sin probar en un teléfono físico.
 - **`zoom` en Ajustes para tableta** y `:has()` en la vista previa: mejoras progresivas; donde no existen, el diseño base sigue siendo válido.
 
 ## 11. Auditorías repetibles

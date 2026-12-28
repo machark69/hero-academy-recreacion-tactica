@@ -1,60 +1,62 @@
 # Cristalia — Dirección de arte
 
-**Norte:** un diorama de juguete sobre la mesa. Figuras de cabeza grande sobre peanas, un tablero de losas dentro de un paisaje
-pequeño y una caja de madera que hace de interfaz. Nada debe parecer un panel de control.
+**Norte:** una arena de piedra. Piezas de oficio sobre losas talladas, luz fría y un fondo que se aparta. Lo único vivo en color
+son los dos bandos, los héroes y la acción principal.
 
-**Vara de medir:** alguien que aún no lee juega su primer turno sin ayuda.
+**Vara de medir:** si una captura podría pasar por un juego para menores de diez años, no está terminada. Y sigue valiendo la de
+siempre: quien no lee juega su primer turno sin ayuda.
 
-## Referencias: qué principio tomamos de cada una
+El diseño aprobado y sus tres muestras están en
+[`superpowers/specs/2026-12-28-arena-de-piedra-design.md`](superpowers/specs/2026-12-28-arena-de-piedra-design.md).
 
-De las referencias solo se toman principios. Ningún personaje, dibujo, nombre ni pantalla. Los enlaces salen de los resultados de
-búsqueda (dic. 2026); esta sesión no pudo abrir varias de las páginas, así que cada principio se apoya en el extracto del buscador.
+## Paleta
 
-| Referencia | Principio | Dónde se nota en Cristalia |
-|---|---|---|
-| Team Fortress 2 ([Valve, GDC 2008](https://cdn.fastly.steamstatic.com/apps/valve/2008/GDC2008_StylizationWithAPurpose_TF2.pdf)) | Cada personaje se reconoce solo por su silueta. | Un rasgo exagerado por unidad; prueba en gris a 36 px. |
-| Brawl Stars ([pocketgamer.biz](https://www.pocketgamer.biz/5-creative-pillars-for-designing-brawlers-in-supercells-brawl-stars)) | Rol, silueta y carácter se leen al instante; menos es más. | Tres o cuatro formas grandes por figura, sin detalle fino. |
-| Wargroove ([gamedeveloper.com](https://gamedeveloper.com/design/an-inside-look-at-i-wargroove-s-i-wicked-design-choices)) | Toda unidad se comprueba en cada color de equipo. | El equipo va en la peana (forma y color), no en la figura. |
-| Into the Breach ([gamedeveloper.com](https://gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time-)) | Se ve lo que va a pasar antes de que pase; la claridad gana siempre. | Vista previa sobre la barra de vida; la IA enseña su jugada. |
-| Hearthstone ([GDC Vault](https://www.gdcvault.com/play/1022036/)) | La interfaz es un objeto físico, no una ventana. | Bandeja de madera, fichas con grosor, botones que se hunden. |
-| The Battle of Polytopia ([primagames.com](https://primagames.com/gaming/seven-years-war-how-the-battle-of-polytopia-conquered-the-mobile-strategy-world)) | Gráficos y reglas condensados a su esencia. | Iconos en vez de frases; una sola cosa importante por pantalla. |
-| Plants vs. Zombies ([G. Fan, GDC 2012](https://gamedeveloper.com/design/gdc-2012-10-tutorial-tips-from-i-plants-vs-zombies-i-creator-george-fan)) | El tutorial se disuelve en la partida; como mucho 8 palabras a la vez. | Primera batalla guiada sin texto; tarjetas de 8 palabras. |
-| Super Mario Bros. 1-1 ([gamedeveloper.com](https://gamedeveloper.com/design/how-miyamoto-built-i-super-mario-bros-i-legendary-world-1-1)) | Cada mecánica se aprende jugando, de una en una. | La guía enseña atacar, desplegar, mover y terminar, en ese orden. |
-| Toca Boca ([kidscreen.com](https://kidscreen.com/?p=49360)) | Juguete digital: sin texto «en el envase». | El menú es un botón y cuatro personajes. |
-| NN/g, niños ([nngroup.com](https://www.nngroup.com/articles/children-ux-physical-development/)) | Dianas de unos 2 × 2 cm y gestos simples: solo tocar. | Botón principal de 64 px o más; todo se juega con toques. |
-| Sesame Workshop ([Cooney Center](https://joanganzcooneycenter.org/?p=19607)) | Respuesta inmediata; nada importante pegado al borde inferior. | Cada toque responde en menos de 100 ms; margen bajo la bandeja. |
-| Google, Building for Kids ([developers.google.com](https://developers.google.com/building-for-kids/designing-engaging-apps)) | Ningún botón solo de texto; las pistas llegan por más de un canal. | Icono en cada botón; la pista es mano + latido + brillo. |
+| Uso | Color |
+|---|---|
+| Texto | `#1c2330`; secundario `#5b6678` |
+| Línea de dibujo | `#161c26` |
+| Paneles | `#eef0f2` / `#d9dee5` |
+| Botón principal | `#f2b33d`, canto `#a86e0c` |
+| Azul (peana redonda) | `#2f8fe6` / `#155a9c` |
+| Rojo (peana hexagonal) | `#e5483f` / `#96211c` |
+| Losas | `#c9d0d8` / `#b8c0ca`, canto `#8a94a3` |
+| Bandeja del tablero | `#5a6677` / `#343d4b` |
+| Fondo | degradado `#4a6079` → `#27364a` → `#141c28` |
 
-## Dirección única
+Los colores con función (mover, atacar, curar, barras de vida, casillas especiales, gemas de acción) conservan su tono. Cada mapa
+tiñe el fondo y apenas las losas: Vado, arcos y agua oscura; Faro, torre y haz; Jardín, columnas con enredadera. Un solo ambiente
+animado por mapa.
 
-**Paleta.** Tinta berenjena `#2b1a3d` (contornos y texto) · papel `#fff4d9` · madera miel `#d79a55` con canto `#8a5730` ·
-sol `#ffc83d` (botón principal, canto `#d98a00`) · azul `#3aa8ff` (equipo redondo) · coral `#ff6258` (equipo hexagonal) ·
-hoja `#47c96a` (curar) · mora `#b06cff` (magia). Cada mapa añade su cielo y su suelo; la interfaz no cambia.
+## Formas
 
-**Formas.** Todo es redondeado y tiene grosor: un canto oscuro abajo hace de sombra. Cada facción tiene su familia:
-Alba, círculos y escudos; Marea, gotas y aletas; Forja, cajas y cilindros; Espinas, púas, hojas y setas.
+Radio de 0,5 rem, borde de 0,09 rem, canto inferior duro de 0,2 rem y una sombra difusa. Sin contorno de pegatina. Un único botón
+dorado por pantalla. Títulos y botones en Nunito 900; el resto, en Nunito.
 
-**Luz.** Sol de tarde desde arriba a la izquierda. Una sombra violeta de contacto bajo cada figura. Un tono de sombra y un brillo
-por forma, sin degradados complejos.
+## Figuras
 
-**Contorno.** Línea de 3 unidades en tinta berenjena en figuras y objetos; el paisaje no lleva contorno, para quedar detrás.
+- **Dos proporciones.** Esbelta, de unas tres cabezas, en panel, álbum y retrato. Compacta en la casilla, con el cuerpo dibujado a
+  propósito: hombros anchos, piernas a la vista, nunca la esbelta encogida.
+- **Línea** de 1,4 en la esbelta y 2,0 en la compacta, sobre un lienzo de 100. El diseño pedía unas 2,3 en la casilla; la primera
+  prueba de edad la señaló como trazo grueso infantil y se afinó.
+- **Volumen** en dos tonos por pieza con un degradado radial de corte duro; un brillo en el metal.
+- **Ojos** como rendijas o luces. Sin pupilas redondas, mofletes ni flores.
+- **Un color dominante, una silueta y un objeto** por personaje. Lo que solo se ve en grande (remaches, costuras) no sale en la casilla.
+- **El bando va en la peana**, por color y por forma, nunca en la figura. Azul mira a la derecha y Rojo a la izquierda.
 
-**Equipos.** Azul = peana redonda. Rojo = peana hexagonal. Se distinguen sin color. Azul mira a la derecha y Rojo a la izquierda.
+El elenco está en [PERSONAJES.md](PERSONAJES.md).
 
-**Tipografía.** Grandstander 800 para títulos y botones (trazo de juguete recortado). Nunito para lo poco que queda de texto.
+## Movimiento y sonido
 
-**Movimiento.**
-- Tocar responde en 80–100 ms (el botón se hunde). Los cambios de pantalla duran 200–300 ms; las acciones del juego, 250–450 ms.
-- Golpe = anticipación (encogerse hacia atrás), impacto con pausa de 70 ms y vuelta con rebote.
-- Al desplegar, la figura cae estirada, se aplasta al tocar el suelo y rebota.
-- En reposo cada figura respira, parpadea y hace su gesto propio, de una en una y nunca a la vez.
-- Solo `transform` y `opacity`. Con la pestaña oculta, los bucles se paran. Con «reducir movimiento», solo fundidos.
+- Tocar responde en 80–100 ms. Los cambios de pantalla duran 200–300 ms; las acciones, 250–450 ms.
+- Golpe: anticipación corta, impacto con pausa de 60–80 ms, retroceso y sacudida breve. Ninguna curva se pasa de largo.
+- En reposo cada figura respira, parpadea y hace su gesto, de una en una y nunca a la vez.
+- Solo `transform` y `opacity`. Con la pestaña oculta los bucles se paran. Con «reducir movimiento», solo fundidos.
+- Efectos sintetizados, graves, secos y de cola corta.
 
 ## Decisiones
 
-- **Sin librería de animación.** Se valoró `motion` (motion.dev). Lo que aportaría aquí son muelles y secuencias; ambas cosas
-  caben en unas 40 líneas sobre Web Animations API, sin sumar peso a la descarga.
-- **Arte dibujado por código (SVG).** Pesa poco, escala a cualquier pantalla y no depende de licencias de terceros.
-- **Imagen de concepto.** Se generó una sola lámina de ambiente con Higgsfield (1 crédito) como referencia interna.
-  No se usa dentro del juego.
-- **El elenco** está en [PERSONAJES.md](PERSONAJES.md).
+- **Sin librería de animación.** Lo que hace falta cabe en unas decenas de líneas sobre Web Animations API.
+- **Arte dibujado por código (SVG).** Pesa poco, escala a cualquier pantalla y no depende de licencias de terceros. No hay ninguna
+  imagen generada dentro del juego.
+- **Principios de fondo:** cada personaje se reconoce por su silueta; se ve lo que va a pasar antes de que pase; una sola cosa
+  importante por pantalla; la primera batalla enseña jugando, una mecánica cada vez.
