@@ -260,7 +260,7 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar»
    vive aquí y es lo menos vistoso de la bandeja: una bandera roja sobre papel.
 7. **Resultado**: «Victoria» con tres figuras y ascuas doradas, o «Derrota» con la capitana propia;
    «Revancha», salir y los números de la partida detrás de un icono.
-8. **Cómo se juega**: cinco tarjetas ilustradas de 8 palabras o menos y el álbum de las 20
+8. **Cómo se juega**: cinco tarjetas ilustradas de 8 palabras o menos y el álbum de las 25
    figuras (nombre y frase; el epíteto, los rasgos y los números están en su hoja). La hoja de
    cada figura y de cada objeto, y las reglas completas, están a un toque.
 9. **Ajustes**: sonido y música (cada uno con su volumen), pistas, rápido, ver peligro, girar tablero, acciones del primer

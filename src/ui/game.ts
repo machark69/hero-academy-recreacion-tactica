@@ -262,7 +262,7 @@ export class GameView implements Stage {
         return Math.abs(e.clientX - r.left - p.x) < size * 0.33 && up > 0 && up < (quiet || (!taken && this.targets.has(key(u.x, u.y))) ? 1.05 : 0.5);
       })
       .sort((a, b) => b.p.y - a.p.y)[0];
-    return hit ? { x: hit.u.x, y: hit.u.y, doubt: !!under && under.y !== hit.u.y && this.targets.has(key(under.x, under.y)) } : under;
+    return hit ? { x: hit.u.x, y: hit.u.y, doubt: !!under && key(under.x, under.y) !== key(hit.u.x, hit.u.y) && this.targets.has(key(under.x, under.y)) } : under;
   }
 
   // ───────────── Teclado y accesibilidad del tablero ─────────────

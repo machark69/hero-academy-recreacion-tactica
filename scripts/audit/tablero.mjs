@@ -121,32 +121,32 @@ const run = async ([w, h, blue, red, hp]) => {
 await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(jobs.shift()); }));
 
 // Con una figura elegida: tocar la cara de un enemigo a tiro es apuntarle, aunque detrás haya una losa a la que andar;
-// y la cifra del golpe sale sobre quien lo recibe hoy, no donde lo dejará el trueque.
-{
+// y la cifra del golpe sale sobre quien lo recibe hoy, no donde lo dejará el trueque. Tumbado y de pie: «detrás» cambia de eje.
+for (const [w, h, hx, hy, behind] of [[1280, 800, 3, 3, '4,2'], [900, 1200, 4, 2, '5,3']]) {
   const save = full('teatro', 'espinas');
   const s = save.state ?? save;
-  const at = (def, owner, x, y, hp) => ({ ...s.units[0], id: 900 + x, def, owner, x, y, hp });
-  s.units = [at('teatro_ilusionista', 0, 3, 3, 90), at('espinas_bestia', 1, 4, 3, 1000)];
-  const { browser, page, press } = await open(srv.url, { viewport: { width: 1280, height: 800 }, save });
+  const at = (def, owner, x, y, hp) => ({ ...s.units[0], id: 900 + owner, def, owner, x, y, hp });
+  s.units = [at('teatro_ilusionista', 0, hx, hy, 90), at('espinas_bestia', 1, 4, 3, 1000)];
+  const { browser, page, press } = await open(srv.url, { viewport: { width: w, height: h }, save });
   await press('[data-act="continue"]');
   await waitReady(page);
   await settle(page);
   const spot = (id, k) => page.evaluate(([id, k]) => { const b = document.querySelector(`.piece[data-uid="${id}"] image`).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * k]; }, [id, k]);
-  await page.mouse.click(...await spot(903, 0.8));
-  const [x, y] = await spot(904, 0.3);
-  const got = await page.evaluate(([x, y]) => ({ over: document.elementFromPoint(x, y).closest('.cell')?.dataset.y, free: window.__cristalia.targets().some((t) => t.key === '4,2'), touch: window.__cristalia.touch(x, y) }), [x, y]);
+  await page.mouse.click(...await spot(900, 0.8));
+  const [x, y] = await spot(901, 0.3);
+  const got = await page.evaluate(([x, y, behind]) => ({ over: Object.values(document.elementFromPoint(x, y).closest('.cell')?.dataset ?? {}).join(), free: window.__cristalia.targets().some((t) => t.key === behind), touch: window.__cristalia.touch(x, y) }), [x, y, behind]);
   const bad = [];
-  if (got.over !== '2' || !got.free) bad.push(`el caso no se da: ${JSON.stringify(got)}`);
+  if (got.over !== behind || !got.free) bad.push(`el caso no se da: ${JSON.stringify(got)}`);
   if (got.touch?.x !== 4 || got.touch?.y !== 3) bad.push(`tocar la cara del enemigo da en ${JSON.stringify(got.touch)}`);
   // Como detrás hay adónde ir, un clic solo enseña el golpe: pegar pide el segundo.
   await page.mouse.click(x, y);
   if (await page.evaluate(() => window.__cristalia.state().ap) !== (s.ap ?? 5)) bad.push('un solo clic dudoso ha gastado la acción');
   const marks = await page.evaluate(() => [...document.querySelectorAll('.mark')].map((m) => { const b = m.getBoundingClientRect(); return { left: b.left + b.width / 2, text: m.textContent }; }).sort((a, b) => a.left - b.left));
-  if (marks.length !== 2 || Math.abs(marks[0].left - (await spot(903, 0.5))[0]) > 60) bad.push(`las cifras del trueque salen mal: ${JSON.stringify(marks)}`);
+  if (marks.length !== 2 || Math.abs(marks[0].left - (await spot(900, 0.5))[0]) > 60) bad.push(`las cifras del trueque salen mal: ${JSON.stringify(marks)}`);
   if (bad.length) fail++;
-  console.log(`${bad.length ? 'ERR' : 'ok '} apuntar a la cara y cifras del trueque (${marks.map((m) => m.text).join(' y ')})`);
+  console.log(`${bad.length ? 'ERR' : 'ok '} ${w}×${h} apuntar a la cara y cifras del trueque (${marks.map((m) => m.text).join(' y ')})`);
   for (const p of bad) console.log(`      ✗ ${p}`);
-  if (shots) await page.screenshot({ path: `${shots}/apuntar.png` });
+  if (shots) await page.screenshot({ path: `${shots}/apuntar-${w}.png` });
   await browser.close();
 }
 await srv.close();
