@@ -3,7 +3,7 @@
 import { AP_PER_TURN, EROSION_STEP, EROSION_TURN, FACTIONS, factionDef, HAND_SIZE, itemDef, MAPS, parseMap, unitDef } from '../engine';
 import type { PlayerId } from '../engine';
 import { DIFFICULTIES, type Difficulty } from '../ai/levels';
-import { audio } from './audio';
+import { audio, type Sfx } from './audio';
 import { crystalSVG, IC, itemSVG, logoSVG, pedestalSVG, portraitSVG, ROLE_NAMES, TEAM_COLORS, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
 import { CAST, itemShort, leaderOf } from './cast';
 import { h, tk } from './dom';
@@ -23,7 +23,7 @@ export interface SetupChoice {
 
 type Click = () => void;
 
-const tap = (fn: Click, sound: Parameters<typeof audio.play>[0] = 'click') => () => {
+const tap = (fn: Click, sound: Sfx = 'click') => () => {
   audio.unlock();
   audio.play(sound);
   fn();
@@ -40,7 +40,7 @@ export function iconButton(act: string, icon: string, label: string, onclick: Cl
 }
 
 function topbar(title: string, onBack: Click, right: HTMLElement | null = null, sr = false): HTMLElement {
-  return h('div', { class: 'topbar' }, iconButton('back', IC.back, 'Volver', tap(onBack)), h('h2', { class: sr ? 'sr' : '' }, title), right ?? h('span', { class: 'topbar-gap' }));
+  return h('div', { class: 'topbar' }, iconButton('back', IC.back, 'Volver', tap(onBack, 'close')), h('h2', { class: sr ? 'sr' : '' }, title), right ?? h('span', { class: 'topbar-gap' }));
 }
 
 /** Figura grande sin pedestal, mirando a la derecha (o a la izquierda con `flip`). */
@@ -68,7 +68,9 @@ function modal(host: HTMLElement, content: HTMLElement, onEscape: Click, kind = 
   });
   host.append(ov);
   requestAnimationFrame(() => (ov.querySelector<HTMLElement>('[data-autofocus]') ?? ov.querySelector<HTMLElement>('button') ?? ov).focus({ preventScroll: true }));
+  audio.play('open');
   return () => {
+    audio.play('close');
     ov.remove();
     for (const el of others) el.inert = false;
     if (back?.isConnected) back.focus({ preventScroll: true });
@@ -130,7 +132,7 @@ export function menuScreen(o: {
   const root = h(
     'div',
     { class: 'screen menu', 'data-screen': 'menu' },
-    h('div', { class: 'corner' }, iconButton('rules', IC.book, 'Cómo se juega', tap(o.onRules)), iconButton('settings', IC.gear, 'Ajustes', tap(o.onSettings))),
+    h('div', { class: 'corner' }, iconButton('rules', IC.book, 'Cómo se juega', tap(o.onRules, 'open')), iconButton('settings', IC.gear, 'Ajustes', tap(o.onSettings, 'open'))),
     // De uno en uno, que comparten sitio: el de la partida apartada va primero y se va al cambiar de pantalla.
     o.onUpdate && !o.notice ? h('div', { class: 'notice update', role: 'status' }, h('span', null, 'Hay una versión nueva.'), button('second', 'update', IC.turn, 'Actualizar', tap(o.onUpdate), 'small')) : null,
     o.notice ? h('div', { class: 'notice', role: 'status' }, o.notice) : null,
@@ -146,9 +148,9 @@ export function menuScreen(o: {
 
 /**
  * Elegir equipo es tocar a una de las cuatro capitanas. La elegida sale al frente y dice su frase;
- * «Jugar» empieza. El resto de opciones queda detrás del icono de «más opciones».
+ * «Empezar» empieza. El resto de opciones queda detrás del icono de «más opciones».
  */
-export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; onGo: (faction: string) => void; onMore: (faction: string) => void; onBack: Click }): HTMLElement {
+export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; /** Falta que elija el otro equipo. */ next?: boolean; onGo: (faction: string) => void; onMore: (faction: string) => void; onBack: Click }): HTMLElement {
   let cur = FACTIONS.some((f) => f.id === o.initial) ? o.initial! : FACTIONS[0].id;
   const stage = h('div', { class: 'pstage' });
   const picks = h('div', { class: 'picks', role: 'group', 'aria-label': `Equipo ${TEAM_NAMES[o.team].toLowerCase()}: elige capitana` });
@@ -173,7 +175,7 @@ export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; 
           onclick: () => {
             if (cur === x.id) return;
             audio.unlock();
-            audio.play('select');
+            audio.play(`sign-${x.id}` as Sfx);
             cur = x.id;
             render(true);
           },
@@ -187,10 +189,10 @@ export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; 
   const root = h(
     'div',
     { class: `screen pick p${o.team}`, 'data-screen': 'pick', style: { '--team': TEAM_COLORS[o.team] } },
-    topbar(`Equipo ${TEAM_NAMES[o.team].toLowerCase()}`, o.onBack, iconButton('more', IC.sliders, 'Más opciones', tap(() => o.onMore(cur))), true),
+    topbar(`Equipo ${TEAM_NAMES[o.team].toLowerCase()}`, o.onBack, iconButton('more', IC.sliders, 'Más opciones', tap(() => o.onMore(cur), 'open')), true),
     stage,
     picks,
-    h('div', { class: 'cta' }, button('primary', 'go', IC.play, 'Jugar', tap(() => o.onGo(cur), 'turn'), 'giant')),
+    h('div', { class: 'cta' }, button('primary', 'go', IC.play, o.next ? 'Siguiente' : 'Empezar', tap(() => o.onGo(cur)), 'giant')),
   );
   if (o.first) root.querySelector('[data-act="go"]')?.setAttribute('data-next', '');
   root.insertAdjacentHTML('afterbegin', skyHTML());
@@ -338,7 +340,7 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
         'Quién empieza',
       ),
     ),
-    h('div', { class: 'startbar' }, button('primary', 'start', IC.play, 'Jugar', tap(() => onStart(choice), 'turn'), 'giant')),
+    h('div', { class: 'startbar' }, button('primary', 'start', IC.play, 'Empezar', tap(() => onStart(choice)), 'giant')),
   );
   return root;
 }
@@ -451,7 +453,7 @@ function albumPage(root: HTMLElement, fid: string): HTMLElement {
     cards.append(
       h(
         'button',
-        { class: 'acard', 'data-unit': id, onclick: tap(() => unitDialog(root, id)) },
+        { class: 'acard', 'data-unit': id, onclick: () => unitDialog(root, id) },
         h('span', { class: 'afig', 'aria-hidden': 'true', html: puppetSVG(id, 1) }),
         h('b', null, d.name),
         h('small', { class: 'sr' }, `${c.epithet}.`),
@@ -461,7 +463,7 @@ function albumPage(root: HTMLElement, fid: string): HTMLElement {
     );
   }
   const items = h('div', { class: 'aitems', role: 'group', 'aria-label': 'Objetos' });
-  for (const id of f.items) items.append(h('button', { class: 'aitem', 'data-item': id, 'aria-label': `${itemDef(id).name}. Ver qué hace.`, title: itemDef(id).name, html: itemSVG(id), onclick: tap(() => itemDialog(root, id)) }));
+  for (const id of f.items) items.append(h('button', { class: 'aitem', 'data-item': id, 'aria-label': `${itemDef(id).name}. Ver qué hace.`, title: itemDef(id).name, html: itemSVG(id), onclick: () => itemDialog(root, id) }));
   enliven(cards, 1000);
   return h('div', { class: 'apage', style: { '--fc': f.color } }, cards, items);
 }
@@ -487,7 +489,7 @@ export function rulesScreen(onBack: Click): HTMLElement {
             html: id === 'rules' ? IC.book : portraitSVG(leaderOf(id), null, true),
             onclick: () => {
               if (cur === id) return;
-              audio.play('click');
+              audio.play('page');
               cur = id;
               render();
               root.scrollTop = 0;
@@ -497,7 +499,7 @@ export function rulesScreen(onBack: Click): HTMLElement {
       ),
     );
     if (cur === 'rules') {
-      const more = h('button', { class: 'btn second small', 'data-act': 'all-rules', onclick: tap(() => infoDialog(host(root), 'Todas las reglas', fullRules(), 'rules', 'wide')) }, tk(IC.list, 'ic'), h('span', null, 'Todas las reglas'));
+      const more = h('button', { class: 'btn second small', 'data-act': 'all-rules', onclick: () => infoDialog(host(root), 'Todas las reglas', fullRules(), 'rules', 'wide') }, tk(IC.list, 'ic'), h('span', null, 'Todas las reglas'));
       body.replaceChildren(howCards(), h('div', { class: 'row' }, more));
     } else body.replaceChildren(albumPage(root, cur));
     // Un solo título: el de la pantalla, que en el álbum es el nombre del equipo.
@@ -508,7 +510,7 @@ export function rulesScreen(onBack: Click): HTMLElement {
   const title = bar.querySelector('h2')!;
   render();
   root.insertAdjacentHTML('afterbegin', skyHTML());
-  const foot = h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack)));
+  const foot = h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack, 'close')));
   // Mientras quede lista por debajo, se funde a oscuro sobre el pie.
   const more = () => foot.classList.toggle('more', root.scrollTop + root.clientHeight < root.scrollHeight - 8);
   root.addEventListener('scroll', more, { passive: true });
@@ -530,7 +532,7 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
       save();
       b.classList.toggle('on', get());
       b.setAttribute('aria-checked', String(get()));
-      audio.play('click');
+      audio.play(get() ? 'on' : 'off');
     };
     return b;
   };
@@ -542,17 +544,24 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
     if (desc) ctl.setAttribute('aria-describedby', `${id}-d`);
     return h('div', { class: 'setting' }, tk(icon, 'ic'), h('b', { id: `${id}-t` }, title), desc ? h('span', { class: 'sr', id: `${id}-d` }, desc) : null, ctl);
   };
-  const vol = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(st.volume), 'aria-label': 'Volumen' }) as HTMLInputElement;
-  // El tramo recorrido se pinta en el carril.
-  const fill = () => vol.style.setProperty('--v', `${Math.round(st.volume * 100)}%`);
-  fill();
-  vol.oninput = () => {
-    st.volume = Number(vol.value);
-    audio.setVolume(st.volume);
+  /** Volumen e interruptor de un canal, juntos. El tramo recorrido se pinta en el carril. */
+  const channel = (on: 'sound' | 'music', level: 'volume' | 'musicVolume', label: string) => {
+    const vol = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(st[level]), 'aria-label': `Volumen de ${label}` }) as HTMLInputElement;
+    const fill = () => {
+      vol.style.setProperty('--v', `${Math.round(st[level] * 100)}%`);
+      vol.disabled = !st[on];
+    };
     fill();
-    save();
+    vol.oninput = () => {
+      st[level] = Number(vol.value);
+      audio.apply(st);
+      fill();
+      save();
+    };
+    if (on === 'sound') vol.onchange = () => audio.play('hit');
+    const sw = toggle(() => st[on], (v) => { st[on] = v; audio.apply(st); fill(); }, on);
+    return h('div', { class: 'channel', role: 'group' }, vol, sw);
   };
-  vol.onchange = () => audio.play('hit');
   const seg = h('div', { class: 'seg', role: 'group' });
   const renderSeg = () => {
     const hadFocus = seg.contains(document.activeElement);
@@ -568,7 +577,7 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
               st.firstTurnAp = n;
               save();
               renderSeg();
-              audio.play('click');
+              audio.play('select');
             },
           },
           String(n),
@@ -581,6 +590,7 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
   const clearBtn: HTMLButtonElement | null = onClearSave
     ? iconButton('clear-save', IC.trash, 'Borrar la partida guardada', async () => {
         if (!(await confirmDialog(host(root), { title: '¿Borrar la partida?', text: 'No se puede recuperar.', ok: 'Borrar' }))) return;
+        audio.play('discard');
         onClearSave();
         clearBtn?.closest('.setting')?.remove();
       }, 'danger-ic')
@@ -595,8 +605,8 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
       h(
         'div',
         { class: 'card' },
-        row(IC.sound, 'Sonido', '', toggle(() => st.sound, (v) => { st.sound = v; audio.setEnabled(v); }, 'sound')),
-        row(IC.knob, 'Volumen', '', vol),
+        row(IC.sound, 'Sonido', '', channel('sound', 'volume', 'los sonidos')),
+        row(IC.note, 'Música', '', channel('music', 'musicVolume', 'la música')),
         row(IC.bulb, 'Pistas', 'Si no tocas nada en un rato, una mano te sugiere una jugada.', toggle(() => st.hints, (v) => (st.hints = v), 'hints')),
         row(IC.fast, 'Rápido', 'Las animaciones duran la mitad.', toggle(() => st.fast, (v) => (st.fast = v), 'fast')),
         row(IC.eye, 'Ver peligro', 'Al tocar una figura rival se marcan las casillas que puede atacar.', toggle(() => st.showThreat, (v) => (st.showThreat = v), 'threat')),
@@ -614,7 +624,7 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
         h('a', { href: './privacidad.html', ...(import.meta.env.MODE === 'native' ? {} : { target: '_blank', rel: 'noopener' }) }, 'Privacidad'),
         h('button', { 'data-act': 'licenses', onclick: () => showLicenses(host(root)) }, 'Licencias'),
       ),
-      h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))),
+      h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack, 'close'))),
     ),
   );
   return root;

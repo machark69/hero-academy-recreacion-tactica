@@ -8,6 +8,7 @@ import type { Action, GameEvent, GameState, PlayerId, Preview, UnitState } from 
 import { AiClient } from '../ai/client';
 import { DIFFICULTIES } from '../ai/levels';
 import { audio } from './audio';
+import { moodOf } from './mood';
 import { IC, STATUS_ICONS, TILE_INFO, crystalPhase, crystalSVG, figureHTML, itemSVG, pedestalSVG, portraitSVG, TEAM_COLORS, TEAM_NAMES, tileIcon, tileSVG } from './art';
 import { CAST, itemShort, leaderOf } from './cast';
 import { clear, h, sleep, tk, tooSoon } from './dom';
@@ -642,6 +643,18 @@ export class GameView implements Stage {
     this.renderHand();
     this.restoreFocus();
     this.refreshGuide();
+    this.feel();
+  }
+
+  /** Mi cristal en peligro, para avisar una sola vez al entrar en él. */
+  private threat = false;
+
+  private feel(): void {
+    if (this.s.winner !== null) return;
+    const m = moodOf(this.s, this.handOwner());
+    audio.feel(m);
+    if (m.threat && !this.threat && this.save0.mode === 'ai') audio.play('danger');
+    this.threat = !!m.threat;
   }
 
   // ───────────── Estado de interacción ─────────────
@@ -736,9 +749,12 @@ export class GameView implements Stage {
     }
     const u = unitAt(this.s, x, y);
     if (u) {
-      if (this.sel.kind === 'unit' && this.sel.id === u.id) this.select({ kind: 'none' });
-      else {
-        audio.play(u.owner === this.s.current && this.isInteractive() && !u.ko ? 'select' : 'click');
+      if (this.sel.kind === 'unit' && this.sel.id === u.id) {
+        audio.play('click');
+        this.select({ kind: 'none' });
+      } else {
+        const blocked = this.noSight.some((n) => n.x === x && n.y === y);
+        audio.play(blocked ? 'deny' : u.owner === this.s.current && this.isInteractive() && !u.ko ? 'select' : 'click');
         this.select({ kind: 'unit', id: u.id });
       }
       return;
@@ -746,11 +762,9 @@ export class GameView implements Stage {
     const c = crystalAt(this.s, x, y);
     const cell = cellAt(this.s.mapId, x, y);
     if (c || cell.kind !== 'plain') {
+      audio.play('click');
       if (this.sel.kind === 'cell' && this.sel.x === x && this.sel.y === y) this.select({ kind: 'none' });
-      else {
-        audio.play('click');
-        this.select({ kind: 'cell', x, y });
-      }
+      else this.select({ kind: 'cell', x, y });
       return;
     }
     if (this.sel.kind !== 'none') audio.play('click');
@@ -798,7 +812,10 @@ export class GameView implements Stage {
     // Escape suelta lo que haya elegido; sin nada elegido, abre la pausa (y otra vez la cierra).
     if (e.key === 'Escape') {
       if (this.sel.kind === 'none' && !this.pending) this.showPause();
-      else this.select({ kind: 'none' });
+      else {
+        audio.play('click');
+        this.select({ kind: 'none' });
+      }
     } else if (e.key === 'Enter' && this.pending && !onControl) void this.commit(this.pending.target.action);
     else if ((e.key === 'z' || e.key === 'Z') && !e.altKey) this.undo();
   };
@@ -850,6 +867,7 @@ export class GameView implements Stage {
       const u = unitById(this.s, keepUnit);
       if (u && !u.ko && u.owner === this.s.current && this.s.ap > 0) this.sel = { kind: 'unit', id: keepUnit };
     }
+    if (this.s.ap === 0 && before.ap > 0 && a.type !== 'end' && this.s.winner === null) audio.play('spent');
     this.syncAll();
     if (a.type === 'end' || this.s.winner !== null) void this.startTurn();
   }
@@ -872,7 +890,7 @@ export class GameView implements Stage {
     if (this.s.ap > 0 && !this.endConfirm) {
       this.endConfirm = true;
       this.armedAt = performance.now();
-      audio.play('click');
+      audio.play('sure');
       this.renderBar();
       clearTimeout(this.endTimer);
       this.endTimer = window.setTimeout(() => {
@@ -915,7 +933,10 @@ export class GameView implements Stage {
     }
     const p = this.s.current;
     if (this.save0.ai[p]) {
-      if (!initial) await this.banner('Turno del rival', p);
+      if (!initial) {
+        audio.play('rival');
+        await this.banner('Turno del rival', p);
+      }
       // Si durante el rótulo se rindió o se salió de la partida, la IA ya no juega.
       if (this.disposed || ep !== this.epoch || this.s.winner !== null) return;
       await this.runAi();
@@ -1050,6 +1071,7 @@ export class GameView implements Stage {
   /** Muestra brevemente qué va a hacer la IA (origen y destino). */
   private async showAiIntent(a: Action): Promise<void> {
     if (a.type === 'end' || a.type === 'discard') return;
+    audio.play('intent');
     clear(this.hlEl);
     this.boardEl.classList.add('intent');
     const add = (x: number, y: number, cls: string) => this.addHl(x, y, cls);
@@ -1392,6 +1414,7 @@ export class GameView implements Stage {
     // Los números completos se abren como una hoja sobre el tablero: el panel no cambia de altura.
     const toggleSheet = () => {
       this.infoExpanded = !this.infoExpanded;
+      audio.play(this.infoExpanded ? 'open' : 'close');
       this.infoEl.classList.toggle('expanded', this.infoExpanded);
       for (const b of this.infoEl.querySelectorAll('[aria-controls="isheet"]')) b.setAttribute('aria-expanded', String(this.infoExpanded));
     };
@@ -1669,6 +1692,7 @@ export class GameView implements Stage {
     this.hintTimer = window.setTimeout(() => {
       this.hintOn = true;
       this.hinted = true;
+      audio.play('hint');
       this.refreshGuide();
     }, HINT_AFTER_MS);
   }
@@ -1695,6 +1719,7 @@ export class GameView implements Stage {
       ov.setAttribute('aria-labelledby', title.id);
     }
     this.overlayEl = ov;
+    if (kind !== 'result') audio.feel({ dim: true });
     this.clearNext();
     clearTimeout(this.hintTimer);
     for (const el of [this.hudEl, this.wrapEl, this.infoEl, this.barEl, this.handEl]) el.inert = true;
@@ -1707,6 +1732,8 @@ export class GameView implements Stage {
   }
 
   private closeOverlay(restore = true): void {
+    if (restore && this.overlayEl) audio.play('close');
+    audio.feel({ dim: false });
     this.overlayEl?.remove();
     this.overlayEl = null;
     for (const el of [this.hudEl, this.wrapEl, this.infoEl, this.barEl, this.handEl]) el.inert = false;
@@ -1756,26 +1783,30 @@ export class GameView implements Stage {
   private showPause(): void {
     if (this.overlayEl || this.s.winner !== null) return;
     audio.unlock();
-    audio.play('click');
+    audio.play('open');
     const st = this.app.settings;
     const toggle = (act: string, label: string, on: () => boolean, flip: () => void, icon: string) => {
       const b = h('button', { class: 'btn icon tog', 'data-act': act, 'aria-label': label, html: icon });
       const paint = () => b.setAttribute('aria-pressed', String(on()));
       b.onclick = () => {
         flip();
+        audio.apply(st);
+        audio.play(on() ? 'on' : 'off');
         this.app.saveSettings();
         paint();
       };
       paint();
       return b;
     };
-    const sound = toggle('sound', 'Sonido', () => st.sound, () => { st.sound = !st.sound; audio.setEnabled(st.sound); }, IC.sound);
+    const sound = toggle('sound', 'Sonido', () => st.sound, () => { st.sound = !st.sound; }, IC.sound);
+    const music = toggle('music', 'Música', () => st.music, () => { st.music = !st.music; }, IC.note);
     const fast = toggle('fast', 'Animaciones rápidas', () => st.fast, () => { st.fast = !st.fast; }, IC.fast);
     const hints = toggle('hints', 'Pistas', () => st.hints, () => { st.hints = !st.hints; this.quiet = [0, 0]; }, IC.bulb);
     const surrender = h('button', { class: 'btn danger', 'data-act': 'surrender' }, tk(IC.flag, 'ic'), h('span', null, 'Rendirse'));
     surrender.onclick = () => {
       if (!surrender.dataset.sure) {
         surrender.dataset.sure = '1';
+        audio.play('sure');
         surrender.querySelector('span')!.textContent = '¿Seguro?';
         this.armedAt = performance.now();
       } else if (!tooSoon(this.armedAt)) {
@@ -1789,6 +1820,7 @@ export class GameView implements Stage {
     const logBtn = h('button', { class: 'btn icon', 'data-act': 'log', 'aria-label': 'Registro de jugadas', 'aria-expanded': 'false', 'aria-controls': 'plog', html: IC.log });
     logBtn.onclick = () => {
       logBox.hidden = !logBox.hidden;
+      audio.play(logBox.hidden ? 'close' : 'open');
       logBtn.setAttribute('aria-expanded', String(!logBox.hidden));
     };
     this.openOverlay(
@@ -1800,8 +1832,8 @@ export class GameView implements Stage {
         h(
           'div',
           { class: 'row tools' },
-          h('div', { class: 'togs', role: 'group', 'aria-label': 'Ajustes rápidos' }, sound, fast, hints),
-          // Lo que abre otra cosa va aparte; si no caben los cinco en una fila, estos dos bajan juntos.
+          h('div', { class: 'togs', role: 'group', 'aria-label': 'Ajustes rápidos' }, sound, music, fast, hints),
+          // Lo que abre otra cosa va aparte; si no caben los seis en una fila, estos dos bajan juntos.
           h('div', { class: 'opens' }, h('button', { class: 'btn icon', 'data-act': 'rules', 'aria-label': 'Cómo se juega', html: IC.book, onclick: () => this.app.openRules() }), logBtn),
         ),
         logBox,
@@ -1870,6 +1902,8 @@ export class GameView implements Stage {
     const humanWon = !this.save0.ai[w];
     const win = local || humanWon;
     audio.play(win ? 'victory' : 'defeat');
+    // El ganador lo canta con su instrumento; quien pierde, con el suyo.
+    audio.feel({ scene: win ? 'win' : 'lose', team: s.players[win ? w : other(w)].faction });
     const title = local ? `Gana ${TEAM_NAMES[w]}` : humanWon ? 'Victoria' : 'Derrota';
     const reason =
       s.winReason === 'crystals'
@@ -1912,6 +1946,7 @@ export class GameView implements Stage {
     const statsBtn = h('button', { class: 'btn icon', 'data-act': 'stats', 'aria-label': 'Ver los números de la partida', 'aria-expanded': 'false', 'aria-controls': 'rstats', html: IC.chart });
     statsBtn.onclick = () => {
       table.hidden = !table.hidden;
+      audio.play(table.hidden ? 'close' : 'open');
       statsBtn.setAttribute('aria-expanded', String(!table.hidden));
     };
     const ov = this.openOverlay(

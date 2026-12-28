@@ -46,8 +46,7 @@ class App implements AppApi {
   private fresh = true;
 
   constructor() {
-    audio.enabled = this.settings.sound;
-    audio.setVolume(this.settings.volume);
+    audio.apply(this.settings);
     try {
       const raw = getItem('cristalia.setup.v1');
       const o = raw ? (JSON.parse(raw) as unknown) : null;
@@ -73,6 +72,8 @@ class App implements AppApi {
     if (this.root.querySelector('.splash')) el.classList.add('boot');
     this.root.replaceChildren(el);
     this.screen = screen;
+    // La partida pone su propio ambiente; al mirar las reglas a medias, el suyo sigue de fondo.
+    if (screen !== 'game') audio.feel(this.paused ? { dim: true } : { scene: 'menu', dim: false });
     if (screen !== 'menu') this.unreadable = false;
     this.trap();
     // Quien navega con el teclado sigue en el botón principal de la pantalla nueva.
@@ -150,7 +151,10 @@ class App implements AppApi {
         first: !this.settings.guideDone,
         onUpdate: this.updateReady ?? undefined,
         notice: this.unreadable ? 'La partida guardada no se pudo abrir en esta versión y se ha apartado. Puedes empezar una nueva.' : undefined,
-        onContinue: () => this.continueGame(true),
+        onContinue: () => {
+          audio.play('start');
+          this.continueGame(true);
+        },
         onPlay: () => this.pick('ai'),
         onLocal: () => this.pick('local'),
         onRules: () => this.openRules(),
@@ -161,7 +165,7 @@ class App implements AppApi {
   };
 
   /**
-   * Elegir equipo: tocar a una capitana y «Jugar». Contra el rival, lo demás se elige solo;
+   * Elegir equipo: tocar a una capitana y «Empezar». Contra el rival, lo demás se elige solo;
    * con dos jugadores, después elige el equipo rojo.
    */
   private pick(mode: Mode, blue?: string): void {
@@ -172,9 +176,10 @@ class App implements AppApi {
       pickScreen({
         team,
         first: mode === 'ai' && !this.settings.guideDone,
+        next: mode === 'local' && !blue,
         initial: last && last !== 'random' && last !== blue ? last : FACTIONS.find((f) => f.id !== blue)!.id,
         onGo: (faction) => {
-          // El «Jugar» de Rojo está donde el de Azul: un doble toque elegiría por él.
+          // El «Empezar» de Rojo está donde el «Siguiente» de Azul: un doble toque elegiría por él.
           if (blue && tooSoon(shownAt)) return;
           if (mode === 'local' && !blue) return this.pick(mode, faction);
           const quick: SetupChoice = {
@@ -246,6 +251,7 @@ class App implements AppApi {
 
   private begin(g: SavedGame): void {
     saveGame(g);
+    audio.play('start');
     this.play(g, false);
   }
 
@@ -330,9 +336,16 @@ window.addEventListener('pointerdown', app.onPointer, { passive: true });
 
 // Audio: se crea con el primer gesto y se reanuda en cada toque si el sistema lo pausó (llamadas, Siri, segundo plano).
 window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+// Escape no cuenta como gesto para los navegadores.
+window.addEventListener('keydown', (e) => e.key !== 'Escape' && audio.unlock());
+window.addEventListener('load', () => audio.load());
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') audio.unlock();
+  if (document.visibilityState === 'visible') audio.wake();
+  else audio.sleep();
 });
+audio.fallback();
+// Para `scripts/audit/sonido.mjs`: qué se oye en cada momento.
+if (new URLSearchParams(location.search).has('e2e')) Object.assign(window, { __audio: audio });
 
 // Service worker para jugar sin conexión (solo en la web de producción).
 // Solo como página principal: dentro de un iframe (p. ej. un visor incrustado) no hay instalación ni service worker.

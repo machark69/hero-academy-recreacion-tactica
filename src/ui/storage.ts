@@ -4,7 +4,10 @@ import type { Difficulty } from '../ai/levels';
 
 export interface Settings {
   sound: boolean;
+  /** Volumen de los efectos. */
   volume: number;
+  music: boolean;
+  musicVolume: number;
   fast: boolean;
   firstTurnAp: number;
   showThreat: boolean;
@@ -39,7 +42,7 @@ export interface SavedGame {
 const SETTINGS_KEY = 'cristalia.settings.v1';
 const SAVE_KEY = 'cristalia.save.v1';
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: false, guideDone: false, hints: true, games: 0 };
+export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, music: true, musicVolume: 0.6, fast: false, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: false, guideDone: false, hints: true, games: 0 };
 
 // Si el navegador bloquea o llena localStorage, los datos se guardan en memoria durante la sesión:
 // así, por ejemplo, abrir las reglas desde la pausa y volver no pierde la partida.
@@ -71,10 +74,13 @@ export function loadSettings(): Settings {
     const o = JSON.parse(raw) as Record<string, unknown>;
     const d = DEFAULT_SETTINGS;
     const bool = (k: keyof Settings): boolean => (typeof o[k] === 'boolean' ? (o[k] as boolean) : (d[k] as boolean));
-    const vol = typeof o.volume === 'number' && Number.isFinite(o.volume) ? Math.max(0, Math.min(1, o.volume)) : d.volume;
+    const vol = (k: 'volume' | 'musicVolume'): number => (typeof o[k] === 'number' && Number.isFinite(o[k]) ? Math.max(0, Math.min(1, o[k])) : d[k]);
     return {
       sound: bool('sound'),
-      volume: vol,
+      volume: vol('volume'),
+      // Quien ya había apagado el sonido no debe encontrarse con música al actualizar.
+      music: typeof o.music === 'boolean' ? o.music : bool('sound'),
+      musicVolume: vol('musicVolume'),
       fast: bool('fast'),
       firstTurnAp: sanitizeFirstTurnAp(o.firstTurnAp),
       showThreat: bool('showThreat'),

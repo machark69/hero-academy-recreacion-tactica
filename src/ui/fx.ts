@@ -1,6 +1,6 @@
 // Reproduce los eventos del motor como animaciones sobre el tablero.
 import type { AttackStyle, GameEvent } from '../engine';
-import { itemDef } from '../engine';
+import { cellAt, itemDef } from '../engine';
 import { audio, type Sfx } from './audio';
 import { IC, itemSVG, STATUS_ICONS, TEAM_COLORS } from './art';
 import { h, sleep } from './dom';
@@ -455,6 +455,8 @@ export class Fx {
       case 'move': {
         const el = st.unitEl(e.unit);
         if (el) await this.moveAlong(el, e.path);
+        const end = e.path[e.path.length - 1];
+        if (!['plain', 'deploy'].includes(cellAt(st.boardEl.dataset.map!, end.x, end.y).kind)) this.sfx('rune');
         break;
       }
       case 'stomp': {
@@ -513,7 +515,7 @@ export class Fx {
         }
         const num = this.float(e.x, e.y, `−${e.amount}`, cls, 0, 0, '', 750);
         if (isUnit) this.nums.set(e.target.id, num);
-        this.sfx(isUnit ? 'hit' : 'crystalHit');
+        this.sfx(!isUnit ? 'crystalHit' : e.kind === 'poison' ? 'sting' : 'hit');
         if (isUnit) {
           const id = e.target.id;
           this.posed(id, 'hurt', 420);
@@ -559,6 +561,7 @@ export class Fx {
       }
       case 'push': {
         const el = st.unitEl(e.unit);
+        this.sfx('push');
         if (el) {
           const to = this.translateFor(e.to.x, e.to.y);
           const from = el.style.transform;
@@ -633,7 +636,7 @@ export class Fx {
           this.dust(e.x, e.y, 1.5);
           this.chips(e.x, e.y, 6, STONE, 0.5);
           this.float(e.x, e.y, '', 'info', 0, 0, IC.spark);
-        }
+        } else this.sfx('expire');
         const gone = el?.querySelector<HTMLElement>('.body');
         if (gone) this.anim(gone, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.95)' }], { duration: this.ms(320), fill: 'forwards' });
         await this.wait(e.reason === 'expired' ? 200 : 260);
@@ -642,7 +645,7 @@ export class Fx {
       }
       case 'status':
         this.float(e.x, e.y, '', 'info', 200, this.st.cell * 0.3, STATUS_ICONS[e.status]);
-        this.sfx('status');
+        this.sfx(`status-${e.status}`);
         st.refreshDecor(e.unit);
         await this.wait(120);
         break;
@@ -652,6 +655,7 @@ export class Fx {
         await this.wait(260);
         break;
       case 'erosion':
+        this.sfx('erosion');
         await this.wait(200);
         break;
       case 'discard':
@@ -666,8 +670,11 @@ export class Fx {
         }
         st.cheer(e.player);
         break;
-      case 'turn':
       case 'draw':
+        this.sfx('draw');
+        break;
+      // Mudo a propósito: el cambio de turno lo anuncia el rótulo, y el final, la pantalla del resultado.
+      case 'turn':
         break;
     }
   }

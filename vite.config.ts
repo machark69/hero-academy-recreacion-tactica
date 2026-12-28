@@ -30,6 +30,8 @@ function offlineServiceWorker(): Plugin {
       // Las fuentes .woff solo son respaldo de .woff2, que usan todos los navegadores con service worker.
       const assets = [...new Set(['./', './index.html', ...[...built, ...pub].filter((f) => f !== 'sw.js' && !f.endsWith('.woff')).map((f) => `./${f}`)])];
       const hash = createHash('sha256');
+      // Los nombres del build ya llevan huella; `index.html` no, y sin esto un cambio solo suyo no llegaría a quien ya lo tiene.
+      hash.update(readFileSync('index.html'));
       for (const f of built) hash.update(f);
       for (const f of pub) hash.update(readFileSync(join('public', f)));
       const version = hash.digest('hex').slice(0, 12);

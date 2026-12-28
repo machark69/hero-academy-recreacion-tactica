@@ -22,6 +22,7 @@
     "audit:tamanos": "node scripts/audit/tamanos.mjs",
     "audit:accesibilidad": "node scripts/audit/accesibilidad.mjs",
     "audit:sin-conexion": "node scripts/audit/sin-conexion.mjs",
+    "audit:sonido": "node scripts/audit/sonido.mjs",
     "audit:peso": "node scripts/audit/peso.mjs",
     "audit:lighthouse": "node scripts/audit/lighthouse.mjs"
   },

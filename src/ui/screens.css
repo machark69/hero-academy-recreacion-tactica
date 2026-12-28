@@ -1092,10 +1092,23 @@
 }
 
 /* El volumen: un carril con su tirador, como los interruptores. */
+/* Volumen e interruptor de un mismo canal. */
+.channel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(60%, 18rem);
+}
+
+.channel input:disabled {
+  opacity: 0.45;
+}
+
 .setting input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
-  width: min(46%, 13.75rem);
+  flex: 1;
+  min-width: 0;
   height: 2.375rem;
   margin: 0;
   background: none;

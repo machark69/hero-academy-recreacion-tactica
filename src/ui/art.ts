@@ -271,7 +271,7 @@ export const IC = {
   home: ic(`<path d="M3.5 11.5 L12 4 L20.5 11.5 V20 H3.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6.2" rx="1" fill="#fff"/>`),
   back: ic(`<path d="M14 5 L7 12 L14 19" ${st(3.2)}/>`),
   sound: ic(`<path d="M4 9.5 H8 L13 5 V19 L8 14.5 H4 Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 9 Q19 12 16.5 15 M19 6.5 Q23 12 19 17.5" ${st(2.2)}/>`),
-  knob: ic(`<circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 12 L16.4 6.8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>`),
+  note: ic(`<path d="M9 18 V5.5 L19 3.5 V16" ${st(2.6)}/><ellipse cx="6.3" cy="18" rx="3.3" ry="2.6" fill="currentColor"/><ellipse cx="16.3" cy="16" rx="3.3" ry="2.6" fill="currentColor"/>`),
   fast: ic(`<path d="M3 6 L11 12 L3 18 Z M12 6 L20 12 L12 18 Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>`),
   bulb: ic(`<path d="M8.5 15.5 Q5 13 5 9.5 A7 7 0 0 1 19 9.5 Q19 13 15.5 15.5 V18 H8.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 21.3 H14.5" ${st(2.6)}/><path d="M8.6 9 Q9.4 6.6 12 6.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>`),
   info: ic(`<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 11 V17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="7" r="1.8" fill="#fff"/>`),

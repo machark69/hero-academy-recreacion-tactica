@@ -10,9 +10,9 @@ Está hecho para jugarse **sin leer**: veinte figuras con silueta propia, un tab
 una arena de piedra, una mano que señala qué tocar en la primera batalla y un solo botón principal por
 pantalla. De abrir el juego a estar jugando hay dos toques.
 
-Recrea las **mecánicas** de *Hero Academy* (Robot Entertainment, 2012): tablero, economía de
-acciones, mano y bolsa, casillas especiales, KO/revivir/pisotear y roles de unidad. Nombres,
-facciones, arte, sonidos, textos y mapas son originales (arte SVG y sonido generados por código).
+Todo el contenido es original: nombres, facciones, arte, música, sonidos, textos y mapas. El arte es
+SVG y la música y los sonidos se sintetizan al momento, todo por código: no hay imágenes ni audios
+de terceros. La única pieza ajena es la letra Nunito, con licencia libre.
 
 <p align="center">
   <img src="docs/screenshots/movil-menu.webp" width="200" alt="Menú: las cuatro capitanas y un botón «Jugar»">

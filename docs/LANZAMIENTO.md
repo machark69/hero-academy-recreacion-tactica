@@ -47,8 +47,8 @@ imitan a otras (directriz 4.1 del App Store) o que usan marcas ajenas. Por eso:
 
 - **Nunca** uses «Hero Academy» ni «Robot Entertainment»: ni en el nombre, ni en las palabras
   clave, ni en la descripción, ni en las capturas. Tampoco escribas «clon de» o «como Hero
-  Academy». El juego no los menciona en ningún sitio. El README solo cita el original como
-  inspiración de las reglas.
+  Academy». Ni el juego ni el README los mencionan; solo esta guía y `docs/RULES.md`, que son
+  notas internas. Si el repositorio sigue siendo público, esas notas también se ven.
 - El original se retiró del App Store a principios de 2018, y sus servidores se cerraron el 8
   de abril de 2019. Eso reduce el riesgo de conflicto comercial, pero la marca puede seguir
   registrada.
@@ -345,8 +345,8 @@ Cristalia is a turn-based tactics duel on a 9 × 5 board. Every turn you get 5 a
 
 ## Antes de publicar
 
-- [ ] **Correo de contacto** en `public/privacidad.html`: sustituye `[ESCRIBE AQUÍ TU CORREO DE
-      CONTACTO]` en las dos secciones, español e inglés.
+- [ ] **Correo de contacto** en `public/privacidad.html`: sustituye el párrafo que sigue a cada
+      marca `CONTACTO`, en español y en inglés. Usa un buzón nuevo, no el tuyo personal.
 - [ ] **Versión** en `package.json`. Se muestra en *Ajustes → Acerca de*. Para las tiendas,
       súbela también en Android (`versionCode`/`versionName`) y en iOS (*Version*/*Build*).
 - [ ] **Búsqueda de marca** de «Cristalia» (ver [Propiedad intelectual](#propiedad-intelectual)).
