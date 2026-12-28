@@ -6,9 +6,10 @@
 import { ALBA } from './fig-alba';
 import { ESPINAS } from './fig-espinas';
 import { type Fig, type Gesture, LINE as INK, render } from './fig-kit';
+import { MAREA } from './fig-marea';
 
 export { INK };
-export const FIGS: Record<string, Fig> = { ...ALBA, ...ESPINAS };
+export const FIGS: Record<string, Fig> = { ...ALBA, ...ESPINAS, ...MAREA };
 
 export interface Look {
   skin: string;
@@ -24,7 +25,6 @@ export interface Look {
 }
 
 export const LOOKS: Record<string, Look> = {
-  marea: { skin: '#9fe6d2', hair: '#1c6f8c', main: '#18a999', light: '#e9fff8', accent: '#ff9a5c', shade: '#0f6f73' },
   forja: { skin: '#f0b98a', hair: '#5a3a28', main: '#c9773f', light: '#ffe2b8', accent: '#ffb52e', shade: '#8a4a26' },
 };
 
@@ -158,112 +158,6 @@ interface Puppet {
 }
 
 const PUPPETS: Record<string, Puppet> = {
-  // ───────────── Marea Abisal ─────────────
-  marea_coloso: {
-    size: 1.06,
-    flat: true,
-    gesture: { kind: 'puff', amount: 14, ms: 1100 },
-    draw: (p, lod) => ({
-      body: E(36, 100, 10, 5, p.shade) + E(64, 100, 10, 5, p.shade),
-      head:
-        P('M30 44 Q21 34 24 19 Q30 24 31 31 Q32 20 39 15 Q41 26 39 38 Z', p.accent) +
-        P('M70 44 Q79 34 76 19 Q70 24 69 31 Q68 20 61 15 Q59 26 61 38 Z', p.accent) +
-        P('M19 92 Q10 58 28 44 Q50 31 72 44 Q90 58 81 92 Q50 104 19 92 Z', '#6bb7ad') +
-        (lod ? F('M25 84 Q18 60 32 48 Q28 64 32 86 Z', '#fff', 0.3) : '') +
-        F('M30 84 Q50 93 70 84 Q64 96 50 97 Q36 96 30 84 Z', p.light, 0.55) +
-        (lod ? C(27, 72, 2.6, p.accent) + C(74, 86, 2.2, p.accent) : '') +
-        G(C(68, 26, 3.2, '#fff') + C(76, 16, 2.2, '#fff') + C(62, 12, 1.8, '#fff'), 68, 20, 'p-puff'),
-      face: { y: 64, dx: 11, eye: 'eye', k: 1.05, lid: true, mouth: 'smile', my: 77, mw: 5, blush: '#ff9d8a' },
-      arm: E(84, 79, 10, 11.5, '#58a39a', false) + (lod ? L('M79 76 q5 -3 10 0', INK, 1.6) : ''),
-      pivot: [78, 68],
-      neck: [50, 98],
-      bust: [12, 12, 78],
-    }),
-  },
-  marea_arponera: {
-    gesture: { kind: 'rot', amount: 11, ms: 700 },
-    draw: (p, lod) => ({
-      body: boots('#0f6f73', 42, 58) + P('M38 70 Q50 63 62 70 L64 95 Q50 100 36 95 Z', p.main) + L('M37 83 Q50 87 63 83', p.accent, 3.2),
-      head:
-        L('M36 33 Q22 28 17 40', p.hair, 7) +
-        P('M19 39 L7 31 Q11 43 7 55 L21 46 Z', p.accent) +
-        C(50, 47, 16, p.skin, false) +
-        P('M33 46 Q31 27 50 26 Q69 27 67 46 Q58 35 50 38 Q41 35 33 46 Z', p.hair) +
-        L('M33.5 39 Q50 30 66.5 39', p.accent, 4),
-      face: { y: 49, dx: 7.5, eye: 'eye', k: 0.92, mouth: 'fang', my: 58, mw: 4.2, blush: '#ff8a7a' },
-      arm:
-        ROD('M27 103 L88 27', WOOD, 3.4) +
-        P('M82 27 L98 9 L94 32 L89 27 L84 34 Z', '#e8eef5', true) +
-        (lod ? L('M36 92 q-8 2 -6 9', '#fff', 1.6) : '') +
-        C(57, 66, 4.2, p.skin),
-      pivot: [56, 68],
-      bust: [10, 2, 76],
-    }),
-  },
-  marea_sirena: {
-    gesture: { kind: 'puff', amount: 12, ms: 1100 },
-    draw: (p, lod) => ({
-      back: P('M30 46 Q24 70 30 88 Q38 76 40 60 L60 60 Q62 76 70 88 Q76 70 70 46 Z', p.accent),
-      body:
-        P('M28 98 Q14 84 6 89 Q12 96 9 108 Q22 107 30 99 Z', p.accent) +
-        P('M39 73 Q50 69 61 73 Q69 95 52 103 Q38 108 26 101 L30 93 Q38 97 45 92 Q37 85 39 73 Z', p.main) +
-        (lod ? L('M46 82 q4 3 8 0 M48 89 q4 3 8 0', p.shade, 1.8) : '') +
-        P('M41 62 Q50 58 59 62 L61 75 Q50 79 39 75 Z', p.skin) +
-        P('M41 66 Q45.5 71 50 66 Q54.5 71 59 66 L59 63 Q50 59 41 63 Z', p.accent, true),
-      head:
-        C(50, 46, 15.5, p.skin, false) +
-        P('M31 50 Q26 22 50 21 Q74 22 69 50 Q66 36 55 33 Q46 40 35 42 Q33 46 31 50 Z', p.accent) +
-        P('M60 31 l3 -5 l3 5 l5 1 l-4 4 l1 5 l-5 -3 l-5 3 l1 -5 l-4 -4 Z', '#fff', true),
-      face: { y: 48, dx: 7, eye: 'eye', k: 0.9, lid: true, mouth: 'smile', my: 57, mw: 3.6, blush: '#ff8a7a' },
-      arm:
-        P('M72 60 Q80 46 91 52 Q94 62 84 68 Q76 70 72 60 Z', p.light) +
-        (lod ? L('M77 60 q5 -6 10 -2', INK, 1.6) : '') +
-        C(72, 65, 4.2, p.skin) +
-        G(P('M84 30 v-12 l7 -2 v11', 'none', true) + C(81.5, 30, 3, INK) + C(88.5, 28, 3, INK), 86, 30, 'p-puff'),
-      pivot: [62, 68],
-      bust: [14, 6, 74],
-    }),
-  },
-  marea_hechicera: {
-    gesture: { kind: 'rot', amount: 14, ms: 900 },
-    draw: (p, lod) => ({
-      body:
-        P('M50 60 Q66 62 72 100 Q50 106 28 100 Q34 62 50 60 Z', p.shade) +
-        P('M29.5 93 Q50 100 70.5 93 L72 100 Q50 106 28 100 Z', p.accent, true),
-      head:
-        P('M27 55 Q21 22 50 17 Q79 22 73 55 Q71 65 62 67 L38 67 Q29 65 27 55 Z', p.main) +
-        (lod ? F('M31 50 Q28 28 46 21 Q36 32 36 50 Z', '#fff', 0.28) : '') +
-        `<ellipse cx="50" cy="49" rx="15.5" ry="14" fill="#123848" ${S2}/>` +
-        G(L('M52 18 Q60 0 78 9 Q88 15 86 28', INK, 5.4) + L('M52 18 Q60 0 78 9 Q88 15 86 28', p.main, 2.4) + C(86, 35, 7.5, '#ffe27a', false) + `<circle cx="83.5" cy="32.5" r="2.6" fill="#fff" opacity="0.8"/>`, 52, 18, 'g1'),
-      face: { y: 48, dx: 7, eye: 'glow', glow: '#ffe27a', k: 0.95, ink: '#ffe27a', mouth: 'smile', my: 57, mw: 3.2 },
-      arm: P('M58 70 Q72 67 79 77 Q73 87 60 82 Z', p.main) + C(79, 78, 3.8, p.skin),
-      pivot: [60, 75],
-      bust: [14, 0, 80],
-    }),
-  },
-  marea_leviatan: {
-    size: 1.08,
-    flat: true,
-    gesture: { kind: 'rot', amount: -8, ms: 420, part: 'head' },
-    draw: (p, lod) => ({
-      back: P('M22 80 Q4 74 2 56 Q13 62 26 64 Z', p.shade),
-      body: E(36, 100, 10, 5, p.shade) + E(64, 100, 10, 5, p.shade),
-      head:
-        P('M40 35 Q43 11 62 8 Q58 22 66 33 Z', p.accent) +
-        P('M12 70 Q10 36 48 32 Q90 30 94 60 Q96 88 60 97 Q22 101 12 70 Z', p.main) +
-        (lod ? F('M18 74 Q14 46 40 37 Q24 50 24 78 Z', '#fff', 0.28) : '') +
-        F('M22 86 Q40 97 60 94 Q40 100 26 92 Z', p.light, 0.6) +
-        P('M50 67 Q72 57 93 60 Q94 84 62 93 Q49 85 50 67 Z', '#5a1f3a', true) +
-        P('M56 65.5 l4 8 l4.5 -10.5 Z M68 61.5 l4 8 l4.5 -10.5 Z M80 59.5 l4 8 l4.5 -9.5 Z', '#fff', true) +
-        P('M58 89 l3 -8 l5 6 Z M71 85 l3 -8 l5 5 Z M83 79 l2 -7 l5 3 Z', '#fff', true),
-      face: { x: 68, y: 46, dx: 9, eye: 'eye', k: 0.95, mouth: 'none' },
-      arm: P('M34 70 Q22 84 34 92 Q44 84 43 72 Z', p.shade),
-      pivot: [38, 72],
-      neck: [36, 96],
-      bust: [20, 6, 80],
-    }),
-  },
-
   // ───────────── Forja de Bronce ─────────────
   forja_automata: {
     size: 1.04,
