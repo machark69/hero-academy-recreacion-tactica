@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAPS, UNITS } from '../src/engine';
 import { portraitSVG } from '../src/ui/art';
-import { puppetSVG } from '../src/ui/puppets';
+import { puppetSVG, wound } from '../src/ui/puppets';
 
 const DIR = new URL('../src/ui/arte/', import.meta.url);
 
@@ -16,6 +16,14 @@ const num = (svg: string, k: string) => Number(new RegExp(` ${k}="([-\\d.]+)"`).
 
 it('hay una imagen por unidad y un escenario por mapa, y ninguna de más', () => {
   expect(readdirSync(DIR).sort()).toEqual([...UNITS.map((u) => `${u.id}.webp`), ...MAPS.map((m) => `fondo-${m.id}.webp`)].sort());
+});
+
+it('el castigo se nota en el cuerpo con los mismos cortes que la barra de vida', () => {
+  expect([1, 0.61, 0.6, 0.31, 0.3, 0].map(wound)).toEqual(['', '', 'w1', 'w1', 'w2', 'w2']);
+  // Cada copia recorta sus heridas con su propia silueta: dos figuras iguales no comparten máscara.
+  const ids = [puppetSVG('alba_heraldo'), puppetSVG('alba_heraldo')].map((s) => /mask id="(\w+)"[\s\S]*mask="url\(#\1\)"/.exec(s)?.[1]);
+  expect(ids[0]).toBeTruthy();
+  expect(ids[0]).not.toBe(ids[1]);
 });
 
 describe.each(UNITS.map((u) => u.id))('Figura %s', (id) => {

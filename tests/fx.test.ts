@@ -26,6 +26,8 @@ describe('Poses del combate', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal('window', globalThis);
+    // El rastro del filo es dibujo: aquí no hay página donde ponerlo.
+    vi.spyOn(Fx.prototype as unknown as { trail(): void }, 'trail').mockReturnValue();
   });
   afterEach(() => {
     vi.useRealTimers();

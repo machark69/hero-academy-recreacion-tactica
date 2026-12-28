@@ -1,5 +1,5 @@
 // Las figuras del juego: una imagen por personaje (hechas con IA; encargos en docs/arte-ia.md) y cómo se piden desde la interfaz.
-// Los estados (reposo, lista, ataca, recibe, KO, celebra) se resuelven en puppets.css moviendo la figura entera.
+// Los estados (reposo, lista, ataca, recibe, KO, celebra) y las heridas se resuelven en puppets.css.
 
 interface Fig {
   /** Ancho de la imagen; todas miden 360 de alto y miran a la derecha. */
@@ -54,9 +54,33 @@ export function puppetInner(id: string, flip = false): string {
   return `<g class="pup"${flip ? ' transform="translate(100 0) scale(-1 1)"' : ''}>${image(id, 100 / side, x, y)}</g>`;
 }
 
-/** Figura completa de una unidad: lienzo de 100 × 116 con el suelo en y = 104. */
+/** De qué está hecho quien no sangra: el metal se abolla y la piedra se raja. */
+const HARD = new Set(['alba_guardian', 'alba_paladina', 'marea_coloso', 'forja_automata', 'forja_coloso']);
+
+/** Un corte: ancho en el centro y afilado en las puntas. */
+const cut = (x: number, y: number, dx: number, dy: number, w: number): string => {
+  const n = w / Math.hypot(dx, dy);
+  const mid = (k: number) => `${(x + dx / 2 - dy * n * k).toFixed(1)} ${(y + dy / 2 + dx * n * k).toFixed(1)}`;
+  return `M${x} ${y}Q${mid(1)} ${x + dx} ${y + dy}Q${mid(-1)} ${x} ${y}Z`;
+};
+
+/** Heridas sobre un cuerpo de 100 de alto con los pies en el origen: las primeras al bajar del 60 % de vida; el resto, del 30 %. */
+const CUTS = [
+  [cut(-19, -58, 33, 17, 5), cut(3, -24, 13, 13, 4), cut(-20, -30, 11, 9, 3.5)],
+  [cut(-10, -40, 28, -21, 5.5), cut(-20, -45, 17, 15, 4), cut(4, -84, 11, 14, 3.5), cut(-15, -16, 14, 9, 4), cut(8, -52, 13, 11, 3.5)],
+].map((l) => l.join(''));
+
+/** Cuánto se le nota el castigo a una figura: nada, tocada (`w1`) o malherida (`w2`). Los mismos cortes que la barra de vida. */
+export const wound = (frac: number): '' | 'w1' | 'w2' => (frac > 0.6 ? '' : frac > 0.3 ? 'w1' : 'w2');
+
+let masks = 0;
+
+/** Figura completa de una unidad: lienzo de 100 × 116 con el suelo en y = 104. Las heridas solo pintan dentro de su silueta. */
 export function puppetSVG(id: string): string {
   const { x, top, tall } = FIGS[id];
   const k = tall / (358 - top);
-  return `<svg viewBox="0 0 100 116" class="pup" data-pup="${id}" aria-hidden="true"><g class="p-fig"><g transform="translate(50 104)">${image(id, k, x, 358)}</g></g></svg>`;
+  const art = image(id, k, x, 358);
+  const m = `wm${++masks}`;
+  const hurt = CUTS.map((d, i) => `<path class="c${i + 1}" d="${d}"/>`).join('');
+  return `<svg viewBox="0 0 100 116" class="pup" data-pup="${id}" aria-hidden="true"><g class="p-fig"><g transform="translate(50 104)">${art}<mask id="${m}" style="mask-type:alpha">${art}</mask><g class="cuts${HARD.has(id) ? ' hard' : ''}" mask="url(#${m})"><g transform="scale(${(tall / 100).toFixed(2)})">${hurt}</g></g></g></g></svg>`;
 }

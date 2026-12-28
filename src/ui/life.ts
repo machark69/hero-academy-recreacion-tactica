@@ -22,7 +22,7 @@ export function enliven(container: Element, every = 720): void {
   const timer = window.setInterval(() => {
     if (!container.isConnected) return window.clearInterval(timer);
     if (document.visibilityState !== 'visible') return;
-    const figs = [...container.querySelectorAll('.pup')].filter((p) => !p.closest('.st-ko, .st-hurt, .st-attack, .st-ready, .st-cheer'));
+    const figs = [...container.querySelectorAll('.pup')].filter((p) => !p.closest('.w2, .st-ko, .st-hurt, .st-attack, .st-cast, .st-ready, .st-cheer'));
     if (figs.length) sway(figs[Math.floor(Math.random() * figs.length)]);
   }, every);
 }

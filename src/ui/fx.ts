@@ -6,7 +6,7 @@ import { IC, itemSVG, STATUS_ICONS, TEAM_COLORS } from './art';
 import { h, sleep } from './dom';
 import { reducedMotion } from './life';
 
-export type Pose = 'attack' | 'hurt' | 'cheer';
+export type Pose = 'attack' | 'hurt' | 'cheer' | 'cast';
 
 export interface Stage {
   readonly cell: number;
@@ -36,6 +36,13 @@ export interface Stage {
 type P = { x: number; y: number };
 
 const MELEE: AttackStyle[] = ['slash', 'bite', 'quake'];
+const MAGIC: AttackStyle[] = ['bolt', 'chain', 'spore', 'wave'];
+
+/** El rastro del golpe: el arco del filo o las tres garras. */
+const TRAIL = {
+  slash: '<path d="M12 78C20 30 52 8 94 10C60 22 38 44 30 84Z"/>',
+  bite: '<path d="M10 60C18 34 34 18 56 10C40 28 28 44 24 68ZM32 78C38 48 54 30 80 20C62 40 50 58 46 84ZM58 90C64 66 76 50 96 42C82 58 74 74 72 94Z"/>',
+};
 
 /** Del primer gesto al contacto, y la pausa del impacto: quien pega y quien recibe se quedan clavados. */
 const REACH = 190;
@@ -110,6 +117,12 @@ export class Fx {
     return { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
   }
 
+  /** El pecho de quien está en una casilla: ahí salen los disparos y ahí se clavan. */
+  private chest(p: P): P {
+    const c = this.st.center(p.x, p.y);
+    return { x: c.x, y: c.y - this.st.cell * 0.4 };
+  }
+
   /** Hacia dónde empuja el golpe en curso a lo que hay en una casilla; si no hay hacia dónde, `idle`. */
   private away(e: P, idle: P): P {
     if (!this.blow) return idle;
@@ -131,7 +144,7 @@ export class Fx {
 
   /** Texto flotante (daño, curación, estados). */
   float(x: number, y: number, text: string, cls: string, delay = 0, dy = 0, icon = '', dur = 1100): HTMLElement {
-    const c = this.st.center(x, y);
+    const c = this.chest({ x, y });
     const el = h('div', { class: `float ${cls}${icon ? ' pic' : ''}`, html: icon }, text);
     el.style.left = `${c.x}px`;
     el.style.top = `${c.y - this.st.cell * 0.15 + dy}px`;
@@ -154,7 +167,7 @@ export class Fx {
 
   private burst(x: number, y: number, color: string, scale = 1.4, dur = 420): void {
     if (this.calm) return;
-    const c = this.st.center(x, y);
+    const c = this.chest({ x, y });
     const el = h('div', { class: 'burst' });
     el.style.left = `${c.x}px`;
     el.style.top = `${c.y}px`;
@@ -204,7 +217,7 @@ export class Fx {
       hit.after(lit);
       lit.animate([{ opacity: 0.9 }, { opacity: 0.9, offset: 0.4 }, { opacity: 0 }], { duration: this.ms(120) }).onfinish = () => lit.remove();
     }
-    const c = this.st.center(x, y);
+    const c = this.chest({ x, y });
     const el = h('div', { class: 'sparkfx' });
     el.style.left = `${c.x - d.x * this.st.cell * 0.3}px`;
     el.style.top = `${c.y - d.y * this.st.cell * 0.3}px`;
@@ -229,8 +242,13 @@ export class Fx {
     this.st.boardEl.animate([at(0), at(1), at(-0.6), at(0.3), at(0)], { duration: this.ms(dur), delay: this.ms(delay) });
   }
 
-  /** Recorre el camino casilla a casilla; un tramo de más de una casilla es un salto por encima de lo que haya. */
+  /**
+   * Recorre el camino casilla a casilla: el cuerpo se echa hacia donde va y pisa dos veces por losa, cargando el
+   * peso de un pie al otro. Un tramo de más de una casilla es un salto por encima de lo que haya: se agacha, vuela y encaja.
+   */
   private async moveAlong(el: HTMLElement, path: { x: number; y: number }[]): Promise<void> {
+    const body = el.querySelector<HTMLElement>('.body');
+    const cell = this.st.cell;
     let from = el.style.transform;
     for (let i = 1; i < path.length; i++) {
       const a0 = path[i - 1];
@@ -238,33 +256,47 @@ export class Fx {
       const span = Math.abs(b0.x - a0.x) + Math.abs(b0.y - a0.y);
       const to = this.st.stand(b0.x, b0.y);
       this.sfx('step');
-      let frames: Keyframe[];
-      if (span > 1) {
-        const lift = this.st.cell * (0.45 + span * 0.12);
+      const jump = span > 1;
+      const d = this.dir(a0, b0);
+      const dur = this.ms(jump ? 300 + span * 70 : 230);
+      let frames: Keyframe[] = [{ transform: from }, { transform: to }];
+      if (jump) {
+        const lift = cell * (0.55 + span * 0.12);
         frames = [
           { transform: from },
-          { transform: `${this.st.stand((a0.x + b0.x) / 2, (a0.y + b0.y) / 2)} translateY(${-lift}px)`, offset: 0.5 },
-          { transform: to },
-        ];
-      } else {
-        frames = [
-          { transform: from },
-          { transform: `${from} translateY(-${this.st.cell * 0.05}px)`, offset: 0.4 },
+          { transform: from, offset: 0.2, easing: 'cubic-bezier(0.2, 0.7, 0.6, 1)' },
+          { transform: `${this.st.stand((a0.x + b0.x) / 2, (a0.y + b0.y) / 2)} translateY(${-lift}px)`, offset: 0.52, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+          { transform: to, offset: 0.8 },
           { transform: to },
         ];
       }
-      const dur = this.ms(span > 1 ? 170 + span * 70 : 150);
-      const a = this.anim(el, frames, { duration: dur, easing: 'ease-in-out' }, 'move');
+      if (body && !this.calm) {
+        const lean = d.x * 7;
+        const foot = (up: number, deg: number, sx = 1, sy = 1): Keyframe => ({ transform: `translateY(${-up * cell}px) rotate(${deg}deg) scale(${sx}, ${sy})` });
+        const first = i === 1 ? 0 : lean;
+        const last = i === path.length - 1 ? 0 : lean;
+        body.animate(
+          jump
+            ? [foot(0, 0), { ...foot(0, 0, 1.08, 0.86), offset: 0.18 }, { ...foot(0, lean * 1.6, 0.94, 1.08), offset: 0.36 }, { ...foot(0, -lean * 0.5), offset: 0.7 }, { ...foot(0, 0, 1.1, 0.86), offset: 0.84 }, foot(0, 0)]
+            : [foot(0, first), { ...foot(0.13, lean + 5, 0.98, 1.03), offset: 0.25 }, { ...foot(0, lean, 1.03, 0.96), offset: 0.5 }, { ...foot(0.13, lean - 5, 0.98, 1.03), offset: 0.75 }, foot(0, last, 1, 1)],
+          { duration: dur, easing: jump ? 'linear' : 'ease-in-out' },
+        );
+      }
+      const a = this.anim(el, frames, { duration: dur, easing: jump ? 'linear' : path.length === 2 ? 'ease-in-out' : i === 1 ? 'ease-in' : i === path.length - 1 ? 'ease-out' : 'linear' }, 'move');
+      if (!jump) this.dust(a0.x, a0.y, 0.6);
       this.st.setPos(el, b0.x, b0.y);
       await a.finished.catch(() => undefined);
-      if (span > 1) this.dust(b0.x, b0.y);
+      if (jump) {
+        this.dust(b0.x, b0.y, 1.4);
+        this.shake(1.5);
+      }
       from = to;
     }
   }
 
   private async projectile(style: AttackStyle, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
-    const a = this.st.center(from.x, from.y);
-    const b = this.st.center(to.x, to.y);
+    const a = this.chest(from);
+    const b = this.chest(to);
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const d = Math.hypot(dx, dy) / this.st.cell;
@@ -272,7 +304,7 @@ export class Fx {
     const el = h('div', { class: `proj ${style}` });
     this.st.fxLayer.append(el);
     const dur = this.ms(100 + d * 60);
-    const rot = ['arrow', 'harpoon', 'bullet', 'knife'].includes(style) ? ` rotate(${ang}deg)` : '';
+    const rot = ` rotate(${ang}deg)`;
     let frames: Keyframe[];
     if (style === 'mortar') {
       const lift = this.st.cell * (0.8 + d * 0.25);
@@ -302,9 +334,11 @@ export class Fx {
    */
   private async strike(el: HTMLElement | undefined, back: P, hit: P): Promise<void> {
     // La peana va con la figura; solo la figura se inclina al cargar.
+    const side = Math.abs(hit.x) > this.st.cell * 0.1 ? Math.sign(hit.x) : el?.classList.contains('left') ? -1 : 1;
+    const drive = Math.min(1, Math.hypot(hit.x, hit.y) / (this.st.cell * 0.5)) * side;
     for (const part of (!this.calm && el?.querySelectorAll('.body, .ped')) || []) {
-      const lean = part.className === 'ped' ? 0 : (back.x / this.st.cell) * 55;
-      const at = (p: P, deg = 0) => `translate(${p.x}px, ${p.y}px) rotate(${deg}deg)`;
+      const m = part.className === 'ped' ? 0 : 1;
+      const at = (p: P, deg = 0, sx = 1, sy = 1) => `translate(${p.x}px, ${p.y}px) rotate(${deg * m}deg) scale(${m ? sx : 1}, ${m ? sy : 1})`;
       const frame = 17;
       const land = this.ms(REACH) - frame;
       const free = this.ms(REACH + HOLD) + frame;
@@ -312,9 +346,9 @@ export class Fx {
       part.animate(
         [
           { transform: at({ x: 0, y: 0 }), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
-          { transform: at(back, lean), offset: (land - this.ms(55)) / dur, easing: 'cubic-bezier(0.6, 0, 1, 0.8)' },
-          { transform: at(hit), offset: land / dur },
-          { transform: at(hit), offset: free / dur, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+          { transform: at(back, -13 * drive, 1.03, 0.95), offset: (land - this.ms(55)) / dur, easing: 'cubic-bezier(0.6, 0, 1, 0.8)' },
+          { transform: at(hit, 13 * drive, 1.05, 0.98), offset: land / dur },
+          { transform: at(hit, 13 * drive, 1.05, 0.98), offset: free / dur, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
           { transform: at({ x: 0, y: 0 }) },
         ],
         { duration: dur },
@@ -323,9 +357,24 @@ export class Fx {
     await this.wait(REACH);
   }
 
+  /** El rastro del filo o de las garras cruza el cuerpo de quien recibe, en la dirección del golpe. */
+  private trail(to: P, d: P, art: string): void {
+    if (this.calm) return;
+    const c = this.chest(to);
+    const el = h('div', { class: 'trail', html: `<svg viewBox="0 0 100 100">${art}</svg>` });
+    el.style.left = `${c.x}px`;
+    el.style.top = `${c.y}px`;
+    this.st.fxLayer.append(el);
+    const at = (deg: number, k: number) => `translate(-50%, -50%) scaleX(${d.x < -0.2 ? -1 : 1}) rotate(${deg}deg) scale(${k})`;
+    el.animate(
+      [{ transform: at(-70, 0.7), opacity: 0 }, { transform: at(-10, 1.05), opacity: 1, offset: 0.35 }, { transform: at(10, 1.1), opacity: 1, offset: 0.6 }, { transform: at(35, 1.15), opacity: 0 }],
+      { duration: this.ms(260), easing: 'ease-out' },
+    ).onfinish = () => el.remove();
+  }
+
   private lightning(from: { x: number; y: number }, to: { x: number; y: number }): void {
-    const a = this.st.center(from.x, from.y);
-    const b = this.st.center(to.x, to.y);
+    const a = this.chest(from);
+    const b = this.chest(to);
     const pts: string[] = [];
     const n = 6;
     for (let i = 0; i <= n; i++) {
@@ -346,7 +395,7 @@ export class Fx {
   /** Esquirlas que caen por su peso: con dirección saltan del cuerpo; sin ella, en corro y a ras de losa. */
   private chips(x: number, y: number, n: number, colors: string[], size: number, d?: P): void {
     if (this.calm) return;
-    const c = this.st.center(x, y);
+    const c = d ? this.chest({ x, y }) : this.st.center(x, y);
     const cell = this.st.cell;
     for (let i = 0; i < n; i++) {
       const s = h('div', { class: 'shard' });
@@ -472,7 +521,8 @@ export class Fx {
         const el = st.unitEl(e.unit);
         // Mira a lo que apunta y pone cara de atacar; al terminar vuelve a mirar al rival.
         st.aim(e.unit, e.from, e.to);
-        this.posed(e.unit, 'attack', 620);
+        const magic = MAGIC.includes(e.style);
+        this.posed(e.unit, magic ? 'cast' : 'attack', 620);
         const heavy = e.style === 'quake' || e.style === 'mortar';
         const melee = MELEE.includes(e.style);
         const k = st.cell;
@@ -486,11 +536,16 @@ export class Fx {
           this.chips(e.from.x, e.from.y, 10, STONE, 0.8);
         } else if (melee) {
           // El filo se oye al salir; el cuerpo del golpe, en el contacto.
-          window.setTimeout(() => this.sfx(e.style), this.ms(REACH - 60));
-          await this.strike(el, { x: -d.x * k * 0.2, y: -d.y * k * 0.2 }, { x: d.x * k * 0.46, y: d.y * k * 0.46 });
+          window.setTimeout(() => {
+            this.sfx(e.style);
+            this.trail(e.to, d, TRAIL[e.style as 'slash' | 'bite']);
+          }, this.ms(REACH - 60));
+          await this.strike(el, { x: -d.x * k * 0.22, y: -d.y * k * 0.22 }, { x: d.x * k * 0.52, y: d.y * k * 0.52 });
         } else {
           // Afianza, suelta y encaja el culatazo.
-          await this.strike(el, { x: d.x * k * 0.04, y: d.y * k * 0.04 }, { x: -d.x * k * 0.1, y: -d.y * k * 0.1 });
+          // O se alza y suelta el conjuro.
+          if (magic) await this.strike(el, { x: -d.x * k * 0.06, y: k * 0.03 }, { x: d.x * k * 0.08, y: -k * 0.12 });
+          else await this.strike(el, { x: d.x * k * 0.06, y: d.y * k * 0.06 }, { x: -d.x * k * 0.16, y: -d.y * k * 0.16 });
           this.sfx(e.style);
           await this.projectile(e.style, e.from, e.to);
         }
@@ -502,7 +557,7 @@ export class Fx {
         const cls = e.kind === 'mag' ? 'dmg mag' : e.kind === 'poison' ? 'dmg mag' : 'dmg';
         // Sin golpe de por medio (veneno, erosión) solo acusa el peso.
         const d = this.away(e, { x: 0, y: 0.3 });
-        this.recoil(el, d, isUnit ? 0.16 : 0.05);
+        this.recoil(el, d, isUnit ? 0.24 : 0.05);
         this.spark(e.x, e.y, d, e.kind === 'mag' || e.kind === 'poison' ? '#d7b3ff' : '#ffffff', 1.7, isUnit ? el?.querySelector('.pup') : null);
         if (this.blow?.px) {
           this.shake(isUnit ? this.blow.px : 4, d, 150, HOLD);

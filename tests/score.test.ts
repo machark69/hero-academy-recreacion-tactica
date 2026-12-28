@@ -103,7 +103,7 @@ describe('Sonidos', () => {
     const names = [...src('ui/audio.ts').split('export type Sfx =')[1].split(';')[0].matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
     const recipes = src('ui/sfx.ts');
     const callers = src('ui/fx.ts') + src('ui/game.ts') + src('ui/screens.ts') + src('ui/audio.ts').split('type Levels')[1] + src('main.ts');
-    const byRule = /^(sign|status)-|^(slash|arrow|bolt|mortar|bullet|harpoon|quake|bite|spore|wave)$/;
+    const byRule = /^(sign|status)-|^(slash|arrow|bolt|mortar|bullet|harpoon|knife|quake|bite|spore|wave)$/;
     for (const n of names) {
       expect(recipes.includes(`case '${n}'`), `«${n}» sin receta`).toBe(true);
       if (!byRule.test(n)) expect(callers.includes(`'${n}'`), `nadie pide «${n}»`).toBe(true);

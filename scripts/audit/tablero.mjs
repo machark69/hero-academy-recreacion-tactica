@@ -1,5 +1,6 @@
-// El tablero en perspectiva se juega bien: cada losa responde en su centro, la del fondo se puede tocar, y con los
-// trece de cada bando apretados ninguna cara queda tapada ni ninguna barra de vida cae sobre otra figura.
+// El tablero en perspectiva se juega bien: cada losa responde en su centro y cada figura en su cuerpo, la del fondo se
+// puede tocar, y con los trece de cada bando apretados ninguna cara queda tapada ni ninguna barra de vida cae sobre otra
+// figura. Y mandan los personajes: miden bastante más que un cristal y que su losa.
 //
 //   node scripts/audit/tablero.mjs [carpeta-construida=dist] [carpeta-de-capturas]
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -10,11 +11,11 @@ if (shots) mkdirSync(shots, { recursive: true });
 const SIZES = [[390, 844], [844, 390], [320, 568], [667, 375], [820, 1180], [1280, 800]];
 const UNITS = { alba: ['guardian', 'ballestera', 'clariga', 'heraldo', 'paladina'], marea: ['coloso', 'arponera', 'sirena', 'hechicera', 'leviatan'], forja: ['automata', 'mosquetera', 'mecanica', 'morterista', 'coloso'], espinas: ['bestia', 'cazadora', 'druida', 'micomante', 'fiera'], teatro: ['forzudo', 'cuchillera', 'titiritera', 'ilusionista', 'arlequin'] };
 const TEAMS = Object.keys(UNITS);
-/** Cara de cada figura: el centro de su recorte de retrato, en fracciones de su imagen. */
+/** Cara (el centro de su retrato) y tronco (alrededor de su eje) de cada figura, en fracciones de su imagen. */
 const FACE = Object.fromEntries(
-  [...readFileSync(new URL('../../src/ui/puppets.ts', import.meta.url), 'utf8').matchAll(/^ {2}(\w+): fig\((\d+), \d+, \d+, \d+, \[(-?\d+), (-?\d+), (\d+)\]\)/gm)].map(([, id, w, x, y, side]) => [
+  [...readFileSync(new URL('../../src/ui/puppets.ts', import.meta.url), 'utf8').matchAll(/^ {2}(\w+): fig\((\d+), (\d+), \d+, \d+, \[(-?\d+), (-?\d+), (\d+)\]\)/gm)].map(([, id, w, axis, x, y, side]) => [
     id,
-    [(+x + side * 0.32) / w, (+y + side * 0.25) / 360, (+x + side * 0.68) / w, (+y + side * 0.62) / 360],
+    { face: [(+x + side * 0.32) / w, (+y + side * 0.25) / 360, (+x + side * 0.68) / w, (+y + side * 0.62) / 360], core: [axis / w - 0.2, 0.1, axis / w + 0.2, 0.85] },
   ]),
 );
 
@@ -53,24 +54,35 @@ const run = async ([w, h, blue, red]) => {
       const [l, r2] = flip ? [1 - x1, 1 - x0] : [x0, x1];
       return { left: b.left + b.width * l, right: b.left + b.width * r2, top: b.top + b.height * y0, bottom: b.top + b.height * y1 };
     };
+    const touch = (x, y) => { const p = window.__cristalia.touch(x, y); return p ? `${p.x},${p.y}` : 'nada'; };
+    const state = window.__cristalia.state();
     let small = [999, 999];
     const cells = [...document.querySelectorAll('.cell')];
     for (const c of cells) {
       const b = box(c);
       small = [Math.min(small[0], b.width), Math.min(small[1], b.height)];
-      const at = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)?.closest('.cell');
-      if (at !== c) out.push(`tocar el centro de ${c.dataset.x},${c.dataset.y} da en ${at ? `${at.dataset.x},${at.dataset.y}` : 'otra cosa'}`);
+      const at = touch((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+      // Si en esa losa no hay nadie, la cabeza que la tapa es de quien está delante.
+      const taken = [...state.units, ...state.crystals].some((o) => `${o.x},${o.y}` === `${c.dataset.x},${c.dataset.y}`);
+      if (at !== `${c.dataset.x},${c.dataset.y}` && (taken || at === 'nada')) out.push(`tocar el centro de ${c.dataset.x},${c.dataset.y} da en ${at}`);
     }
     if (cells.length !== 45) out.push(`hay ${cells.length} losas`);
-    const state = window.__cristalia.state();
     const figs = [...document.querySelectorAll('.piece.unit')].map((el) => {
       const u = state.units.find((v) => v.id === +el.dataset.uid);
       const b = box(el.querySelector('image'));
       const flip = el.classList.contains('left');
-      return { u, z: +getComputedStyle(el).zIndex || 0, face: part(b, FACE[u.def], flip), core: part(b, [0.3, 0.1, 0.7, 0.85], flip) };
+      return { u, z: +getComputedStyle(el).zIndex || 0, tall: b.height, face: part(b, FACE[u.def].face, flip), core: part(b, FACE[u.def].core, flip) };
     });
-    const crystals = [...document.querySelectorAll('.piece.crystal')].map((el) => ({ z: +getComputedStyle(el).zIndex || 0, b: part(box(el.querySelector('svg')), [0.2, 0.22, 0.8, 0.9]) }));
+    const crystals = [...document.querySelectorAll('.piece.crystal')].map((el) => ({ z: +getComputedStyle(el).zIndex || 0, tall: box(el.querySelector('svg')).height * 0.81, b: part(box(el.querySelector('svg')), [0.2, 0.22, 0.8, 0.9]) }));
     const bars = [...document.querySelectorAll('.hp')].filter((e) => e.getClientRects().length).map(box);
+    const mean = (l) => l.reduce((a, b) => a + b.tall, 0) / l.length;
+    if (mean(figs) < mean(crystals) * 1.5) out.push(`las figuras solo miden ${(mean(figs) / mean(crystals)).toFixed(2)} veces un cristal`);
+    const tile = cells.reduce((a, c) => a + box(c).height, 0) / cells.length;
+    if (mean(figs) < tile * 1.4) out.push(`las figuras miden ${(mean(figs) / tile).toFixed(2)} losas`);
+    for (const f of figs) {
+      const at = touch((f.core.left + f.core.right) / 2, f.core.bottom - (f.core.bottom - f.core.top) * 0.15);
+      if (at !== `${f.u.x},${f.u.y}`) out.push(`tocar el cuerpo de ${f.u.def} (${f.u.x},${f.u.y}) da en ${at}`);
+    }
     const who = (f) => `${f.u.def} (${f.u.x},${f.u.y})`;
     for (const f of figs) {
       const cover = (o) => hit(f.face, o) / area(f.face);

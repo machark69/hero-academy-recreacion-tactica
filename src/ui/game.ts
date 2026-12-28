@@ -15,7 +15,7 @@ import { clear, h, sleep, tk, tooSoon } from './dom';
 import { Fx, type Pose, type Stage } from './fx';
 import { HANDS_OFF_TURNS, hintSeed, quietTurns, rivalSeed } from './guide';
 import { enliven, reducedMotion } from './life';
-import { puppetSVG } from './puppets';
+import { puppetSVG, wound } from './puppets';
 import { clearGame, saveGame, type SavedGame, type Settings } from './storage';
 import { abilityBlock, crystalHeader, itemBlock, itemHeader, tileBlock, unitHeader, unitStatsGrid, unitTags } from './text';
 import { ROLE_NAMES } from './art';
@@ -56,9 +56,9 @@ const HL_ICON: Record<string, string> = { move: IC.step, attack: IC.sword, heal:
 const TILT = (26 * Math.PI) / 180;
 const DEPTH = 22;
 /** Aire sobre la fila del fondo, en losas: ahí asoman sus cabezas. */
-const HEAD = 0.42;
+const HEAD = 1;
 /** Cuánto más ancha que honda puede ser una losa para que el tablero llene el ancho, y cuánto mide una figura en losas de hondo. */
-const WIDE = 1.5;
+const WIDE = 1.7;
 const TALL = 1.12;
 
 export class GameView implements Stage {
@@ -163,6 +163,7 @@ export class GameView implements Stage {
         overlay: () => this.overlayEl?.dataset.kind ?? null,
         plan: () => this.ai.plan(this.s, 'medium', this.s.turn * 31 + 7),
         guided: () => this.guided,
+        touch: (clientX: number, clientY: number) => this.touched({ clientX, clientY, target: document.elementFromPoint(clientX, clientY) } as unknown as MouseEvent),
         targets: () => [...this.targets].map(([k, t]) => ({ key: k, kind: t.kind })),
       };
     }
@@ -208,14 +209,13 @@ export class GameView implements Stage {
       this.lastPointer = e.pointerType || 'mouse';
     });
     this.boardEl.addEventListener('click', (e) => {
-      const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
-      if (!cell) return;
-      this.onCell(Number(cell.dataset.x), Number(cell.dataset.y));
+      const at = this.touched(e);
+      if (at) this.onCell(at.x, at.y);
     });
     this.boardEl.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse') return;
-      const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
-      if (cell) this.onHover(Number(cell.dataset.x), Number(cell.dataset.y));
+      const at = this.touched(e);
+      if (at) this.onHover(at.x, at.y);
     });
     this.boardEl.addEventListener('pointerleave', () => this.onHover(-1, -1));
     this.boardEl.setAttribute('role', 'group');
@@ -235,6 +235,27 @@ export class GameView implements Stage {
     this.root.addEventListener('keydown', () => {
       this.lastPointer = 'keyboard';
     }, true);
+  }
+
+  /**
+   * Qué casilla se ha tocado. Las figuras son más altas que su losa y pisan la de detrás: tocar un cuerpo es tocar a su
+   * dueño, y la cabeza también, salvo que en la losa que tapa haya alguien o algo que hacer.
+   */
+  private touched(e: MouseEvent): { x: number; y: number } | null {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
+    const under = cell && { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
+    const r = this.boardEl.getBoundingClientRect();
+    const quiet = !under || !(unitAt(this.s, under.x, under.y) || crystalAt(this.s, under.x, under.y) || this.targets.has(key(under.x, under.y)));
+    const hit = this.s.units
+      .filter((u) => !u.ko)
+      .map((u) => ({ u, p: this.project(u.x, u.y) }))
+      .filter(({ p }) => {
+        const size = this.cell * p.k;
+        const up = (p.y - (e.clientY - r.top)) / size;
+        return Math.abs(e.clientX - r.left - p.x) < size * 0.33 && up > 0 && up < (quiet ? 1.05 : 0.5);
+      })
+      .sort((a, b) => b.p.y - a.p.y)[0];
+    return hit ? { x: hit.u.x, y: hit.u.y } : under;
   }
 
   // ───────────── Teclado y accesibilidad del tablero ─────────────
@@ -526,7 +547,7 @@ export class GameView implements Stage {
   pose(id: number, pose: Pose | null): void {
     const el = this.unitEls.get(id);
     if (!el) return;
-    el.classList.remove('st-attack', 'st-hurt', 'st-cheer');
+    el.classList.remove('st-attack', 'st-hurt', 'st-cheer', 'st-cast');
     if (pose) el.classList.add(`st-${pose}`);
   }
 
@@ -570,13 +591,17 @@ export class GameView implements Stage {
   }
 
   /** La vida es una barra: las cifras quedan para la vista previa y la hoja de detalles. */
-  private setHp(id: number, hp: number, maxHp = 1): void {
+  private setHp(id: number, hp: number, maxHp = 1, el = this.unitEls.get(id)): void {
     const bar = this.bars.get(id)!;
     const fill = bar.querySelector('i')!;
     const f = Math.max(0, Math.min(1, hp / maxHp));
     fill.style.transform = `scaleY(${f.toFixed(3)})`;
     fill.className = f > 0.6 ? '' : f > 0.3 ? 'mid' : 'low';
     bar.classList.toggle('out', f === 0);
+    // Y el castigo se le nota en el cuerpo.
+    const w = wound(f);
+    el?.classList.toggle('w1', w === 'w1');
+    el?.classList.toggle('w2', w === 'w2');
   }
 
   /** El equipo que lleva: caben tantos medallones como diga la losa (y dejen los estados); si faltan, el último dice cuántos. */
@@ -595,7 +620,7 @@ export class GameView implements Stage {
   }
 
   private decorate(el: HTMLElement, u: UnitState): void {
-    this.setHp(u.id, u.hp, u.maxHp);
+    this.setHp(u.id, u.hp, u.maxHp, el);
     el.classList.toggle('ko', u.ko);
     el.classList.toggle('st-ko', u.ko);
     const st = el.querySelector<HTMLElement>('.status')!;
