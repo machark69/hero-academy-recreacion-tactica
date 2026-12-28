@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = { sound: true, volume: 0.7, fast: fals
 // así, por ejemplo, abrir las reglas desde la pausa y volver no pierde la partida.
 const memory = new Map<string, string | null>();
 
-function safeGet(key: string): string | null {
+export function getItem(key: string): string | null {
   if (memory.has(key)) return memory.get(key) ?? null;
   try {
     return localStorage.getItem(key);
@@ -54,7 +54,7 @@ function safeGet(key: string): string | null {
   }
 }
 
-function safeSet(key: string, value: string | null): void {
+export function setItem(key: string, value: string | null): void {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
@@ -64,16 +64,8 @@ function safeSet(key: string, value: string | null): void {
   }
 }
 
-export function getItem(key: string): string | null {
-  return safeGet(key);
-}
-
-export function setItem(key: string, value: string | null): void {
-  safeSet(key, value);
-}
-
 export function loadSettings(): Settings {
-  const raw = safeGet(SETTINGS_KEY);
+  const raw = getItem(SETTINGS_KEY);
   if (!raw) return { ...DEFAULT_SETTINGS };
   try {
     const o = JSON.parse(raw) as Record<string, unknown>;
@@ -99,7 +91,7 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(s: Settings): void {
-  safeSet(SETTINGS_KEY, JSON.stringify(s));
+  setItem(SETTINGS_KEY, JSON.stringify(s));
 }
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
@@ -192,15 +184,15 @@ export function takeUnreadableNotice(): boolean {
 
 /** Quita la partida guardada dejando la copia. Primero libera su sitio: con el almacén lleno no caben las dos. */
 export function setAsideGame(): void {
-  const raw = safeGet(SAVE_KEY);
+  const raw = getItem(SAVE_KEY);
   if (!raw) return;
-  safeSet(SAVE_KEY, null);
-  safeSet(RESCUE_KEY, raw);
+  setItem(SAVE_KEY, null);
+  setItem(RESCUE_KEY, raw);
   unreadable = true;
 }
 
 export function loadGame(): SavedGame | null {
-  const raw = safeGet(SAVE_KEY);
+  const raw = getItem(SAVE_KEY);
   if (!raw) return null;
   let g: unknown;
   try {
@@ -213,7 +205,7 @@ export function loadGame(): SavedGame | null {
     return null;
   }
   if (g.state.winner !== null) {
-    safeSet(SAVE_KEY, null);
+    setItem(SAVE_KEY, null);
     return null;
   }
   return g;
@@ -222,7 +214,7 @@ export function loadGame(): SavedGame | null {
 let persistAsked = false;
 
 export function saveGame(g: SavedGame): void {
-  safeSet(SAVE_KEY, JSON.stringify(g));
+  setItem(SAVE_KEY, JSON.stringify(g));
   // Pide al navegador que no borre los datos por falta de espacio o inactividad (una vez por sesión).
   if (!persistAsked) {
     persistAsked = true;
@@ -235,5 +227,5 @@ export function saveGame(g: SavedGame): void {
 }
 
 export function clearGame(): void {
-  safeSet(SAVE_KEY, null);
+  setItem(SAVE_KEY, null);
 }

@@ -24,31 +24,16 @@ const measure = async (page, name) => {
   out[name] = await page.evaluate(visibleText);
 };
 
-/** ¿Es la interfaz antigua (la de `main`)? Tiene el botón «Jugar contra la IA». */
-const isOld = (page) => page.evaluate(() => !!document.querySelector('[data-act="vs-ai"]'));
-
 // 1) Recorrido de quien abre el juego por primera vez: menú → elegir → batalla → resultado.
 {
   const { browser, page, press } = await open(srv.url, { viewport: VIEWPORTS.movil, settings: FIRST_RUN });
-  const old = await isOld(page);
   await measure(page, 'menu');
-  if (old) {
-    await press('[data-act="vs-ai"]');
-    await page.waitForSelector('[data-screen="setup"]');
-    await measure(page, 'elegir');
-    await press('[data-first="0"]');
-    await press('[data-act="start"]');
-    await page.waitForSelector('.overlay[data-kind="tutorial"]');
-    await measure(page, 'batalla-entrada');
-    await press('[data-act="tutorial-ok"]');
-  } else {
-    await press('[data-act="play"]');
-    await page.waitForSelector('[data-screen="pick"]');
-    await measure(page, 'elegir');
-    await press('[data-act="go"]');
-    await page.waitForSelector('.game');
-    await measure(page, 'batalla-entrada');
-  }
+  await press('[data-act="play"]');
+  await page.waitForSelector('[data-screen="pick"]');
+  await measure(page, 'elegir');
+  await press('[data-act="go"]');
+  await page.waitForSelector('.game');
+  await measure(page, 'batalla-entrada');
   await waitReady(page);
   await measure(page, 'batalla-reposo');
   await press('[data-hand="0"]');
@@ -68,7 +53,6 @@ const isOld = (page) => page.evaluate(() => !!document.querySelector('[data-act=
 // 2) Partida a medias (con piezas en el tablero) y el resto de pantallas.
 {
   const { browser, page, press } = await open(srv.url, { viewport: VIEWPORTS.movil, save: fixture('partida-media.json'), settings: { guideDone: true, games: 9 } });
-  const old = await isOld(page);
   await press('[data-act="continue"]');
   await waitReady(page);
   await measure(page, 'partida-media');
@@ -96,12 +80,11 @@ const isOld = (page) => page.evaluate(() => !!document.querySelector('[data-act=
     await press('.overlay [data-act="dlg-ok"]');
     await page.waitForSelector('.overlay', { state: 'detached' });
   };
-  if (!old) await sheet(page.locator('[data-act="all-rules"]'), 'hoja-reglas');
+  await sheet(page.locator('[data-act="all-rules"]'), 'hoja-reglas');
   const tabs = page.locator('[data-screen="rules"] [data-tab]');
   for (let i = 1; i < (await tabs.count()); i++) {
     await tabs.nth(i).tap();
     await measure(page, `reglas-${await tabs.nth(i).getAttribute('data-tab')}`);
-    if (old) continue;
     for (const kind of ['unit', 'item']) {
       const cards = page.locator(`[data-screen="rules"] [data-${kind}]`);
       for (let k = 0; k < (await cards.count()); k++) await sheet(cards.nth(k), `hoja-${await cards.nth(k).getAttribute(`data-${kind}`)}`);
@@ -112,12 +95,8 @@ const isOld = (page) => page.evaluate(() => !!document.querySelector('[data-act=
   await page.waitForSelector('[data-screen="settings"]');
   await measure(page, 'ajustes');
   await press('[data-act="back"]');
-  if (old) {
-    await press('[data-act="local"]');
-  } else {
-    await press('[data-act="new"]');
-    await press('[data-act="more"]');
-  }
+  await press('[data-act="new"]');
+  await press('[data-act="more"]');
   await page.waitForSelector('[data-screen="setup"]');
   await measure(page, 'mas-opciones');
   await browser.close();

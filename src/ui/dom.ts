@@ -29,13 +29,6 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Attrs |
   return el;
 }
 
-export const svgEl = (markup: string): HTMLElement => {
-  const span = document.createElement('span');
-  span.className = 'svgwrap';
-  span.innerHTML = markup;
-  return span;
-};
-
 /** Envoltorio con tamaño (clase .tk) para fichas e iconos SVG. */
 export const tk = (markup: string, cls = 'tk'): HTMLElement => {
   const span = document.createElement('span');

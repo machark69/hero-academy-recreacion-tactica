@@ -20,23 +20,13 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
   // Primera vez: menú → elegir → batalla.
   {
     const { browser, page, press } = await open(srv.url, { viewport, scale: Number(scale), settings: FIRST_RUN });
-    const old = await page.evaluate(() => !!document.querySelector('[data-act="vs-ai"]'));
     await shot(page, 'menu');
-    if (old) {
-      await press('[data-act="vs-ai"]');
-      await shot(page, 'elegir');
-      await press('[data-first="0"]');
-      await press('[data-act="start"]');
-      await page.waitForSelector('.overlay[data-kind="tutorial"]');
-      await shot(page, 'primera-batalla');
-    } else {
-      await press('[data-act="play"]');
-      await shot(page, 'elegir');
-      await press('[data-act="go"]');
-      await page.waitForSelector('.game');
-      await sleep(1200);
-      await shot(page, 'primera-batalla');
-    }
+    await press('[data-act="play"]');
+    await shot(page, 'elegir');
+    await press('[data-act="go"]');
+    await page.waitForSelector('.game');
+    await sleep(1200);
+    await shot(page, 'primera-batalla');
     await browser.close();
   }
 

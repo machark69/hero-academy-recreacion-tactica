@@ -33,7 +33,6 @@
     repeating-conic-gradient(from -90deg at 50% -28%, transparent 0 4.84deg, rgba(20, 28, 40, 0.42) 4.9deg 4.94deg, transparent 5deg);
   --focus: #fff;
   --display: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -72,7 +71,7 @@ body {
   height: 100%;
   background: #1b2636;
   color: var(--ink);
-  font-family: var(--body);
+  font-family: var(--display);
   font-weight: 700;
   overscroll-behavior: none;
   -webkit-user-select: none;

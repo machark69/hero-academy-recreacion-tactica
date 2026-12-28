@@ -8,34 +8,10 @@
 //
 //   npm run build && npx vite preview --port 4173 &   y después:   node scripts/store-assets.mjs [BASE]
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { open as launch, settle, sleep } from './audit/lib.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const BASE = process.argv[2] ?? 'http://localhost:4173/';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// Jugador que ya terminó la primera batalla guiada y sin pistas: las capturas muestran una partida normal.
-const SETTINGS = { sound: false, volume: 0.5, fast: true, firstTurnAp: 3, showThreat: true, flip: true, tutorialSeen: true, guideDone: true, hints: false, games: 9 };
-
-const browser = await chromium.launch();
-
-async function open(viewport, dpr) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: true, isMobile: true });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript((s) => {
-    if (!sessionStorage.getItem('init')) {
-      sessionStorage.setItem('init', '1');
-      localStorage.clear();
-      localStorage.setItem('cristalia.settings.v1', JSON.stringify(s));
-    }
-  }, SETTINGS);
-  await page.goto(`${BASE}?e2e`);
-  await page.waitForSelector('[data-screen="menu"]');
-  await page.evaluate(() => document.fonts.ready);
-  return { ctx, page, errors };
-}
+const open = (size, scale) => launch(BASE, { settings: { fast: true }, viewport: { ...size, touch: true }, scale });
 
 const ready = async (page) => {
   for (let i = 0; i < 1200; i++) {
@@ -44,12 +20,6 @@ const ready = async (page) => {
     await sleep(50);
   }
   throw new Error('la partida no responde');
-};
-/** Espera a que terminen las animaciones de entrada (las de ambiente no cuentan). */
-const settle = async (page, extra = 150) => {
-  await sleep(120);
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
-  await sleep(extra);
 };
 const center = (page, sel) =>
   page.evaluate((sel) => {
@@ -145,7 +115,7 @@ async function showAttack(page, a, preview) {
 
 async function shots(dir, viewport, dpr) {
   mkdirSync(dir, { recursive: true });
-  const { ctx, page, errors } = await open(viewport, dpr);
+  const { browser, page, errors } = await open(viewport, dpr);
   const shot = async (name) => {
     await settle(page, 300);
     await page.screenshot({ path: `${dir}/${name}.png` });
@@ -168,7 +138,7 @@ async function shots(dir, viewport, dpr) {
   await shot('01-partida');
   await showAttack(page, attack, true);
   await shot('02-vista-previa');
-  await ctx.close();
+  await browser.close();
   // Elegir equipo y el álbum de personajes en una página limpia.
   const b = await open(viewport, dpr);
   await tap(b.page, '[data-act="play"]');
@@ -186,14 +156,14 @@ async function shots(dir, viewport, dpr) {
   await tap(b.page, '[data-tab="espinas"]');
   await settle(b.page, 400);
   await b.page.screenshot({ path: `${dir}/04-personajes.png` });
-  await b.ctx.close();
+  await b.browser.close();
   console.log(dir, errors.length + b.errors.length ? [...errors, ...b.errors] : 'OK');
 }
 
 /** Icono y gráfico destacado, compuestos con el emblema y las tipografías del juego. */
 async function brand() {
   mkdirSync('store', { recursive: true });
-  const { ctx, page } = await open({ width: 1024, height: 1024 }, 1);
+  const { browser, page } = await open({ width: 1024, height: 1024 }, 1);
   const logo = await page.evaluate(() => document.querySelector('.logo-gem')?.outerHTML ?? '');
   const bg = 'radial-gradient(circle at 50% 40%, #8496ab, #4a6079 42%, #27364a 78%, #141c28)';
   const icon = (size) => `<div style="width:${size}px;height:${size}px;background:${bg};display:flex;align-items:center;justify-content:center">
@@ -223,7 +193,7 @@ async function brand() {
   await page.evaluate(() => document.fonts.ready);
   await sleep(300);
   await page.screenshot({ path: 'store/feature-graphic.png' });
-  await ctx.close();
+  await browser.close();
 }
 
 // `node scripts/store-assets.mjs <BASE> marca` regenera solo el icono y el gráfico destacado.
@@ -233,4 +203,3 @@ if (process.argv[3] !== 'marca') {
   await shots('store/ipad-13', { width: 1032, height: 1376 }, 2);
   await shots('store/android', { width: 360, height: 640 }, 3);
 }
-await browser.close();

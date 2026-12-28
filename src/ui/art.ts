@@ -1,5 +1,5 @@
 // Arte original dibujado por código (SVG): figuras, retratos, peanas, cristales, objetos de casilla, iconos y logotipo.
-import { unitDef } from '../engine';
+import { isUnitTile, unitDef } from '../engine';
 import type { Role, TileKind } from '../engine';
 import { LINE as INK, M, type Mat } from './fig-kit';
 import { puppetInner, puppetSVG } from './puppets';
@@ -175,16 +175,7 @@ export const STATUS_ICONS = {
 
 /** Imagen de una ficha de la mano: retrato si es unidad, dibujo si es un objeto. */
 export function tileSVG(defId: string, team: 0 | 1 | null = null): string {
-  return defId.includes('_') && isUnit(defId) ? portraitSVG(defId, team) : itemSVG(defId);
-}
-
-function isUnit(id: string): boolean {
-  try {
-    unitDef(id);
-    return true;
-  } catch {
-    return false;
-  }
+  return isUnitTile(defId) ? portraitSVG(defId, team) : itemSVG(defId);
 }
 
 // ───────────── Casillas especiales ─────────────
@@ -287,7 +278,6 @@ export const IC = {
   info: ic(`<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 11 V17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="7" r="1.8" fill="#fff"/>`),
   flag: ic(`<path d="M6 21 V4" ${st(2.8)}/><path d="M6 5 H18.5 L15.5 9 L18.5 13 H6 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),
   sliders: ic(`<path d="M3.5 7.5 H20.5 M3.5 16.5 H20.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="9" cy="7.5" r="3.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/><circle cx="15" cy="16.5" r="3.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/>`),
-  dice: ic(`<rect x="4" y="4" width="16" height="16" rx="4" ${st(2.2)}/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/><circle cx="15" cy="9" r="1.5" fill="currentColor"/><circle cx="9" cy="15" r="1.5" fill="currentColor"/>`),
   list: ic(`<path d="M5.5 3.5 H18.5 V20.5 H5.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 8.5 H15.5 M8.5 12 H15.5 M8.5 15.5 H12.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`),
   clock: ic(`<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 6.5 V12 L16 14.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`),
   chart: ic(`<path d="M3.5 20.5 V13 H7.5 V20.5 Z M10 20.5 V4 H14 V20.5 Z M16.5 20.5 V9 H20.5 V20.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`),

@@ -6,7 +6,7 @@ import { DIFFICULTIES, type Difficulty } from '../ai/levels';
 import { audio } from './audio';
 import { crystalSVG, IC, itemSVG, logoSVG, pedestalSVG, portraitSVG, ROLE_NAMES, TEAM_COLORS, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
 import { CAST, itemShort, leaderOf } from './cast';
-import { h, svgEl, tk } from './dom';
+import { h, tk } from './dom';
 import { enliven } from './life';
 import { puppetSVG } from './puppets';
 import type { Mode, Settings } from './storage';
@@ -134,7 +134,7 @@ export function menuScreen(o: {
     // De uno en uno, que comparten sitio: el de la partida apartada va primero y se va al cambiar de pantalla.
     o.onUpdate && !o.notice ? h('div', { class: 'notice update', role: 'status' }, h('span', null, 'Hay una versión nueva.'), button('second', 'update', IC.turn, 'Actualizar', tap(o.onUpdate), 'small')) : null,
     o.notice ? h('div', { class: 'notice', role: 'status' }, o.notice) : null,
-    h('div', { class: 'logo' }, svgEl(logoSVG()), h('h1', null, 'Cristalia')),
+    h('div', { class: 'logo' }, tk(logoSVG(), 'svgwrap'), h('h1', null, 'Cristalia')),
     hill,
     cta,
   );

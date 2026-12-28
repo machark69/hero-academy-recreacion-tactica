@@ -260,8 +260,8 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar»
 9. **Ajustes**: sonido, volumen, pistas, rápido, ver peligro, girar tablero, acciones del primer
    turno y borrar la partida guardada. *Acerca de*: versión, privacidad y licencias.
 
-Diálogos: empezar una partida nueva con otra guardada y borrar la guardada piden confirmación; si la IA no se puede
-cargar aparece «La IA no ha podido jugar» con *Reintentar*, *Recargar* y *Salir al menú*.
+Diálogos: empezar una partida nueva con otra guardada y borrar la guardada piden confirmación; si
+la IA no se puede cargar aparece «El rival no responde» con *Reintentar*, *Recargar* y *Salir*.
 
 Botón Atrás del sistema (Android, gesto o navegador): fuera del menú hay siempre una entrada de más
 en el historial, que se quita al volver a él. En la partida, Atrás cierra la hoja de detalles,

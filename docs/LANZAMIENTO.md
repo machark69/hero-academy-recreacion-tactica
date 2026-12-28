@@ -22,7 +22,7 @@ La prueba cerrada de Google Play encaja en ese tiempo.
 
 | Comprobación | Resultado |
 |---|---|
-| Tests del motor y la IA | 129 pasan; el motor tiene 100 % de cobertura en líneas, ramas, funciones y sentencias |
+| Tests del motor y la IA | Todos pasan; el motor tiene 100 % de cobertura en líneas, ramas, funciones y sentencias |
 | Equilibrio (1024 partidas IA contra IA) | 0 errores, 0 partidas atascadas, todas las facciones entre 47,7 % y 52,1 % de victorias. Repetido tras los cambios de esta revisión: resultado idéntico partida a partida (el motor es determinista) |
 | Pruebas de interfaz (Playwright, Chromium) | Partidas completas con toques reales en móvil y con clics en escritorio, pantallas, guardado, deshacer y modo sin conexión: todo correcto |
 | Motor de Safari (WebKitGTK 2.52) | Partida completa contra el nivel Maestro sin errores. También: recarga a mitad de turno, sin conexión y actualización de versión |
@@ -76,7 +76,7 @@ Sube el **contenido** de `dist/` a un alojamiento estático con HTTPS.
 
 | Alojamiento | Cómo | Cabeceras de seguridad (`_headers`) |
 |---|---|---|
-| **Cloudflare Pages** (recomendado) | Conecta el repositorio. Comando de build: `npm run build`; carpeta de salida: `dist` | Sí, se aplican solas |
+| **Cloudflare Pages** (recomendado) | Conecta el repositorio. Comando de build: `npm test && npm run build` (con una prueba en rojo no se publica); carpeta de salida: `dist` | Sí, se aplican solas |
 | **Netlify** | Igual que Cloudflare Pages, o arrastra `dist/` a <https://app.netlify.com/drop> | Sí, se aplican solas |
 | GitHub Pages / otros | Sube `dist/` | No, ignora `_headers`. El juego funciona igual, pero sin la CSP |
 
@@ -93,8 +93,8 @@ web de soporte. Con un dominio propio, esas URLs no cambian si algún día cambi
    - Android: menú ⋮ → *Instalar aplicación*.
    - iPhone: *Compartir* → *Añadir a pantalla de inicio*.
 3. Abre el juego una vez, activa el modo avión y comprueba que sigue funcionando.
-4. Publica un cambio pequeño. Al volver al juego, el menú debe mostrar «Hay una versión nueva de
-   Cristalia · Actualizar».
+4. Publica un cambio pequeño. Al volver al juego, el menú debe mostrar «Hay una versión nueva.»
+   con el botón «Actualizar».
 
 ### Cómo funcionan las actualizaciones en la web
 
@@ -274,9 +274,9 @@ No son obligatorias, pero ayudan a que la revisión no lo trate como «una web m
 - **Notas para el revisor** (pégalas en «Información de revisión»):
 
   > Cristalia is a fully offline, turn-based tactics game. No login, no network, no data
-  > collection. To test: tap «Jugar contra la IA» → «¡A la batalla!». Tap one of your units
+  > collection. To test: tap «Jugar» → «Jugar». Tap one of your units
   > (blue) to see moves and attacks, tap a target to preview the exact result and confirm. Each
-  > turn has 5 actions; «Terminar turno» passes to the AI. The game is in Spanish.
+  > turn has 5 actions; «Terminar» passes to the AI. The game is in Spanish.
 
 Sube primero a **TestFlight** y juega una partida completa en un iPhone y en un iPad.
 

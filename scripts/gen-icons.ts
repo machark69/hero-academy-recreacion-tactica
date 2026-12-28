@@ -9,10 +9,9 @@ const { chromium } = createRequire(import.meta.url)('playwright') as Pw;
 
 const logo = logoSVG().replace('class="logo-gem"', 'width="100%" height="100%"');
 
-function page(size: number, pad: number, rounded: boolean): string {
-  const r = rounded ? size * 0.22 : 0;
+function page(size: number, pad: number): string {
   return `<!doctype html><html><body style="margin:0;background:transparent">
-  <div style="width:${size}px;height:${size}px;border-radius:${r}px;overflow:hidden;
+  <div style="width:${size}px;height:${size}px;overflow:hidden;
     background: radial-gradient(circle at 50% 40%, #8496ab, #4a6079 42%, #27364a 78%, #141c28);
     display:flex;align-items:center;justify-content:center;">
     <div style="width:${size * (1 - pad * 2)}px;height:${size * (1 - pad * 2)}px;filter:drop-shadow(0 ${size * 0.03}px 0 rgba(20,28,40,.5))">${logo}</div>
@@ -24,16 +23,15 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ deviceScaleFactor: 1 });
 const p = await ctx.newPage();
-const shots: [string, number, number, boolean][] = [
-  ['icon-192.png', 192, 0.1, false],
-  ['icon-512.png', 512, 0.1, false],
-  ['icon-maskable-512.png', 512, 0.2, false],
-  ['apple-touch-icon.png', 180, 0.1, false],
-  ['icon-64.png', 64, 0.07, true],
+const shots: [string, number, number][] = [
+  ['icon-192.png', 192, 0.1],
+  ['icon-512.png', 512, 0.1],
+  ['icon-maskable-512.png', 512, 0.2],
+  ['apple-touch-icon.png', 180, 0.1],
 ];
-for (const [name, size, pad, rounded] of shots) {
+for (const [name, size, pad] of shots) {
   await p.setViewportSize({ width: size, height: size });
-  await p.setContent(page(size, pad, rounded));
+  await p.setContent(page(size, pad));
   await p.screenshot({ path: `${out}/${name}`, omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
 }
 await browser.close();

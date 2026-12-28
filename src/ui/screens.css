@@ -1176,7 +1176,7 @@
   overflow: auto;
   border-radius: calc(var(--r) * 0.6);
   background: var(--paper2);
-  font-family: var(--body);
+  font-family: var(--display);
   font-size: 0.78rem;
   line-height: 1.4;
   text-align: left;

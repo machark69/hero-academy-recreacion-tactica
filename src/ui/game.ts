@@ -398,7 +398,6 @@ export class GameView implements Stage {
     const shortChanged = short !== this.root.classList.contains('short');
     this.root.classList.toggle('short', short);
     this.root.classList.toggle('roomy', portrait && window.innerWidth >= 700);
-    this.root.classList.toggle('compact', portrait && window.innerHeight < 720);
     this.root.classList.toggle('tight', portrait && window.innerHeight < 720);
     if (reoriented || shortChanged) {
       this.renderBar();
@@ -1342,8 +1341,8 @@ export class GameView implements Stage {
   }
 
   private logBlock(): HTMLElement {
-    const box = h('div', { class: 'log' }, h('div', { class: 'lh' }, 'Registro'));
-    if (!this.log.length) box.append(h('div', { class: 'li sep' }, 'Aún no hay jugadas.'));
+    const box = h('div', { class: 'log' }, h('div', null, 'Registro'));
+    if (!this.log.length) box.append(h('div', { class: 'sep' }, 'Aún no hay jugadas.'));
     // Agrupado por turno: el turno más reciente arriba y, dentro de cada turno, en orden cronológico.
     for (let i = 0; i < this.log.length; ) {
       const { turn } = this.log[i];
@@ -1351,9 +1350,7 @@ export class GameView implements Stage {
       while (j < this.log.length && this.log[j].turn === turn) j++;
       const group = this.log.slice(i, j).reverse();
       const actor = group.find((l) => !l.sys)?.p ?? group[0].p;
-      const g = h('div', { class: 'lg', style: { '--team': TEAM_COLORS[actor] } as unknown as Record<string, string> }, h('div', { class: 'li sep', html: `Turno ${turn}, ${this.who(actor)}` }));
-      for (const l of group) g.append(h('div', { class: `li ${l.sys ? 'sys' : ''}`, html: l.html }));
-      box.append(g);
+      box.append(h('div', { class: 'sep', html: `Turno ${turn}, ${this.who(actor)}` }), ...group.map((l) => h('div', { html: l.html })));
       i = j;
     }
     return box;

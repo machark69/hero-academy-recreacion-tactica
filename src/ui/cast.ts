@@ -1,6 +1,7 @@
 // El elenco: carácter de cada unidad y textos cortos de la interfaz. Las reglas y las cifras viven en el motor.
 import { factionDef } from '../engine';
 import type { ItemDef } from '../engine';
+import { pct } from './dom';
 
 export interface Persona {
   /** Epíteto de dos o tres palabras. */
@@ -76,15 +77,13 @@ export function abilityLines(text: string): { title?: string; lines: string[] } 
   return out;
 }
 
-const pc = (v: number) => `${Math.round(v * 100)} %`;
-
 /** Lo que hace un objeto, en cifras: una línea corta por efecto, sacada de sus datos. */
 export function itemFacts(it: ItemDef): string[] {
   const f: string[] = [];
-  if (it.powerPct) f.push(`+${pc(it.powerPct)} de poder.`);
-  if (it.physRes) f.push(`+${pc(it.physRes)} de resistencia física.`);
-  if (it.magRes) f.push(`+${pc(it.magRes)} de resistencia mágica.`);
-  if (it.hpPct) f.push(`+${pc(it.hpPct)} de vida máxima.`);
+  if (it.powerPct) f.push(`+${pct(it.powerPct)} de poder.`);
+  if (it.physRes) f.push(`+${pct(it.physRes)} de resistencia física.`);
+  if (it.magRes) f.push(`+${pct(it.magRes)} de resistencia mágica.`);
+  if (it.hpPct) f.push(`+${pct(it.hpPct)} de vida máxima.`);
   if (it.move) f.push(`+${it.move} de movimiento.`);
   if (it.regen) f.push(`Recupera ${it.regen} de vida cada turno.`);
   if (it.heal) f.push(`Cura ${it.heal} de vida.`);
@@ -92,7 +91,7 @@ export function itemFacts(it: ItemDef): string[] {
   if (it.kind === 'potion') f.push('Llega a cualquier casilla.');
   if (it.aoe) {
     f.push(`${it.aoe.dmg} de daño ${it.aoe.dmgType === 'mag' ? 'mágico' : 'físico'} en 3 × 3.`);
-    if (it.aoe.crystalMult) f.push(`+${pc(it.aoe.crystalMult - 1)} contra cristales.`);
+    if (it.aoe.crystalMult) f.push(`+${pct(it.aoe.crystalMult - 1)} contra cristales.`);
     if (it.aoe.allyHeal) f.push(`Cura ${it.aoe.allyHeal} a tus aliados.`);
     if (it.aoe.poison) f.push(`Envenena: ${it.aoe.poison.dmg} durante ${it.aoe.poison.turns} turnos.`);
     f.push('Destruye los cuerpos rivales.');
