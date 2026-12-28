@@ -55,6 +55,8 @@ const STONE = ['#8a94a3', '#5a6677', '#d9dee5'];
 export class Fx {
   /** El golpe en curso: de qué casilla a cuál va y cuántos píxeles sacude el tablero al llegar. */
   private blow: { from: P; to: P; px: number; glow?: string } | null = null;
+  /** El empujón anterior era la primera mitad de un trueque. */
+  private crossing = false;
   /** Cuándo vuelve al reposo cada figura: una pose nueva anula el aviso de la anterior. */
   private rest = new Map<number, number>();
   /** La última cifra de daño de cada figura, para que la siga si sale empujada. */
@@ -663,14 +665,19 @@ export class Fx {
       }
       case 'push': {
         const el = st.unitEl(e.unit);
-        // Un trueque son dos empujones cruzados: los dos se mueven a la vez y suena una sola vez.
+        // Un trueque son dos empujones cruzados: tras el golpe, uno salta por encima y el otro pasa por debajo, y suena una sola vez.
         const crossed = next?.t === 'push' && next.to.x === e.from.x && next.to.y === e.from.y;
+        const swap = crossed || this.crossing;
+        this.crossing = crossed;
+        if (crossed) await this.wait(170);
         if (!crossed) this.sfx('push');
         if (el) {
           const to = this.st.stand(e.to.x, e.to.y);
           const from = el.style.transform;
-          const slide = { duration: this.ms(170), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
-          this.anim(el, [{ transform: from }, { transform: to }], slide, 'move');
+          const slide = swap ? { duration: this.ms(400), easing: 'ease-in-out' } : { duration: this.ms(170), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+          const over = `${st.stand((e.from.x + e.to.x) / 2, (e.from.y + e.to.y) / 2)} translateY(${-st.cell * (crossed ? 1 : 0)}px) scale(${crossed ? 1.08 : 0.8})`;
+          this.anim(el, swap ? [{ transform: from }, { transform: over }, { transform: to }] : [{ transform: from }, { transform: to }], slide, 'move');
+          if (swap) window.setTimeout(() => this.dust(e.to.x, e.to.y, 1.3), this.ms(380));
           st.setPos(el, e.to.x, e.to.y);
           const num = this.nums.get(e.unit);
           if (num) {
@@ -679,7 +686,7 @@ export class Fx {
             num.style.translate = `${b.x - a.x}px ${b.y - a.y}px`;
             if (!this.calm) num.animate([{ translate: '0 0' }, { translate: num.style.translate }], slide);
           }
-          if (!crossed) await this.wait(170);
+          if (!crossed) await this.wait(swap ? 420 : 170);
         }
         break;
       }

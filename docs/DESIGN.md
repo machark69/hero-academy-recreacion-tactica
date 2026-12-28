@@ -301,15 +301,15 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 ## 9. Criterios de "terminado"
 
 - [x] `npm run build` y `npm run build:native` sin errores ni avisos de TypeScript.
-- [x] Tests en verde (284; motor: 100 % de líneas, ramas, funciones y sentencias).
-- [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (1024 partidas, 47,7–52,1 %; ver `BALANCE.md`). El rediseño no toca motor ni IA: `git diff main -- src/engine src/ai` sale vacío.
+- [x] Tests en verde (254; motor: 100 % de líneas, ramas, funciones y sentencias).
+- [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (3200 partidas con cinco facciones, 46,1–53,0 %; ver `BALANCE.md`).
 - [x] Partidas completas jugadas con Playwright y toques reales, en móvil y escritorio, contra la IA y a dos jugadores (`npm run e2e`).
 - [x] Funciona sin conexión tras la primera carga y con la política de seguridad de `_headers`: partida entera, 0 bloqueos (`audit:sin-conexion`). Instalable (manifest + iconos).
 - [x] Guardado automático: recargar la página permite continuar la partida (`npm run e2e`).
 - [x] Accesibilidad: axe-core sin infracciones en 90 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil: 99 en rendimiento y 100 en accesibilidad, buenas prácticas y SEO.
 - [x] De 320 × 568 a 2560 × 1440 y girando: 18 tamaños, 252 comprobaciones, nada se corta ni se sale.
-- [x] Peso: JS inicial 76,4 kB gzip (tope 80), CSS 14,4 kB gzip (tope 20), `dist/` 904 kB (tope 1,5 MB).
-- [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (medido en la v1.0; no repetido tras el rediseño).
+- [x] Peso: JS inicial 61 kB gzip (tope 80), CSS 14,2 kB gzip (tope 20), `dist/` 1296 kB (tope 1536), de ellos unos 900 de figuras y escenarios.
+- [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (la partida completa, repetida con esta versión, también en Firefox 162; lo demás, medido en la v1.0).
 - [x] Preparado para publicar: política de privacidad, licencias, cabeceras de seguridad, build nativo y recursos de tienda (ver `LANZAMIENTO.md`).
 
 Criterios propios de la interfaz («arena de piedra» y «sin leer»):
@@ -320,8 +320,9 @@ Criterios propios de la interfaz («arena de piedra» y «sin leer»):
 | Jerarquía | 22 pantallas y estados con exactamente 1 botón principal, de 56 px o más. En partida, sin nada que confirmar y con acciones por gastar, no hay principal: lo que toca es el tablero. |
 | «Solo toco lo que late» | Un bot que solo toca el elemento `data-next` termina la primera batalla: 157 toques, gana en el turno 25. |
 | «Sin leer» | Con el texto oculto, un revisor sin contexto dijo qué tocaría en 10 momentos: 10 de 10. |
-| Siluetas | Lámina de las 20 fichas a 36 px en gris: un revisor sin contexto emparejó 20 de 20 con sus retratos. |
-| Edad aparente | Diez revisores a ciegas, solo con capturas: edad típica del jugador, mediana 18,5 y mínimo 13 (objetivo: mediana ≥ 12 y ninguna < 9). La edad más baja a la que lo ofrecerían va de 8 a 12. Los revisores son modelos de IA, no personas. |
+| Siluetas | Lámina de las 25 fichas a 36 px en gris: dos revisores sin contexto emparejaron 25 de 25 con sus retratos. |
+| Lectura del tablero | Dos lectores sin contexto transcribieron el tablero lleno, en vertical y en horizontal: 90 de 90 losas bien (quién, bando, cristal, vacía y color de la vida), lo mismo que con el tablero plano de antes. Lo encuentran algo menos cómodo (7 de 10 frente a 8): las figuras grandes tapan parte de la losa de atrás. |
+| Edad aparente | Cinco revisores a ciegas, solo con capturas de esta versión: edad típica del jugador entre 13 y 18–25 (objetivo: mediana ≥ 12 y ninguna < 9). Los revisores son modelos de IA, no personas. |
 | Daltonismo | Simulación de protanopia, deuteranopia y tritanopia: los colores de los bandos siguen muy lejos (ΔE 77,6, 101,3 y 122,1) y la peana cambia además de forma. |
 | Movimiento | Solo `transform` y `opacity`; con la pestaña oculta no queda nada en marcha; con «reducir movimiento», 0 bucles y solo fundidos. |
 

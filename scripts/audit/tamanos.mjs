@@ -108,7 +108,7 @@ const aligned = (page) =>
     return Math.round(worst);
   });
 
-for (const [width, height] of SIZES) {
+const check = async ([width, height]) => {
   const size = `${width}×${height}`;
   const touch = width < 1300;
   const { browser, page, press, errors } = await open(srv.url, { viewport: { width, height, touch }, save });
@@ -190,12 +190,15 @@ for (const [width, height] of SIZES) {
   await at('resultado', { inside: ['.overlay .modal', '.overlay .btn', '.rfig'], text: ['.overlay .btn'] });
   if (errors.length) report(size, 'consola', errors);
   } catch (e) {
-    report(size, 'no se pudo recorrer', [String(e.message).split('\n').filter((l) => /intercepts|waiting for locator|Timeout/.test(l)).slice(0, 3).join(' | ')]);
+    report(size, 'no se pudo recorrer', [String(e.message).split('\n').filter((l, i) => !i || /intercepts|waiting for locator/.test(l)).slice(0, 3).join(' | ')]);
     if (shots) await page.screenshot({ path: `${shots}/${width}x${height}-ERROR.png` }).catch(() => {});
   }
   await browser.close();
   console.log(`    ${size} revisado`);
-}
+};
+// Tres a la vez: cada tamaño lleva su navegador.
+const todo = [...SIZES];
+await Promise.all([0, 1, 2].map(async () => { while (todo.length) await check(todo.shift()); }));
 
 await srv.close();
 console.log(fail ? `\n${fail} problemas en ${checks} comprobaciones.` : `\n${SIZES.length} tamaños y sus giros, ${checks} comprobaciones: nada se corta ni se sale.`);

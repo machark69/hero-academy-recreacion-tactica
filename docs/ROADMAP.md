@@ -23,7 +23,7 @@ La arquitectura ya ayuda en casi todo:
   validación en un servidor y los retos diarios verificables.
 - **Las partidas guardadas tienen versión y migraciones.** Se pueden añadir facciones, mapas y
   reglas sin romper las partidas de nadie.
-- **El simulador de equilibrio** comprueba cada facción nueva en minutos (1024 partidas en
+- **El simulador de equilibrio** comprueba cada facción nueva en minutos (1600 partidas en
   unos 100 segundos).
 
 ## Resumen por versiones
@@ -123,7 +123,7 @@ aviso cuando te toca.
 
 | Mejora | Notas |
 |---|---|
-| **Quinta facción** y siguientes | Diseño, datos, arte SVG, simulación (40–60 % contra cada facción), `npm run docs`. Unas 2–3 semanas cada una. Una por temporada |
+| **Sexta facción** y siguientes (la quinta, el Teatro de Máscaras, ya está) | Diseño, datos, cinco figuras hechas con IA (`arte-ia.md`), simulación (40–60 % contra cada facción), `npm run docs`. Unas 2–3 semanas cada una. Una por temporada |
 | **Mapas nuevos** | Con el formato actual es casi solo diseño y simulación: 2–3 días por mapa |
 | **Eventos con reglas especiales** | Fines de semana con variantes: cristales con el doble de vida, bolsa compartida, 6 acciones, mapa espejo… El motor necesita un conjunto de opciones de regla en el estado, versionado con `SAVE_VERSION` |
 | **Clasificatoria por temporadas** | Elo con divisiones y recompensas cosméticas al final de cada temporada |

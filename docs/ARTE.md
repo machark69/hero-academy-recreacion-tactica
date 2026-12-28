@@ -31,8 +31,7 @@ solo ambiente animado por mapa.
 
 El tablero se ve en perspectiva, desde una cámara alta y de frente: el suelo se inclina 26° y las piezas quedan de pie sobre él. Ancho en
 horizontal, alto en vertical. **Mandan los personajes:** cada uno mide casi losa y media de alto y al menos 1,5 veces un cristal; el tablero va
-apagado y sin brillos. Lo que está más cerca tapa a lo que está detrás, pero nunca una cara ni una barra de vida (`npm run audit:tablero`), y
-la figura elegida pasa delante de todas.
+apagado y sin brillos. Lo que está más cerca tapa a lo que está detrás, pero nunca una cara ni una barra de vida (`npm run audit:tablero`).
 
 ## Formas
 
@@ -45,17 +44,18 @@ dorado por pantalla. Títulos y botones en Nunito 900; el resto, en Nunito.
   plano con dos sombras de corte duro y un brillo en el metal. La misma sirve en la casilla, el panel, el álbum y el retrato.
 - **Un color dominante, una silueta y un objeto** por personaje. Tiene que reconocerse a 36 px y en gris.
 - **El bando va en la peana**, por color y por forma, nunca en la figura. Azul mira a la derecha y Rojo a la izquierda.
-- **El castigo se ve en el cuerpo:** cortes por debajo del 60 % de vida (abolladuras en metal y piedra); por debajo del 30 %, más cortes,
-  encorvada, apagada y con el aliento corto.
+- **El castigo se ve en el cuerpo:** un rasguño por debajo del 90 % de vida; cortes y peso vencido por debajo del 60 % (abolladuras
+  en metal y piedra); por debajo del 30 %, más cortes, doblada, apagada y con el aliento corto. Al curarla se endereza.
 
 El elenco está en [PERSONAJES.md](PERSONAJES.md).
 
 ## Movimiento y sonido
 
 - Tocar responde en 80–100 ms. Los cambios de pantalla duran 200–300 ms; las acciones, 250–450 ms.
-- Andar: el cuerpo se inclina hacia donde va, dos pisadas por losa y polvo al pisar. Saltar: se agacha, vuela y encaja el golpe al caer.
+- Andar: un salto corto por losa, figura y peana a una, inclinada hacia donde va, y se aplasta al caer. Saltar: se agacha, vuela y encaja el golpe al caer.
 - Golpe: anticipación corta, impacto con pausa de 60–80 ms, retroceso y sacudida breve, con el rastro del filo o de las garras. Los
-  disparos salen del pecho, dan en el pecho y dejan estela. Quien conjura o cura se alza.
+  disparos llevan fogonazo y culatazo; los conjuros se cargan en la mano y dan con su color; las curas suben en arco verde. El trueque
+  es un segundo tiempo: uno salta por encima del otro.
 - En reposo cada figura respira y se mece, cada una a su ritmo.
 - Límite: se mueve la figura entera, no brazos y piernas por separado; cada imagen es una sola pieza.
 - Solo `transform` y `opacity`. Con la pestaña oculta los bucles se paran. Con «reducir movimiento», solo fundidos.

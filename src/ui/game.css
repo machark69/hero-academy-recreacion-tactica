@@ -708,11 +708,6 @@
   }
 }
 
-/* La elegida se ve entera aunque tenga gente delante. */
-.piece.st-ready {
-  z-index: 29 !important;
-}
-
 /* La mitad que una figura. */
 .piece.crystal .cry {
   /* Un poco alto: la punta asoma sobre quien se ponga delante. */
@@ -1590,7 +1585,8 @@
 
 .bar .ap i {
   display: block;
-  flex: 0 1 1.5rem;
+  /* Con `flex-basis`, Firefox mide la gema por su dibujo (300 px) y el panel se mete debajo de la mano. */
+  width: 1.5rem;
   min-width: 0.8rem;
   aspect-ratio: 1;
   color: #aab3bf;
@@ -2108,7 +2104,7 @@
 }
 
 .game.tight .bar .ap i {
-  flex-basis: 1.375rem;
+  width: 1.375rem;
 }
 
 .game.short {

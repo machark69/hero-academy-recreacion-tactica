@@ -23,7 +23,7 @@ La prueba cerrada de Google Play encaja en ese tiempo.
 | Comprobación | Resultado |
 |---|---|
 | Tests del motor y la IA | Todos pasan; el motor tiene 100 % de cobertura en líneas, ramas, funciones y sentencias |
-| Equilibrio (1024 partidas IA contra IA) | 0 errores, 0 partidas atascadas, todas las facciones entre 47,7 % y 52,1 % de victorias. Repetido tras los cambios de esta revisión: resultado idéntico partida a partida (el motor es determinista) |
+| Equilibrio (3200 partidas IA contra IA) | 0 errores, 0 partidas atascadas, las cinco facciones entre 46,1 % y 53,0 % de victorias. Repetido tras los cambios de esta revisión: resultado idéntico partida a partida (el motor es determinista) |
 | Pruebas de interfaz (Playwright, Chromium) | Partidas completas con toques reales en móvil y con clics en escritorio, pantallas, guardado, deshacer y modo sin conexión: todo correcto |
 | Motor de Safari (WebKitGTK 2.52) | Partida completa contra el nivel Maestro sin errores. También: recarga a mitad de turno, sin conexión y actualización de versión. Con música y sonido, cinco turnos sin errores (28-12-2026) |
 | Firefox 162 de escritorio | Partida completa con música y sonido, sin errores (28-12-2026) |
@@ -389,7 +389,7 @@ Cristalia is a turn-based tactics duel on a 9 × 5 board. Every turn you get 5 a
 
    Si una partida no se puede migrar, el juego la aparta con un aviso y guarda una copia en
    `cristalia.save.rescue`.
-2. Si cambian reglas o cifras, ejecuta `npm run simulate -- --games 1024 --diff medium` y
+2. Si cambian reglas o cifras, ejecuta `npm run simulate -- --games 1600 --diff medium` y
    comprueba que todas las facciones siguen entre el 40 % y el 60 %.
 3. Para la web, publica `dist/`. Los jugadores verán «Actualizar» en el menú.
 4. Para las tiendas:
