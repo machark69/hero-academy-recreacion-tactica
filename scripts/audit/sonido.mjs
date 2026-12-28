@@ -209,9 +209,23 @@ async function screens() {
   const state = () => page.evaluate(() => window.__audio.ctx.state);
   check((await state()) === 'running', 'el audio está en marcha');
   await tap('[data-act="menu"]');
+  await tap('.pause [data-act="rules"]');
+  await tap('[data-act="done"]');
+  await waitReady(page);
+  check(!(await mood()).dim, 'y al volver de mirar las reglas');
+  await tap('[data-act="menu"]');
   await tap('[data-act="quit"]');
   check(mute.length === 0, `todos los botones suenan${mute.length ? `; mudos: ${mute.join(', ')}` : ''}`);
+  // Salir enseguida de volver, y nadie delante.
+  await page.evaluate(() => (window.__audio.wake(), window.__audio.sleep()));
+  await sleep(200);
+  check((await state()) === 'suspended', 'ocultar el juego lo calla aunque acabe de volver');
   await press('[data-act="settings"]');
+  const named = await page.$$eval('[role="switch"]', (l) => l.every((b) => b.getAttribute('aria-label') || b.getAttribute('aria-labelledby')));
+  check(named, 'todos los interruptores tienen nombre');
+  await page.evaluate(() => (window.__audio.touched -= 130_000));
+  await sleep(5300);
+  check((await state()) === 'suspended', 'a los dos minutos sin tocar nada, el audio se duerme');
   await press('[data-setting="sound"]');
   await press('[data-setting="music"]');
   await sleep(300);
@@ -221,6 +235,9 @@ async function screens() {
   const old = await open(site.url, { settings: { sound: false } });
   await old.press('[data-act="settings"]');
   check((await old.page.evaluate(() => window.__audio.ctx)) === null, 'quien ya tenía el sonido apagado no oye música al actualizar');
+  await old.press('[data-setting="music"]');
+  await sleep(300);
+  check((await old.page.evaluate(() => window.__audio.ctx?.state)) === 'running', 'y si la enciende, suena al momento');
   await old.browser.close();
 }
 

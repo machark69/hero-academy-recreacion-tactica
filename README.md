@@ -107,6 +107,8 @@ juego (*Cómo se juega*).
 | `npm run audit:tamanos` | 18 tamaños de 320 × 568 a 2560 × 1440, con giro: nada cortado, tapado ni fuera de los márgenes seguros |
 | `npm run audit:accesibilidad` | axe-core en todas las pantallas y diálogos, y recorrido con teclado (necesita `axe-core` en `NODE_PATH` o `AXE_PATH`) |
 | `npm run audit:sin-conexion` | Partida completa sin conexión con las cabeceras de `public/_headers`: 0 bloqueos de CSP |
+| `npm run audit:sonido` | Mide cada efecto y 15 minutos de música por mapa, y comprueba que todos los botones suenan y que la música sigue la partida |
+| `node scripts/escucha.mjs` | Genera una página para oír toda la música y los efectos, y anotar cuáles molestan |
 | `npm run audit:peso` | Peso de `dist/`: JS inicial ≤ 80 kB gzip, CSS ≤ 20 kB gzip, total ≤ 1,5 MB |
 | `npm run audit:lighthouse` | Lighthouse móvil, mediana de 3 pasadas (necesita `lighthouse`: `LIGHTHOUSE_BIN`) |
 

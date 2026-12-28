@@ -20,6 +20,9 @@ const DUCK: Partial<Record<Sfx, [number, number]>> = {
   crystalHit: [0.45, 0.3], hit: [0.6, 0.15], ko: [0.5, 0.35], aoe: [0.5, 0.3], quake: [0.5, 0.3], mortar: [0.5, 0.3], danger: [0.4, 0.6], turn: [0.6, 0.3],
 };
 
+/** Segundos sin tocar nada hasta que se duerme todo el audio, que también gasta batería. */
+const REST = 120;
+
 /** La música es fondo: a igual volumen elegido, bastante por debajo de los efectos. */
 const BED = 0.55;
 
@@ -91,7 +94,9 @@ class AudioEngine {
       this.fx.connect(master);
       this.band.connect(master);
       this.desk = { ctx, out: this.fx, noise: kit.noiseBuffer(ctx, 1.5) };
-      this.music = new kit.Music(ctx, this.band, () => (performance.now() - this.touched) / 1000, () => this.sleep());
+      const idle = () => (performance.now() - this.touched) / 1000;
+      this.music = new kit.Music(ctx, this.band, idle);
+      window.setInterval(() => ctx.state === 'running' && idle() > REST && this.sleep(), 5000);
     }
     this.fx!.gain.setTargetAtTime(this.st.sound ? this.st.volume : 0, ctx.currentTime, 0.01);
     this.band!.gain.setTargetAtTime(this.st.music ? this.st.musicVolume * BED : 0, ctx.currentTime, 0.05);
@@ -111,7 +116,8 @@ class AudioEngine {
 
   /** El juego no se ve o nadie lo toca: silencio de verdad, sin gastar batería. El siguiente toque lo despierta. */
   sleep(): void {
-    if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => undefined);
+    // Sin mirar el estado: puede haber un `resume` en camino, y ganaría.
+    void this.ctx?.suspend().catch(() => undefined);
   }
 
   /** Vuelve a verse el juego. Solo reanuda lo que ya sonaba: antes del primer toque no hay nada que despertar. */
@@ -125,14 +131,25 @@ class AudioEngine {
     if (this.st.music) this.music?.set(this.mood);
   }
 
+  /** Una muestra de música al cambiar su volumen. */
+  encore(): void {
+    if (this.st.music) this.music?.encore();
+  }
+
   play(name: Sfx): void {
     this.asked++;
     this.touched = performance.now();
     if (!this.st.sound || !this.desk || !this.kit || document.hidden) return;
     if (this.touched - (this.last.get(name) ?? -1000) < 40) return;
     this.last.set(name, this.touched);
-    if (this.ctx!.state !== 'running') void this.ctx!.resume().catch(() => undefined);
-    this.kit.sfx(this.desk, name, !this.st.music);
+    if (this.ctx!.state === 'running') return this.fire(name);
+    // Parado (una llamada, Siri, el reposo): suena al volver solo si es enseguida; si no, se juntarían todos de golpe.
+    const t = this.touched;
+    void this.ctx!.resume().then(() => performance.now() - t < 300 && this.fire(name)).catch(() => undefined);
+  }
+
+  private fire(name: Sfx): void {
+    this.kit!.sfx(this.desk!, name, !this.st.music);
     const d = DUCK[name];
     if (d) this.music?.duck(...d);
   }

@@ -73,7 +73,7 @@ class App implements AppApi {
     this.root.replaceChildren(el);
     this.screen = screen;
     // La partida pone su propio ambiente; al mirar las reglas a medias, el suyo sigue de fondo.
-    if (screen !== 'game') audio.feel(this.paused ? { dim: true } : { scene: 'menu', dim: false });
+    audio.feel(screen === 'game' ? { dim: false } : this.paused ? { dim: true } : { scene: 'menu', dim: false });
     if (screen !== 'menu') this.unreadable = false;
     this.trap();
     // Quien navega con el teclado sigue en el botón principal de la pantalla nueva.
@@ -335,8 +335,8 @@ window.addEventListener('keydown', app.onKey);
 window.addEventListener('pointerdown', app.onPointer, { passive: true });
 
 // Audio: se crea con el primer gesto y se reanuda en cada toque si el sistema lo pausó (llamadas, Siri, segundo plano).
-window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
-// Escape no cuenta como gesto para los navegadores.
+// Con el dedo, el gesto que vale es levantarlo, no apoyarlo; y Escape no cuenta como gesto.
+window.addEventListener('pointerup', () => audio.unlock(), { passive: true });
 window.addEventListener('keydown', (e) => e.key !== 'Escape' && audio.unlock());
 window.addEventListener('load', () => audio.load());
 document.addEventListener('visibilitychange', () => {

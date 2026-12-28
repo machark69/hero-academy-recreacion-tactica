@@ -1,6 +1,6 @@
 // La música: lee la partitura compás a compás y la programa un poco por delante. Se carga aparte, tras abrir el juego.
 import { MOOD, type Mood } from './mood';
-import { BAR, bar, PIECES, tempo } from './score';
+import { BAR, bar, MENU_BARS, PIECES, tempo } from './score';
 import { noiseBuffer, play, room, type Desk } from './synth';
 
 export { sfx } from './sfx';
@@ -8,9 +8,8 @@ export { limiter, noiseBuffer } from './synth';
 
 /** Cuánto por delante se programa, en segundos: de sobra para un tirón del móvil. */
 const AHEAD = 0.7;
-/** Sin tocar nada: a los 25 s calla la melodía y a los 2 min se duerme el audio, que también gasta batería. */
+/** Segundos sin tocar nada hasta que calla la melodía. */
 const STILL = 25;
-const SLEEP = 120;
 
 /** Aire de cada mapa: agua, viento de mar y hojas. Frecuencia, filtro, vaivén y volumen. */
 const AIR: Record<string, [BiquadFilterType, number, number, number]> = {
@@ -28,6 +27,8 @@ export class Music {
   private tone: BiquadFilterNode;
   /** Se aparta un momento con los golpes. */
   private aside: GainNode;
+  private hold = 0;
+  private depth = 1;
   private noise: AudioBuffer;
   private wet: ConvolverNode;
   private next = 0;
@@ -35,7 +36,7 @@ export class Music {
   private seed = 1;
   private timer = 0;
 
-  constructor(private ctx: BaseAudioContext, out: AudioNode, private idle: () => number, private doze: () => void = () => undefined) {
+  constructor(private ctx: BaseAudioContext, out: AudioNode, private idle: () => number) {
     this.tone = ctx.createBiquadFilter();
     this.tone.type = 'lowpass';
     this.tone.frequency.value = 9000;
@@ -52,9 +53,7 @@ export class Music {
   start(): void {
     if (this.timer) return;
     this.timer = window.setInterval(() => {
-      if (this.ctx.state !== 'running') return;
-      if (this.idle() > SLEEP) this.doze();
-      else this.pump(this.ctx.currentTime + AHEAD);
+      if (this.ctx.state === 'running') this.pump(this.ctx.currentTime + AHEAD);
     }, 200);
   }
 
@@ -71,7 +70,12 @@ export class Music {
     this.mood = m;
     const t = this.ctx.currentTime;
     if (m.scene !== was.scene || (m.scene === 'battle' && m.map !== was.map)) this.enter(t);
-    this.tone.frequency.setTargetAtTime(m.dim ? 700 : m.hush ? 2200 : 9000, t, 0.25);
+    this.tone.frequency.setTargetAtTime(m.dim ? 700 : m.hush && m.scene === 'battle' ? 2200 : 9000, t, 0.25);
+  }
+
+  /** Repite el tema del menú si ya se había acabado. */
+  encore(): void {
+    if (this.mood.scene === 'menu' && this.n > MENU_BARS) this.enter(this.ctx.currentTime);
   }
 
   private enter(t: number): void {
@@ -79,6 +83,10 @@ export class Music {
     this.stop = this.desk = null;
     const { scene, map } = this.mood;
     if (scene === 'off') return;
+    // Una escena nueva no espera a que pase el último golpe: el final tiene que oírse desde su primera nota.
+    this.hold = 0;
+    this.aside.gain.cancelScheduledValues(t);
+    this.aside.gain.setTargetAtTime(1, t, 0.05);
     const out = this.ctx.createGain();
     // El menú y la partida entran sin prisa; el final, a tiempo.
     out.gain.setValueAtTime(0, t);
@@ -124,6 +132,10 @@ export class Music {
   duck(level: number, hold: number): void {
     const p = this.aside.gain;
     const t = this.ctx.currentTime;
+    // Un golpe flojo no devuelve la música que uno más fuerte acaba de callar.
+    if (t < this.hold && level > this.depth) return;
+    this.hold = t + hold;
+    this.depth = level;
     p.cancelScheduledValues(t);
     p.setTargetAtTime(level, t, 0.03);
     p.setTargetAtTime(1, t + hold, 0.35);

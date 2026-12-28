@@ -81,3 +81,16 @@ describe('partida guardada', () => {
     expect(storage.loadGame()).toBeNull();
   });
 });
+
+describe('Ajustes de una versión sin música', () => {
+  const music = (raw: object) => {
+    storage.setItem('cristalia.settings.v1', JSON.stringify(raw));
+    return storage.loadSettings().music;
+  };
+  it('quien lo tenía en silencio, por el interruptor o a volumen cero, no se encuentra con música', () => {
+    expect(music({ sound: true, volume: 0.7 })).toBe(true);
+    expect(music({ sound: false })).toBe(false);
+    expect(music({ sound: true, volume: 0 })).toBe(false);
+    expect(music({ sound: false, music: true })).toBe(true);
+  });
+});

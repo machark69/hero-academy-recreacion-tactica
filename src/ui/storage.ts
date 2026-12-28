@@ -78,8 +78,8 @@ export function loadSettings(): Settings {
     return {
       sound: bool('sound'),
       volume: vol('volume'),
-      // Quien ya había apagado el sonido no debe encontrarse con música al actualizar.
-      music: typeof o.music === 'boolean' ? o.music : bool('sound'),
+      // Quien ya había apagado el sonido, o lo tenía a cero, no debe encontrarse con música al actualizar.
+      music: typeof o.music === 'boolean' ? o.music : bool('sound') && o.volume !== 0,
       musicVolume: vol('musicVolume'),
       fast: bool('fast'),
       firstTurnAp: sanitizeFirstTurnAp(o.firstTurnAp),

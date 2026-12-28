@@ -558,8 +558,10 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
       fill();
       save();
     };
-    if (on === 'sound') vol.onchange = () => audio.play('hit');
-    const sw = toggle(() => st[on], (v) => { st[on] = v; audio.apply(st); fill(); }, on);
+    // Al soltar, una muestra de lo que se acaba de ajustar.
+    vol.onchange = () => (on === 'sound' ? audio.play('hit') : audio.encore());
+    const sw = toggle(() => st[on], (v) => { st[on] = v; audio.apply(st); audio.unlock(); fill(); }, on);
+    sw.setAttribute('aria-label', on === 'sound' ? 'Sonido' : 'Música');
     return h('div', { class: 'channel', role: 'group' }, vol, sw);
   };
   const seg = h('div', { class: 'seg', role: 'group' });

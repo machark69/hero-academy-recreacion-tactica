@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cristalia · Escucha</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0; padding: 1.25rem 1rem 7rem; background: #1b2431; color: #eef0f2; font: 1rem/1.45 system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.05rem; margin: 2rem 0 0.25rem; color: #f2b33d; }
+p { margin: 0.25rem 0 0.75rem; color: #c9d0d8; }
+.r { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.625rem 0; border-top: 1px solid #343d4b; }
+.r > div { flex: 1 1 11rem; }
+.r small { display: block; color: #a3adba; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 0.8rem; border: 1px solid #5a677d; border-radius: 0.4rem; background: #2a3546; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #8fc4f5; outline-offset: 2px; }
+.p { min-width: 6rem; }
+.p.on, #copy { background: #f2b33d; border-color: #f2b33d; color: #161c26; }
+.v { display: flex; gap: 0.3rem; }
+.v button { padding: 0 0.6rem; font-size: 0.85rem; }
+.v button[aria-pressed='true'] { background: #eef0f2; color: #161c26; }
+footer { position: fixed; inset: auto 0 0; padding: 0.75rem 1rem; background: #141c28; border-top: 1px solid #343d4b; display: flex; gap: 0.75rem; justify-content: center; align-items: center; }
+textarea { width: 100%; box-sizing: border-box; height: 12rem; margin-top: 2rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Escucha de Cristalia</h1>
+<p>Toca «Oír» y marca lo que te parezca. Mejor en el móvil, con su altavoz y a un volumen normal. Al acabar, copia el resultado y pégaselo a Claude: solo se cambia lo que marques.</p>
+<h2>Música</h2>
+%%MUSICA%%
+%%SONIDOS%%
+<textarea id="out" hidden readonly aria-label="Resultado"></textarea>
+</main>
+<footer><span id="count" role="status"></span><button id="copy">Copiar resultado</button></footer>
+<script>
+%%KIT%%
+const MOODS = %%AMBIENTES%%;
+const VOTES = %%VOTOS%%;
+const KEY = 'cristalia.escucha';
+const all = (s) => [...document.querySelectorAll(s)];
+const out = document.getElementById('out');
+let votes = {};
+let ctx, desk, music, on = null;
+try { votes = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento: no se recuerda */ }
+
+function paint() {
+  for (const b of all('.v button')) b.setAttribute('aria-pressed', votes[b.dataset.id] === b.dataset.v);
+  document.getElementById('count').textContent = `${Object.keys(votes).length} de ${all('.v').length}`;
+}
+
+function ready() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const end = kit.limiter(ctx);
+    const bus = (v) => {
+      const g = ctx.createGain();
+      g.gain.value = v;
+      g.connect(end);
+      return g;
+    };
+    // Los mismos volúmenes con los que llega el juego.
+    desk = { ctx, out: bus(0.7), noise: kit.noiseBuffer(ctx, 1.5) };
+    music = new kit.Music(ctx, bus(0.33), () => 0);
+  }
+  return ctx.resume();
+}
+
+function stop() {
+  music.halt();
+  if (on) {
+    on.classList.remove('on');
+    on.textContent = 'Oír';
+  }
+  on = null;
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.v) {
+    if (votes[b.dataset.id] === b.dataset.v) delete votes[b.dataset.id];
+    else votes[b.dataset.id] = b.dataset.v;
+    try { localStorage.setItem(KEY, JSON.stringify(votes)); } catch { /* sin almacenamiento */ }
+    paint();
+  } else if (b.dataset.s) {
+    await ready();
+    kit.sfx(desk, b.dataset.s, true);
+  } else if (b.dataset.m) {
+    await ready();
+    const same = on === b;
+    stop();
+    if (same) return;
+    on = b;
+    b.classList.add('on');
+    b.textContent = 'Parar';
+    music.start();
+    music.set({ scene: 'battle', map: 'vado', team: 'alba', heat: 0, threat: false, edge: false, hush: false, dim: false, ...MOODS[b.dataset.m] });
+  } else {
+    const list = (v) => Object.keys(votes).filter((k) => votes[k] === v).map((k) => `- ${k}`).join('\n') || '- nada';
+    out.value = VOTES.map((v) => `${v}:\n${list(v)}`).join('\n\n');
+    out.hidden = false;
+    out.select();
+    try {
+      await navigator.clipboard.writeText(out.value);
+      b.textContent = 'Copiado';
+    } catch {
+      b.textContent = 'Selecciona y copia';
+    }
+    out.scrollIntoView();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !ctx) return;
+  stop();
+  ctx.suspend();
+});
+paint();
+</script>
+</body>
+</html>

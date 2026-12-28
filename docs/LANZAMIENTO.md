@@ -25,7 +25,9 @@ La prueba cerrada de Google Play encaja en ese tiempo.
 | Tests del motor y la IA | Todos pasan; el motor tiene 100 % de cobertura en líneas, ramas, funciones y sentencias |
 | Equilibrio (1024 partidas IA contra IA) | 0 errores, 0 partidas atascadas, todas las facciones entre 47,7 % y 52,1 % de victorias. Repetido tras los cambios de esta revisión: resultado idéntico partida a partida (el motor es determinista) |
 | Pruebas de interfaz (Playwright, Chromium) | Partidas completas con toques reales en móvil y con clics en escritorio, pantallas, guardado, deshacer y modo sin conexión: todo correcto |
-| Motor de Safari (WebKitGTK 2.52) | Partida completa contra el nivel Maestro sin errores. También: recarga a mitad de turno, sin conexión y actualización de versión |
+| Motor de Safari (WebKitGTK 2.52) | Partida completa contra el nivel Maestro sin errores. También: recarga a mitad de turno, sin conexión y actualización de versión. Con música y sonido, cinco turnos sin errores (28-12-2026) |
+| Firefox 162 de escritorio | Partida completa con música y sonido, sin errores (28-12-2026) |
+| Sonido | Medido, no escuchado: niveles, picos, 15 minutos seguidos por mapa y coste. Que guste lo tiene que decir una persona, con `node scripts/escucha.mjs` |
 | Accesibilidad (axe-core, WCAG 2.2 AA) | 41 pantallas y diálogos, 0 fallos |
 | Lighthouse (móvil y escritorio) | 100 en rendimiento, accesibilidad, buenas prácticas y SEO |
 | Cabeceras de seguridad (CSP) | Partida completa con la política estricta de `public/_headers`: 0 bloqueos |
@@ -40,7 +42,7 @@ iPhone y en un Android reales; la lista está en [Antes de publicar](#antes-de-p
 ### Propiedad intelectual
 
 Cristalia reproduce las **mecánicas** de *Hero Academy*: tablero, economía de 5 acciones, mano y
-bolsa, KO, revivir y pisotear. Todo lo demás es original: nombres, facciones, arte, sonido,
+bolsa, KO, revivir y pisotear. Todo lo demás es original: nombres, facciones, arte, música, sonido,
 textos y mapas. Las mecánicas de juego no suelen estar protegidas por derechos de autor. Los
 nombres comerciales, el arte y los textos sí lo están, y las tiendas rechazan las apps que
 imitan a otras (directriz 4.1 del App Store) o que usan marcas ajenas. Por eso:
@@ -58,6 +60,12 @@ imitan a otras (directriz 4.1 del App Store) o que usan marcas ajenas. Por eso:
   [EUIPO](https://euipo.europa.eu/eSearch/), [OEPM](https://consultas2.oepm.es/LocalizadorWeb/)
   y [USPTO](https://tmsearch.uspto.gov/). Usar en la tienda el nombre completo «Cristalia: Duelo
   Táctico» ayuda a distinguirlo.
+- **Música y arte hechos con ayuda de IA.** La partitura, los instrumentos y los dibujos son código
+  de este repositorio, sin muestras ni melodías ajenas, y su historial está en git. Aun así, en
+  muchos países no está claro quién tiene los derechos de lo que se crea con IA: pregúntalo en la
+  misma consulta y revisa si la tienda te pide declararlo.
+- **No hay archivo de licencia.** Con el repositorio público, eso significa «todos los derechos
+  reservados», pero cualquiera puede leer el código. Decide si lo haces privado antes de vender.
 - Si vas a cobrar o el juego crece, conviene que un abogado de propiedad intelectual lo revise.
   Esta guía no es asesoramiento legal.
 
@@ -347,6 +355,8 @@ Cristalia is a turn-based tactics duel on a 9 × 5 board. Every turn you get 5 a
 
 - [ ] **Correo de contacto** en `public/privacidad.html`: sustituye el párrafo que sigue a cada
       marca `CONTACTO`, en español y en inglés. Usa un buzón nuevo, no el tuyo personal.
+- [ ] **Escucha** de la música y los sonidos en un móvil, con su altavoz: `node scripts/escucha.mjs`
+      genera la página y anota lo que molesta.
 - [ ] **Versión** en `package.json`. Se muestra en *Ajustes → Acerca de*. Para las tiendas,
       súbela también en Android (`versionCode`/`versionName`) y en iOS (*Version*/*Build*).
 - [ ] **Búsqueda de marca** de «Cristalia» (ver [Propiedad intelectual](#propiedad-intelectual)).

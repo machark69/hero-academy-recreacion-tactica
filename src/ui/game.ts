@@ -199,7 +199,6 @@ export class GameView implements Stage {
 
     this.boardEl.addEventListener('pointerdown', (e) => {
       this.lastPointer = e.pointerType || 'mouse';
-      audio.unlock();
     });
     this.boardEl.addEventListener('click', (e) => {
       const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
@@ -646,14 +645,14 @@ export class GameView implements Stage {
     this.feel();
   }
 
-  /** Mi cristal en peligro, para avisar una sola vez al entrar en él. */
-  private threat = false;
+  /** Mi cristal en peligro, para avisar una sola vez al entrar en él; nulo hasta la primera mirada. */
+  private threat: boolean | null = null;
 
   private feel(): void {
     if (this.s.winner !== null) return;
     const m = moodOf(this.s, this.handOwner());
     audio.feel(m);
-    if (m.threat && !this.threat && this.save0.mode === 'ai') audio.play('danger');
+    if (m.threat && this.threat === false && this.save0.mode === 'ai') audio.play('danger');
     this.threat = !!m.threat;
   }
 
@@ -1791,6 +1790,7 @@ export class GameView implements Stage {
       b.onclick = () => {
         flip();
         audio.apply(st);
+        audio.unlock();
         audio.play(on() ? 'on' : 'off');
         this.app.saveSettings();
         paint();

@@ -60,7 +60,13 @@ src/
                    decide qué se ve con «reducir movimiento».
     art.ts         Iconos, objetos, casillas, cristales (tres fases de grietas) y logotipo.
     text.ts        Bloques de información (estadísticas, habilidades, casillas).
-    audio.ts       Efectos sintetizados con Web Audio API.
+    audio.ts       La mesa de sonido: canales de música y efectos, arranque tras el primer toque y
+                   silencio al ocultar el juego. Lo demás se carga aparte (`import()`):
+    score.ts       La partitura, solo datos: qué notas suenan en cada compás según la partida.
+    synth.ts       Los instrumentos (Web Audio, sin grabaciones), la sala y el limitador.
+    music.ts       Programa la partitura un poco por delante y cambia de ambiente.
+    sfx.ts         Las recetas de los efectos.
+    mood.ts        De la partida al ambiente: quién juega, quién va herido, qué cristal peligra.
     storage.ts     Guardado automático y ajustes (localStorage, con memoria de respaldo).
                    Cada partida guardada lleva `SAVE_VERSION`; al abrirla se migra
                    (`MIGRATIONS`) y se valida. Si es ilegible se aparta en
@@ -77,7 +83,8 @@ scripts/
   store-assets.mjs Iconos, gráfico destacado y capturas para las tiendas (`npm run store`).
   audit/           Comprobaciones repetibles de la interfaz (ver § 10): palabras, jerarquía,
                    «solo toco lo que late», movimiento, tamaños, accesibilidad, sin conexión,
-                   peso y Lighthouse.
+                   sonido, peso y Lighthouse.
+  escucha.mjs      Página para oír toda la música y los efectos y anotar cuáles molestan.
 public/            privacidad.html, licencias.txt (fuentes OFL), _headers (CSP y caché para
                    Netlify/Cloudflare Pages), manifest e iconos.
 vite.config.ts     Build con `base: './'` y plugin que genera `sw.js` con todo precacheado
@@ -250,7 +257,7 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar»
    mientras la mano guía señala: una sola pista a la vez.
 5. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
    tablero hacia el jugador activo.
-6. **Pausa**: seguir, sonido, velocidad y pistas (sobre pizarra si están encendidos,
+6. **Pausa**: seguir, sonido, música, velocidad y pistas (sobre pizarra si están encendidos,
    sobre papel y cruzados por una barra si no), cómo se juega (libro), registro (lista), salir y rendirse. Lo destructivo solo
    vive aquí y es lo menos vistoso de la bandeja: una bandera roja sobre papel.
 7. **Resultado**: «Victoria» con tres figuras y ascuas doradas, o «Derrota» con la capitana propia;
@@ -258,7 +265,7 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar»
 8. **Cómo se juega**: cinco tarjetas ilustradas de 8 palabras o menos y el álbum de las 20
    figuras (nombre y frase; el epíteto, los rasgos y los números están en su hoja). La hoja de
    cada figura y de cada objeto, y las reglas completas, están a un toque.
-9. **Ajustes**: sonido, volumen, pistas, rápido, ver peligro, girar tablero, acciones del primer
+9. **Ajustes**: sonido y música (cada uno con su volumen), pistas, rápido, ver peligro, girar tablero, acciones del primer
    turno y borrar la partida guardada. *Acerca de*: versión, privacidad y licencias.
 
 Diálogos: empezar una partida nueva con otra guardada y borrar la guardada piden confirmación; si
@@ -296,14 +303,14 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 ## 9. Criterios de "terminado"
 
 - [x] `npm run build` y `npm run build:native` sin errores ni avisos de TypeScript.
-- [x] Tests en verde (274; motor: 100 % de líneas, ramas, funciones y sentencias).
+- [x] Tests en verde (284; motor: 100 % de líneas, ramas, funciones y sentencias).
 - [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (1024 partidas, 47,7–52,1 %; ver `BALANCE.md`). El rediseño no toca motor ni IA: `git diff main -- src/engine src/ai` sale vacío.
 - [x] Partidas completas jugadas con Playwright y toques reales, en móvil y escritorio, contra la IA y a dos jugadores (`npm run e2e`).
 - [x] Funciona sin conexión tras la primera carga y con la política de seguridad de `_headers`: partida entera, 0 bloqueos (`audit:sin-conexion`). Instalable (manifest + iconos).
 - [x] Guardado automático: recargar la página permite continuar la partida (`npm run e2e`).
 - [x] Accesibilidad: axe-core sin infracciones en 87 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil: 99 en rendimiento y 100 en accesibilidad, buenas prácticas y SEO.
 - [x] De 320 × 568 a 2560 × 1440 y girando: 18 tamaños, 252 comprobaciones, nada se corta ni se sale.
-- [x] Peso: JS inicial 76,6 kB gzip (tope 80), CSS 14,4 kB gzip (tope 20), `dist/` 888 kB (tope 1,5 MB).
+- [x] Peso: JS inicial 76,4 kB gzip (tope 80), CSS 14,4 kB gzip (tope 20), `dist/` 904 kB (tope 1,5 MB).
 - [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (medido en la v1.0; no repetido tras el rediseño).
 - [x] Preparado para publicar: política de privacidad, licencias, cabeceras de seguridad, build nativo y recursos de tienda (ver `LANZAMIENTO.md`).
 
@@ -358,8 +365,45 @@ para Lighthouse, de `LIGHTHOUSE_BIN` o del `PATH`, con el Chrome de `CHROME_PATH
 | `npm run audit:tamanos` | 18 tamaños y sus giros: nada cortado, fuera de márgenes seguros ni solapado. |
 | `npm run audit:accesibilidad` | axe-core en pantallas, diálogos y estados, y recorrido con teclado. |
 | `npm run audit:sin-conexion` | Con las cabeceras de `_headers` y sin red: partida completa, licencias y 0 bloqueos de la política de seguridad. |
+| `npm run audit:sonido` | Mide los 57 efectos y 15 minutos de música por mapa, comprueba que cada botón suena y que la música sigue una partida real. Detecta averías, no si gusta. |
 | `npm run audit:peso` | JS inicial, CSS y `dist/` frente a sus topes. |
 | `npm run audit:lighthouse` | Lighthouse móvil, mediana de tres pasadas, con sus umbrales. |
 
 `scripts/audit/capturas.mjs` saca las capturas de revisión (móvil, tableta y escritorio) y
 `lamina.ts` la lámina de siluetas.
+
+## 12. Música y sonido
+
+Todo es original y se sintetiza al momento: no hay grabaciones, muestras ni melodías de terceros.
+Un solo motivo, **re-la-sol-do**, recorre el juego. El menú lo canta entero; la victoria por fin lo
+resuelve en do mayor; la derrota lo dice al revés. Los efectos con nota usan la misma escala.
+
+**La música**
+
+| Lo que pasa | Lo que cambia |
+|---|---|
+| Mapa | Escala, tempo y ambiente: agua (Vado), mar y campana (Faro), gotas (Jardín) |
+| Tu equipo | Instrumento: metal (Alba), agua con vibrato (Marea), yunque (Forja), cuerda (Espinas) |
+| Hay heridos · ha caído un cristal | Entra el tambor · entra la figura rítmica |
+| Tu cristal, a un tercio de vida o menos | Latido y roce de semitono |
+| El del rival, a un tercio o menos | La figura sube de octava |
+| Turno del rival | Calla la melodía y se cierra el brillo |
+| Ventana abierta · nadie toca en 25 s · en 2 min | Se aparta · calla la melodía · se duerme el audio |
+| Golpe · cristal roto | Baja un instante · calla dos segundos |
+
+De cada tres vueltas, una es solo para respirar. Las capas cambian al empezar un compás.
+
+**Los efectos.** Cada uno contesta a una pregunta y tiene siempre su señal visible: se puede jugar
+en silencio.
+
+| Pregunta | Sonidos | Lo que se ve |
+|---|---|---|
+| ¿Me ha hecho caso? | tocar, elegir, abrir, cerrar, encender, «¿seguro?», no se puede | el botón se hunde, la ventana, el cambio |
+| ¿A quién le toca? | tu turno (agudo), el rival (grave), sin acciones | el rótulo, las gemas, «Terminar» en dorado |
+| ¿Qué ha pasado? | 10 armas, impacto, cura, estados, caída, empujón, casilla especial… | la animación, la cifra, el icono |
+| ¿Voy bien? | golpe al cristal, cristal roto, tu cristal peligra, final | las grietas, el marcador, el resultado |
+
+Mudos a propósito: el fin de turno y el de partida en el motor (los cantan el rótulo y la pantalla
+del resultado), pasar el ratón y los toques mientras juega el rival. Un botón sin sonido propio
+suena a «clic», así que ninguno queda mudo por olvido. `tests/score.test.ts` exige que todo suceso
+nuevo del motor suene o se apunte aquí.
