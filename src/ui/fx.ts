@@ -484,7 +484,7 @@ export class Fx {
       }
       case 'ko': {
         st.updateUnit(e.unit, { ko: true, hp: 0 });
-        this.float(e.x, e.y, '', 'ko', 120, -this.st.cell * 0.2, IC.dizzy);
+        this.float(e.x, e.y, '', 'ko', 120, -this.st.cell * 0.2, IC.skull);
         this.sfx('ko');
         await this.wait(300);
         break;

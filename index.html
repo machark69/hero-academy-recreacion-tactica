@@ -15,8 +15,13 @@
     <title>Cristalia</title>
   </head>
   <body>
-    <main id="app"></main>
-    <noscript>Cristalia necesita JavaScript para funcionar.</noscript>
+    <main id="app">
+      <!-- Carga: se ve hasta que se monta la primera pantalla, que reemplaza todo el contenido. -->
+      <div class="splash" style="position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; background: radial-gradient(circle at 50% 42%, #4a6079, #27364a 46%, #141c28)">
+        <img src="./icons/favicon.svg" width="112" height="112" alt="" />
+        <noscript><p style="margin-top: 16px; color: #eef0f2">Cristalia necesita JavaScript para funcionar.</p></noscript>
+      </div>
+    </main>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

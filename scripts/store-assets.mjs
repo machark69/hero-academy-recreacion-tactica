@@ -195,9 +195,9 @@ async function brand() {
   mkdirSync('store', { recursive: true });
   const { ctx, page } = await open({ width: 1024, height: 1024 }, 1);
   const logo = await page.evaluate(() => document.querySelector('.logo-gem')?.outerHTML ?? '');
-  const bg = 'radial-gradient(circle at 50% 34%, #fff4d9, #ffd98a 46%, #ffc83d 78%, #f5a623)';
+  const bg = 'radial-gradient(circle at 50% 40%, #8496ab, #4a6079 42%, #27364a 78%, #141c28)';
   const icon = (size) => `<div style="width:${size}px;height:${size}px;background:${bg};display:flex;align-items:center;justify-content:center">
-      <div style="width:${size * 0.72}px;height:${size * 0.72}px;filter:drop-shadow(0 ${size * 0.03}px 0 rgba(43,26,61,.28))">${logo.replace('class="logo-gem"', 'width="100%" height="100%"')}</div></div>`;
+      <div style="width:${size * 0.72}px;height:${size * 0.72}px;filter:drop-shadow(0 ${size * 0.03}px 0 rgba(20,28,40,.5))">${logo.replace('class="logo-gem"', 'width="100%" height="100%"')}</div></div>`;
   for (const size of [1024, 512]) {
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<body style="margin:0">${icon(size)}</body>`);
@@ -214,9 +214,9 @@ async function brand() {
     document.body.innerHTML = `<div style="position:fixed;inset:0;overflow:hidden">${sky}
       <div style="position:absolute;left:54px;top:92px;display:flex;align-items:center;gap:18px">
         <div style="width:108px;height:108px;flex:none">${logo.replace('class="logo-gem"', 'width="100%" height="100%"')}</div>
-        <div style="font-family:var(--display);font-weight:800;font-size:104px;line-height:1;color:#2b1a3d;text-shadow:0 5px 0 #fff">Cristalia</div>
+        <div style="font-family:var(--display);font-weight:900;font-size:82px;letter-spacing:.05em;text-transform:uppercase;line-height:1;color:#f4f6f8;text-shadow:0 3px 0 #a9b6c6,0 6px 0 #6d7d92">Cristalia</div>
       </div>
-      <div style="position:absolute;left:62px;top:232px;font-family:var(--display);font-weight:800;font-size:40px;line-height:1.12;color:#2b1a3d">Duelo de figuras<br>por turnos</div>
+      <div style="position:absolute;left:62px;top:232px;font-family:var(--display);font-weight:900;font-size:38px;line-height:1.12;color:#d9dee5">Duelo táctico<br>por turnos</div>
       <div class="hill" style="--hw:184px;position:absolute;right:14px;bottom:0;width:610px">${heroes}</div></div>`;
     for (const el of document.querySelectorAll('.hill .hero')) el.style.animation = 'none';
   }, logo);

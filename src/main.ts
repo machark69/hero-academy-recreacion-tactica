@@ -63,7 +63,7 @@ class App implements AppApi {
     const depth: Record<ScreenName, number> = { menu: 0, rules: 1, settings: 1, pick: 1, setup: 2, game: 3 };
     el.classList.add(depth[screen] >= depth[this.screen] ? 'fwd' : 'back');
     // La primera pantalla no se funde desde la nada (ver `.screen.boot`).
-    if (!this.root.firstChild) el.classList.add('boot');
+    if (this.root.querySelector('.splash')) el.classList.add('boot');
     this.root.replaceChildren(el);
     this.screen = screen;
     if (screen !== 'menu') this.trap();

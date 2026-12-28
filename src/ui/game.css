@@ -156,9 +156,9 @@
 
 /* Casillas especiales: la misma piedra, teñida. Valen en el tablero, en las tarjetas y en las reglas. */
 .t-power {
-  --tile: #bd9085;
-  --tile2: #bd9085;
-  --tile-d: #82564c;
+  --tile: #b0705f;
+  --tile2: #b0705f;
+  --tile-d: #713a2d;
 }
 
 .t-armor {
@@ -186,9 +186,9 @@
 }
 
 .t-deploy.own1 {
-  --tile: #c3aeab;
-  --tile2: #c3aeab;
-  --tile-d: #94706b;
+  --tile: #cbbdc0;
+  --tile2: #cbbdc0;
+  --tile-d: #96787c;
 }
 
 /* El rebaje del emblema en la losa y su canto iluminado. */
@@ -287,6 +287,15 @@
 .cell .ticon svg {
   width: 100%;
   height: 100%;
+}
+
+/* Con una figura encima, el emblema se apaga: que no parezca parte de ella. */
+.cell.busy .ticon {
+  opacity: 0.28;
+}
+
+.cell.busy .dep-arrow {
+  animation: none;
 }
 
 .dep-arrow {
@@ -431,25 +440,39 @@
 }
 
 /*
- * El equipo: medallones en fila por el borde derecho de la losa, de abajo arriba, enteras y dentro de
- * la casilla. Caben tres en losas grandes, dos en las medianas y una en las pequeñas (siempre las últimas);
- * cuáles son todas, al tocar la figura.
+ * El equipo: medallones a la espalda de la figura, de abajo arriba; delante lleva el arma. Caben tres en
+ * losas grandes, dos en las medianas y uno en las pequeñas (siempre los últimos); cuáles son todos, al
+ * tocar la figura. Los estados van encima, en el mismo lado, y si los hay quitan sitio al equipo.
  */
 .piece .gear {
-  right: 1%;
-  bottom: 15%;
+  left: -1%;
+  bottom: 14%;
   display: flex;
   flex-direction: column-reverse;
   gap: 0.0625rem;
-  width: 27%;
+  width: 25%;
 }
 
-.piece .gear i:nth-last-child(n + 4) {
+.piece.left .gear {
+  left: auto;
+  right: -1%;
+}
+
+/* Caída, la cabeza queda abajo y de ese lado: los medallones suben. */
+.piece.ko .gear {
+  top: 0;
+  bottom: auto;
+}
+
+.piece .gear i:nth-last-child(n + 4),
+.piece:has(.status i) .gear i:nth-last-child(n + 3),
+.piece.ko .gear i:nth-last-child(n + 3),
+.piece:has(.status i + i) .gear i:nth-last-child(n + 2) {
   display: none;
 }
 
 .game[data-cells='m'] .piece .gear {
-  width: 31%;
+  width: 28%;
 }
 
 .game[data-cells='m'] .piece .gear i:nth-last-child(n + 3) {
@@ -457,22 +480,35 @@
 }
 
 .game[data-cells='s'] .piece .gear {
-  bottom: 12%;
-  width: 38%;
+  width: 34%;
+}
+
+.game[data-cells='s'] .piece:not(.ko) .gear {
+  bottom: 20%;
+}
+
+.game[data-cells='s'] .piece .fn {
+  bottom: 20%;
+  width: 32%;
+  padding: 0.0625rem;
 }
 
 .game[data-cells='s'] .piece .gear i:nth-last-child(n + 2) {
   display: none;
 }
 
-/* Los estados, arriba a la izquierda. */
 .piece .status {
-  left: -4%;
+  left: -1%;
   top: -2%;
   display: flex;
   flex-direction: column;
-  gap: 4%;
-  width: 28%;
+  gap: 0.0625rem;
+  width: 27%;
+}
+
+.piece.left .status {
+  left: auto;
+  right: -1%;
 }
 
 .piece .gear i,
@@ -482,7 +518,7 @@
   border: 0.0625rem solid var(--ink);
   border-radius: 50%;
   background: #b8c0ca;
-  padding: 8%;
+  padding: 0.0625rem;
 }
 
 .piece .status i {
@@ -495,45 +531,85 @@
   height: 100%;
 }
 
-/* Caída: chispas dando vueltas; parpadean cuando está a punto de desaparecer. */
+/* La función de la casilla ocupada: una plaquita con su emblema en blanco, a los pies y del lado del arma. */
+.piece .fn {
+  position: absolute;
+  right: 0;
+  bottom: 14%;
+  width: 24%;
+  aspect-ratio: 1;
+  padding: 0.0938rem;
+  border: 0.0625rem solid var(--ink);
+  border-radius: 18%;
+  background: var(--tile-d);
+}
+
+.piece.left .fn {
+  right: auto;
+  left: 0;
+}
+
+.piece .fn:empty {
+  display: none;
+}
+
+.piece .fn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.piece .fn path {
+  fill: #fff;
+  stroke: none;
+}
+
+.piece .fn .cut,
+.piece .fn .lip {
+  display: none;
+}
+
+/* Caída: el reloj de arena dice cuánto le queda; en su último turno va casi vacío y parpadea. */
 .piece .dz {
   position: absolute;
   left: 34%;
-  top: 4%;
+  top: 2%;
   width: 32%;
   height: 32%;
-  color: var(--sun);
+  padding: 0.125rem;
+  border: 0.0625rem solid var(--ink);
+  border-radius: 50%;
+  background: var(--slate);
+  color: #eef0f2;
   opacity: 0;
 }
 
 .piece .dz svg {
+  display: block;
   width: 100%;
   height: 100%;
-  stroke: var(--ink);
-  stroke-width: 0.0938rem;
-  paint-order: stroke;
 }
 
 .piece.ko .dz {
   opacity: 1;
-  animation: dz-spin 2.4s linear infinite;
 }
 
 .piece.ko.exp .dz {
-  animation:
-    dz-spin 2.4s linear infinite,
-    blink 0.6s steps(2) infinite;
+  color: var(--sun);
 }
 
-@keyframes dz-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.piece.ko.exp .dz svg {
+  animation: blink 0.9s steps(2) infinite;
+}
+
+.piece:not(.exp) .dz .last,
+.piece.exp .dz .full {
+  display: none;
 }
 
 @keyframes blink {
   50% {
-    opacity: 0.2;
+    opacity: 0.4;
   }
 }
 
@@ -646,7 +722,8 @@
 
 .hlc.attack svg,
 .hlc.heal svg,
-.hlc.item svg {
+.hlc.item svg,
+.hlc.nolos svg {
   display: none;
 }
 
@@ -657,8 +734,9 @@
 }
 
 .hlc.nolos::after {
-  background: repeating-linear-gradient(135deg, rgba(150, 33, 28, 0.35) 0 0.25rem, transparent 0.25rem 0.5625rem);
-  border: var(--bw) dashed var(--p1d);
+  inset: 2%;
+  background: repeating-linear-gradient(135deg, rgba(150, 33, 28, 0.85) 0 0.25rem, rgba(28, 35, 48, 0.3) 0.25rem 0.5625rem);
+  border: 0.125rem dashed var(--p1d);
 }
 
 .hlc.threat::after {
@@ -702,6 +780,14 @@
 
 .htag.item svg {
   background: var(--mora);
+}
+
+/* Al alcance, pero sin visión: informa, no invita a tocar. */
+.htag.nolos svg {
+  width: 34%;
+  height: 34%;
+  background: var(--slate);
+  animation: none;
 }
 
 @keyframes tag-bob {
@@ -2223,7 +2309,7 @@
   .hlc::after,
   .htag svg,
   .target-ring,
-  .piece.ko .dz,
+  .piece.ko .dz svg,
   .confetti,
   .idle .cue,
   .thinking i,

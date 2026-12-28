@@ -6,8 +6,17 @@ import { planTurn } from '../src/ai/ai';
 import { abilityLines, CAST, GUIDE_RIVAL, itemFacts, itemTarget, leaderOf } from '../src/ui/cast';
 import { guideGame, GUIDE_MAP, hintSeed, rivalSeed } from '../src/ui/guide';
 import { ITEMS } from '../src/engine';
+import { itemSVG } from '../src/ui/art';
 
 const words = (t: string) => t.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+
+describe('Dibujos de los ítems', () => {
+  it('cada ítem tiene el suyo, bien formado y sin repetir', () => {
+    const art = ITEMS.map((i) => itemSVG(i.id));
+    for (const a of art) expect(a).not.toMatch(/undefined|NaN/);
+    expect(new Set(art).size).toBe(ITEMS.length);
+  });
+});
 
 describe('Elenco', () => {
   it('cada unidad tiene epíteto, tres rasgos y una frase corta', () => {

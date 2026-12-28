@@ -636,19 +636,19 @@
 }
 
 .minimap i.power {
-  background: #bd9085;
+  background: #8c2f22;
 }
 
 .minimap i.armor {
-  background: #91a8bf;
+  background: #3f6390;
 }
 
 .minimap i.ward {
-  background: #a599bb;
+  background: #8a63d2;
 }
 
 .minimap i.assault {
-  background: #c4a26c;
+  background: #e3b04b;
 }
 
 .chips {

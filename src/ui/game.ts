@@ -46,17 +46,18 @@ interface Pending {
 const key = (x: number, y: number) => `${x},${y}`;
 
 const STATUS_ICONS = {
-  poison: '<svg viewBox="0 0 20 20"><path d="M10 3 Q15.5 10 15.5 12.8 A5.5 5.5 0 0 1 4.5 12.8 Q4.5 10 10 3Z" fill="#8fe36b"/></svg>',
-  weak: '<svg viewBox="0 0 20 20"><path d="M5 15 L8.5 11.5 M11.5 8.5 L15 5" stroke="#ff9d9d" stroke-width="2.6" stroke-linecap="round"/><path d="M4 11.5 L8.5 16" stroke="#ff9d9d" stroke-width="2" stroke-linecap="round"/></svg>',
-  shell: '<svg viewBox="0 0 20 20"><path d="M10 16 L3.5 8.5 Q10 1.5 16.5 8.5Z" fill="#ffd6e0"/><path d="M10 16 L7 6 M10 16 L10 5 M10 16 L13 6" stroke="#141018" stroke-width="1"/></svg>',
-  scroll: '<svg viewBox="0 0 20 20"><rect x="5" y="4" width="10" height="12" rx="2" fill="#f4e4bc"/><path d="M7 8H13M7 11H13" stroke="#7a5a2a" stroke-width="1.5"/></svg>',
+  poison: '<svg viewBox="0 0 20 20"><path d="M10 1.5 Q16.5 9 16.5 12.6 A6.5 6 0 0 1 3.5 12.6 Q3.5 9 10 1.5Z" fill="#8fe36b" stroke="#161c26"/><path d="M10 1.5 Q16.5 9 16.5 12.6 A6.5 6 0 0 1 10 18.6 Z" fill="#4f9a35"/></svg>',
+  // Espada rota y flecha hacia abajo.
+  weak: '<svg viewBox="0 0 20 20" stroke="#161c26" stroke-width=".9" stroke-linejoin="round"><path d="M4.4 11 V5.4 L6.4 7 L8.6 3 V11 H11 V13.4 H8 V18 H5 V13.4 H2 V11 Z" fill="#e4eaf0"/><path d="M12.6 3 H16.4 V10 H19 L14.5 16.4 L10 10 H12.6 Z" fill="#ff7d72"/></svg>',
+  shell: itemSVG('marea_concha'),
+  scroll: itemSVG('alba_pergamino'),
 };
 
 /** Con las pistas activas, cuánto se espera sin tocar nada antes de sugerir una jugada. */
 const HINT_AFTER_MS = 6000;
 
 /** Icono de cada tipo de casilla resaltada. */
-const HL_ICON: Record<string, string> = { move: IC.step, attack: IC.sword, heal: IC.heart, deploy: IC.drop, item: IC.spark };
+const HL_ICON: Record<string, string> = { move: IC.step, attack: IC.sword, heal: IC.heart, deploy: IC.drop, item: IC.spark, nolos: IC.noeye };
 
 export class GameView implements Stage {
   readonly root: HTMLElement;
@@ -360,6 +361,12 @@ export class GameView implements Stage {
     return { dc: (b.c - a.c) * k, dr: (b.r - a.r) * k };
   }
 
+  /** Giro de las flechas de despliegue, que se dibujan hacia la derecha: apuntan al rival en el tablero y en la ficha. */
+  private arrowTurn(owner: PlayerId): string {
+    const f = this.forward(owner);
+    return `rotate(${Math.round((Math.atan2(f.dr, f.dc) * 180) / Math.PI)}deg)`;
+  }
+
   /** Orienta la figura y su mirada: hacia el rival o, si se indica, hacia una casilla. */
   private face(el: HTMLElement, owner: PlayerId, from?: { x: number; y: number }, to?: { x: number; y: number }): void {
     let dx: number;
@@ -416,12 +423,8 @@ export class GameView implements Stage {
     for (const [k, el] of this.cellEls) {
       const [x, y] = k.split(',').map(Number);
       el.style.transform = this.tl(x, y);
-      // Las flechas de despliegue apuntan al campo de batalla.
       const arrow = el.querySelector<HTMLElement>('.ticon[data-owner]');
-      if (arrow) {
-        const f = this.forward(Number(arrow.dataset.owner) as PlayerId);
-        arrow.style.transform = `rotate(${Math.round((Math.atan2(f.dr, f.dc) * 180) / Math.PI)}deg)`;
-      }
+      if (arrow) arrow.style.transform = this.arrowTurn(Number(arrow.dataset.owner) as PlayerId);
     }
     for (const u of this.s.units) {
       const el = this.unitEls.get(u.id);
@@ -519,7 +522,8 @@ export class GameView implements Stage {
       h('div', { class: 'hp' }, h('i'), h('b')),
       h('div', { class: 'gear' }),
       h('div', { class: 'status' }),
-      h('div', { class: 'dz', html: IC.dizzy }),
+      h('div', { class: 'fn' }),
+      h('div', { class: 'dz', html: IC.sand }),
     );
     el.style.setProperty('--team', TEAM_COLORS[u.owner]);
     this.decorate(el, u);
@@ -557,6 +561,15 @@ export class GameView implements Stage {
       clear(st);
       for (const f of flags) st.append(h('i', { html: STATUS_ICONS[f] }));
     }
+    // La figura tapa el emblema de su casilla: su función se repite en pequeño a sus pies.
+    const { kind } = cellAt(this.s.mapId, u.x, u.y);
+    const fn = el.querySelector<HTMLElement>('.fn')!;
+    const mark = kind === 'plain' || kind === 'deploy' ? '' : kind;
+    if ((fn.dataset.k ?? '') !== mark) {
+      fn.dataset.k = mark;
+      fn.className = `fn t-${mark}`;
+      fn.innerHTML = tileIcon(mark || 'plain', null);
+    }
     const exp = u.ko && u.owner === this.s.current && u.koTurn < this.s.turn;
     el.classList.toggle('exp', exp);
   }
@@ -590,6 +603,10 @@ export class GameView implements Stage {
         el.remove();
         this.unitEls.delete(id);
       }
+    }
+    for (const [k, el] of this.cellEls) {
+      const [x, y] = k.split(',').map(Number);
+      el.classList.toggle('busy', !!unitAt(this.s, x, y));
     }
     for (const c of this.s.crystals) {
       let el = this.crystalEls.get(c.id);
@@ -799,6 +816,7 @@ export class GameView implements Stage {
     this.pending = null;
     this.hover = null;
     this.targets.clear();
+    this.noSight = [];
     this.endConfirm = false;
     if (a.type === 'end' && this.save0.mode === 'local') this.revealed = false;
     this.persist();
@@ -1059,7 +1077,7 @@ export class GameView implements Stage {
       m.style.left = `${c.x - this.cell / 2}px`;
       m.style.top = `${c.y - this.cell / 2}px`;
       m.style.width = m.style.height = `${this.cell}px`;
-      if (a.dmg > 0) m.append(h('div', { class: `num${a.ko ? ' ko' : ''}` }, `−${a.dmg}`, a.ko ? h('span', { class: 'kx', html: IC.dizzy }) : null));
+      if (a.dmg > 0) m.append(h('div', { class: `num${a.ko ? ' ko' : ''}` }, `−${a.dmg}`, a.ko ? h('span', { class: 'kx', html: IC.skull }) : null));
       if (a.heal > 0) m.append(h('div', { class: 'num heal' }, `+${a.heal}`));
       this.marksEl.append(m);
       const u = a.crystal ? undefined : unitAt(this.s, a.x, a.y);
@@ -1077,8 +1095,8 @@ export class GameView implements Stage {
     const el = h('div', { class: `hlc ${cls}`, html: HL_ICON[kind] ?? '' });
     el.style.transform = this.tl(x, y);
     this.hlEl.append(el);
-    // Atacar, curar o usar un objeto recae sobre una ficha: la insignia va por encima para que no la tape.
-    if (kind === 'attack' || kind === 'heal' || kind === 'item') {
+    // Atacar, curar, usar un objeto o no tener visión recae sobre una ficha: la insignia va por encima para que no la tape.
+    if (['attack', 'heal', 'item', 'nolos'].includes(kind)) {
       const tag = h('div', { class: `htag ${kind}`, html: HL_ICON[kind] });
       tag.style.transform = this.tl(x, y);
       this.tagsEl.append(tag);
@@ -1426,6 +1444,7 @@ export class GameView implements Stage {
       const cell = cellAt(s.mapId, x, y);
       if (cell.kind !== 'plain') {
         const head = quiet(tileBlock(cell.kind, cell.owner));
+        if (cell.kind === 'deploy' && cell.owner !== null) head.querySelector<SVGElement>('.tobj')!.style.transform = this.arrowTurn(cell.owner);
         head.append(moreBtn());
         this.infoEl.append(head, sheet(h('div', { class: 'ability' }, TILE_INFO[cell.kind].more)));
         return;
@@ -1500,7 +1519,7 @@ export class GameView implements Stage {
         { class: 'pv-nums' },
         dmg ? h('b', { class: 'd' }, `−${dmg}`) : null,
         heal ? h('b', { class: 'hh' }, `+${heal}`) : null,
-        kos ? h('span', { class: 'k', html: IC.dizzy }) : null,
+        kos ? h('span', { class: 'k', html: IC.skull }) : null,
         pv.preview.win ? h('span', { class: 'w', html: IC.spark }) : null,
       ),
     );
