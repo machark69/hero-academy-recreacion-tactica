@@ -328,6 +328,12 @@ const app = new App();
 app.goMenu();
 watchVisibility();
 window.addEventListener('popstate', app.onBack);
+// Mantener pulsado Intro no cuenta como segundo toque: no debe confirmar solo lo que pide confirmación.
+window.addEventListener('keydown', (e) => {
+  if (!e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
 window.addEventListener('keydown', app.onKey);
 window.addEventListener('pointerdown', app.onPointer, { passive: true });
 

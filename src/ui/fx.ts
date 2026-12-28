@@ -52,7 +52,14 @@ export class Fx {
   /** Cuándo saltaron los últimos destellos. */
   private flares: number[] = [];
 
+  private stopped = false;
+
   constructor(private st: Stage) {}
+
+  /** Se salió o se rindió: lo que quede por contar de la jugada ni se ve ni se oye. */
+  stop(): void {
+    this.stopped = true;
+  }
 
   /** Sin sacudidas ni lluvias de partículas. */
   private get calm(): boolean {
@@ -91,10 +98,6 @@ export class Fx {
 
   private sfx(name: Sfx): void {
     audio.play(name);
-  }
-
-  private posFromTransform(el: HTMLElement): string {
-    return el.style.transform;
   }
 
   private translateFor(x: number, y: number): string {
@@ -232,7 +235,7 @@ export class Fx {
 
   /** Recorre el camino casilla a casilla; un tramo de más de una casilla es un salto por encima de lo que haya. */
   private async moveAlong(el: HTMLElement, path: { x: number; y: number }[]): Promise<void> {
-    let from = this.posFromTransform(el);
+    let from = el.style.transform;
     const half = this.st.cell / 2;
     for (let i = 1; i < path.length; i++) {
       const a0 = path[i - 1];
@@ -327,7 +330,7 @@ export class Fx {
     await this.wait(REACH);
   }
 
-  private lightning(from: { x: number; y: number }, to: { x: number; y: number }, color = '#9fd8ff'): void {
+  private lightning(from: { x: number; y: number }, to: { x: number; y: number }): void {
     const a = this.st.center(from.x, from.y);
     const b = this.st.center(to.x, to.y);
     const pts: string[] = [];
@@ -342,7 +345,7 @@ export class Fx {
     const H = this.st.fxLayer.clientHeight;
     const wrap = document.createElement('div');
     wrap.className = 'boltline';
-    wrap.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="7" stroke-linejoin="round" opacity="0.45"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+    wrap.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts.join(' ')}" fill="none" stroke="#9fd8ff" stroke-width="7" stroke-linejoin="round" opacity="0.45"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
     this.st.fxLayer.append(wrap);
     wrap.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: this.ms(380) }).onfinish = () => wrap.remove();
   }
@@ -419,7 +422,7 @@ export class Fx {
   async play(events: GameEvent[]): Promise<void> {
     this.blow = null;
     this.st.boardEl.style.setProperty('--hold', `${this.ms(HOLD)}ms`);
-    for (let i = 0; i < events.length; i++) {
+    for (let i = 0; i < events.length && !this.stopped; i++) {
       await this.one(events[i], events[i + 1]);
     }
   }

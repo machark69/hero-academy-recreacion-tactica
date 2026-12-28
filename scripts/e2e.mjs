@@ -7,16 +7,7 @@
 // Requiere el paquete `playwright` con Chromium instalado (npx playwright install chromium).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = require('playwright'));
-} catch {
-  console.error('Falta Playwright: npm i -D playwright && npx playwright install chromium');
-  process.exit(2);
-}
+import { chromium, fixture, open, sleep, waitReady } from './audit/lib.mjs';
 
 const OUT = 'screenshots';
 mkdirSync(OUT, { recursive: true });
@@ -37,8 +28,6 @@ async function startPreview() {
   });
   return proc;
 }
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Player {
   constructor(page, touch, name) {
@@ -334,6 +323,58 @@ async function checkScreens({ name, viewport, touch }) {
   return { name: `${name} (pantallas, guardado, deshacer${offline ? ', sin conexión' : ''})`, errors };
 }
 
+/** Los instantes en que la partida ya cambió pero la pantalla aún cuenta lo anterior: final de turno largo, rendirse y revancha. */
+async function turnEdges() {
+  const errors = [];
+  const save = JSON.parse(fixture('partida-media.json'));
+  // Veneno en todo el equipo que va a jugar: el cambio de turno dura más de un segundo.
+  for (const u of save.state.units) if (u.owner !== save.state.current) Object.assign(u, { poison: 2, poisonDmg: 50 });
+  const game = async (o) => {
+    const g = await open(BASE, { settings: { sound: true }, save: { ...save, ...o } });
+    await g.press('[data-act="continue"]');
+    return g;
+  };
+  const endTurn = async (g) => {
+    await waitReady(g.page);
+    await g.press('[data-act="end"]');
+    await sleep(500);
+    await g.press('[data-act="end"]');
+  };
+  {
+    const g = await game({ mode: 'local', ai: [false, false] });
+    await sleep(800);
+    await g.press('[data-act="reveal"]');
+    await endTurn(g);
+    await g.press('[data-act="menu"]');
+    if ((await g.page.evaluate(() => window.__cristalia.overlay())) === 'pause') errors.push('Entre turnos se abre la pausa: se rendiría el otro jugador');
+    await g.browser.close();
+  }
+  const g = await game({});
+  await endTurn(g);
+  const after = await g.page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const tap = (act) => document.querySelector(`[data-act="${act}"]`).click();
+    tap('menu');
+    tap('surrender');
+    await wait(480);
+    tap('surrender');
+    await wait(350); // lo que ya estaba en el aire
+    const heard = [];
+    const play = window.__audio.play.bind(window.__audio);
+    window.__audio.play = (n) => (heard.push(n), play(n));
+    await wait(1500);
+    return heard;
+  });
+  if (after.length) errors.push(`Tras rendirse siguen sonando golpes: ${after}`);
+  const games = () => g.page.evaluate(() => JSON.parse(localStorage.getItem('cristalia.settings.v1')).games);
+  const n = await games();
+  await g.press('[data-act="rematch"]');
+  await waitReady(g.page);
+  if ((await games()) !== n + 1) errors.push('La revancha no cuenta como partida');
+  await g.browser.close();
+  return { name: 'finales de turno, rendirse y revancha', errors: [...errors, ...g.errors] };
+}
+
 let BASE = process.argv[2];
 let preview = null;
 if (!BASE) {
@@ -346,6 +387,7 @@ const DESK = { width: 1440, height: 900 };
 const ALL = [
   ['movil', () => checkScreens({ name: 'movil', viewport: PHONE, touch: true })],
   ['escritorio', () => checkScreens({ name: 'escritorio', viewport: DESK, touch: false })],
+  ['finales', turnEdges],
   ['movil-vs-ia', () => playGame({ name: 'movil-vs-ia', viewport: PHONE, touch: true, mode: 'ai', factions: ['alba', 'forja'], map: 'vado', difficulty: 'medium' })],
   ['escritorio-2j', () => playGame({ name: 'escritorio-2j', viewport: DESK, touch: false, mode: 'local', factions: ['marea', 'espinas'], map: 'faro', difficulty: 'medium' })],
 ];

@@ -42,18 +42,12 @@ export function gesture(root: Element): void {
 
 /**
  * Da vida a las figuras de un contenedor: cada cierto tiempo, una al azar parpadea o hace su gesto.
- * Devuelve la función que lo detiene.
+ * Se para solo cuando el contenedor sale de la página.
  */
-export function enliven(container: Element, every = 720): () => void {
-  if (reducedMotion()) return () => undefined;
-  // Si el contenedor sale de la página (se cambió de pantalla), deja de animar solo.
-  let seen = false;
+export function enliven(container: Element, every = 720): void {
+  if (reducedMotion()) return;
   const timer = window.setInterval(() => {
-    if (!container.isConnected) {
-      if (seen) window.clearInterval(timer);
-      return;
-    }
-    seen = true;
+    if (!container.isConnected) return window.clearInterval(timer);
     if (document.visibilityState !== 'visible') return;
     const figs = [...container.querySelectorAll('.pup')].filter((p) => !p.closest('.st-ko, .st-hurt, .st-attack'));
     if (!figs.length) return;
@@ -61,5 +55,4 @@ export function enliven(container: Element, every = 720): () => void {
     if (Math.random() < 0.55) blink(fig);
     else gesture(fig);
   }, every);
-  return () => window.clearInterval(timer);
 }

@@ -10,7 +10,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Attrs |
       if (k === 'html') el.innerHTML = String(v);
       else if (k === 'class') el.className = String(v);
       else if (k === 'style' && typeof v === 'object') {
-        // setProperty admite variables CSS (--team…), que Object.assign ignora.
+        // setProperty admite variables CSS (--i…), que Object.assign ignora.
         for (const [prop, val] of Object.entries(v as Record<string, string>)) {
           if (val === undefined || val === null) continue;
           if (prop.startsWith('--')) el.style.setProperty(prop, String(val));

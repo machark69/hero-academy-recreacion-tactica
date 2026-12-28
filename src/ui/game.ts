@@ -9,7 +9,7 @@ import { AiClient } from '../ai/client';
 import { DIFFICULTIES } from '../ai/levels';
 import { audio } from './audio';
 import { moodOf } from './mood';
-import { IC, STATUS_ICONS, TILE_INFO, crystalPhase, crystalSVG, figureHTML, itemSVG, pedestalSVG, portraitSVG, TEAM_COLORS, TEAM_NAMES, tileIcon, tileSVG } from './art';
+import { IC, STATUS_ICONS, TILE_INFO, crystalPhase, crystalSVG, figureHTML, itemSVG, pedestalSVG, portraitSVG, TEAM_NAMES, tileIcon, tileSVG } from './art';
 import { CAST, itemShort, leaderOf } from './cast';
 import { clear, h, sleep, tk, tooSoon } from './dom';
 import { Fx, type Pose, type Stage } from './fx';
@@ -84,7 +84,6 @@ export class GameView implements Stage {
   private focusCell = { x: 0, y: 2 };
   private fx: Fx;
   private ro: ResizeObserver;
-  private stopLife: (() => void) | null = null;
   /** Plan sugerido para lo que queda de turno (guía y pistas); se descarta cuando el tablero cambia. */
   private hintPlan: Action[] | null = null;
   private hintFor: GameState | null = null;
@@ -187,8 +186,6 @@ export class GameView implements Stage {
         const c = cellAt(this.s.mapId, x, y);
         const cls = ['cell', `t-${c.kind}`, (x + y) % 2 ? 'alt' : ''];
         if (c.kind === 'deploy' && c.owner !== null) cls.push(`own${c.owner}`);
-        if (x <= 2) cls.push('side0');
-        if (x >= 6) cls.push('side1');
         if (crystalAt(this.s, x, y)) cls.push('crystal-cell');
         const el = h('div', { class: cls.join(' '), 'data-x': x, 'data-y': y, role: 'button', tabindex: -1 });
         if (c.kind !== 'plain') el.append(h('span', { class: 'ticon', 'data-owner': c.kind === 'deploy' && c.owner !== null ? c.owner : undefined, html: tileIcon(c.kind, c.owner) }));
@@ -292,16 +289,13 @@ export class GameView implements Stage {
     this.updateRoving();
   }
 
-  /** Si el foco se perdió al redibujar, lo devuelve al control equivalente. */
+  /** Si el foco se perdió al redibujar, lo devuelve al control equivalente; con teclado, si ya no existe, al tablero. */
   private restoreFocus(): void {
     const a = document.activeElement as HTMLElement | null;
     if (!this.focusKey || this.overlayEl || (a && a !== document.body && a.isConnected)) return;
-    let el: HTMLElement | null = null;
-    if (this.focusKey === 'cell') el = this.cellEls.get(key(this.focusCell.x, this.focusCell.y)) ?? null;
-    else {
-      const [kind, v] = this.focusKey.split(':');
-      el = this.root.querySelector<HTMLElement>(kind === 'act' ? `[data-act="${v}"]` : `[data-hand="${v}"]`);
-    }
+    const [kind, v] = this.focusKey.split(':');
+    let el = kind === 'cell' ? null : this.root.querySelector<HTMLElement>(kind === 'act' ? `[data-act="${v}"]` : `[data-hand="${v}"]`);
+    if (kind === 'cell' || this.lastPointer === 'keyboard') el ??= this.cellEls.get(key(this.focusCell.x, this.focusCell.y)) ?? null;
     if (el && !(el as HTMLButtonElement).disabled) el.focus({ preventScroll: true });
   }
 
@@ -309,15 +303,15 @@ export class GameView implements Stage {
     parent.append(this.root);
     this.layout(true);
     this.syncAll();
-    this.stopLife = enliven(this.piecesEl);
+    enliven(this.piecesEl);
     requestAnimationFrame(() => void this.startTurn(true));
   }
 
   dispose(): void {
     this.disposed = true;
     this.epoch++;
+    this.fx.stop();
     this.ro.disconnect();
-    this.stopLife?.();
     this.ai.dispose();
     window.removeEventListener('keydown', this.onKey);
     clearTimeout(this.endTimer);
@@ -534,7 +528,6 @@ export class GameView implements Stage {
       h('div', { class: 'fn' }),
       h('div', { class: 'dz', html: IC.sand }),
     );
-    el.style.setProperty('--team', TEAM_COLORS[u.owner]);
     const bar = h('div', { class: 'hp' }, h('i'), h('b'));
     this.bars.set(u.id, bar);
     this.barsEl.append(bar);
@@ -623,7 +616,6 @@ export class GameView implements Stage {
       let el = this.crystalEls.get(c.id);
       if (!el) {
         el = h('div', { class: `piece crystal p${c.owner}` }, h('div', { class: 'body' }));
-        el.style.setProperty('--team', TEAM_COLORS[c.owner]);
         this.crystalEls.set(c.id, el);
         this.piecesEl.append(el);
       }
@@ -955,7 +947,6 @@ export class GameView implements Stage {
     const f = factionDef(this.s.players[p].faction);
     const gems = h('span', { class: 'bn-gems', html: IC.gem.repeat(Math.max(0, this.s.ap)) });
     const b = h('div', { class: `banner p${p}`, role: 'status', 'aria-label': text }, h('div', { class: 'bn' }, tk(portraitSVG(leaderOf(f.id), p), 'bn-por'), gems));
-    b.style.setProperty('--team', TEAM_COLORS[p]);
     this.root.append(b);
     const inner = b.firstElementChild as HTMLElement;
     const frames: Keyframe[] = reducedMotion()
@@ -1028,7 +1019,7 @@ export class GameView implements Stage {
       // Con la pausa abierta, la IA espera.
       while (live() && this.overlayEl?.dataset.kind === 'pause') await sleep(120);
       if (!live()) return;
-      if (this.s.winner !== null || this.s.current !== this.currentAi()) break;
+      if (this.s.winner !== null || !this.save0.ai[this.s.current]) break;
       const act: Action = isLegal(this.s, a) ? a : { type: 'end' };
       await this.showAiIntent(act);
       if (!live()) return;
@@ -1047,7 +1038,7 @@ export class GameView implements Stage {
       await sleep(260 * this.speed);
     }
     if (!live()) return;
-    if (this.s.winner === null && this.save0.ai[this.s.current] && this.s.current === this.currentAi()) {
+    if (this.s.winner === null && this.save0.ai[this.s.current]) {
       const res = applyAction(this.s, { type: 'end' });
       this.s = res.state;
       this.persist();
@@ -1057,12 +1048,6 @@ export class GameView implements Stage {
     this.busy = false;
     this.syncAll();
     void this.startTurn();
-  }
-
-  private currentAiCache: PlayerId | null = null;
-  private currentAi(): PlayerId {
-    if (this.currentAiCache === null) this.currentAiCache = this.save0.ai[1] ? 1 : 0;
-    return this.currentAiCache;
   }
 
   /** Muestra brevemente qué va a hacer la IA (origen y destino). */
@@ -1087,6 +1072,7 @@ export class GameView implements Stage {
     await sleep(520 * this.speed);
     this.boardEl.classList.remove('intent');
     clear(this.hlEl);
+    clear(this.tagsEl);
   }
 
   // ───────────── Render: tablero ─────────────
@@ -1739,6 +1725,7 @@ export class GameView implements Stage {
       const r = this.overlayReturn;
       this.overlayReturn = null;
       if (r && r.isConnected && !(r as HTMLButtonElement).disabled) r.focus({ preventScroll: true });
+      else this.restoreFocus();
     }
   }
 
@@ -1756,7 +1743,6 @@ export class GameView implements Stage {
       'curtain',
       'curtain',
     );
-    ov.style.setProperty('--team', TEAM_COLORS[p]);
     this.syncAll();
     // Solo el botón revela la mano, y no enseguida: un doble toque en «Terminar turno» no debe
     // mostrar la mano del otro jugador.
@@ -1777,7 +1763,8 @@ export class GameView implements Stage {
 
   /** Pausa: «Seguir» es el botón principal; los ajustes son iconos y lo destructivo queda al fondo. */
   private showPause(): void {
-    if (this.overlayEl || this.s.winner !== null) return;
+    // Entre dos jugadores, al terminar el turno ya manda el otro: hasta su cortina no hay pausa, o se rendiría quien no la abrió.
+    if (this.overlayEl || this.s.winner !== null || (this.save0.mode === 'local' && !this.revealed)) return;
     audio.play('open');
     const st = this.app.settings;
     const toggle = (act: string, label: string, on: () => boolean, flip: () => void, icon: string) => {
@@ -1869,11 +1856,10 @@ export class GameView implements Stage {
 
   private surrender(): void {
     if (this.s.winner !== null) return;
-    const loser: PlayerId = this.save0.mode === 'local' ? this.s.current : this.save0.ai[0] ? 1 : 0;
-    const s: GameState = { ...this.s, winner: other(loser), winReason: 'surrender', ap: 0 };
-    this.s = s;
+    this.s = { ...this.s, winner: other(this.handOwner()), winReason: 'surrender', ap: 0 };
     // Abandona cualquier turno de la IA o animación en curso.
     this.epoch++;
+    this.fx.stop();
     this.thinkEl?.remove();
     this.thinkEl = null;
     this.aiThinking = false;
@@ -1945,7 +1931,7 @@ export class GameView implements Stage {
       audio.play(table.hidden ? 'close' : 'open');
       statsBtn.setAttribute('aria-expanded', String(!table.hidden));
     };
-    const ov = this.openOverlay(
+    this.openOverlay(
       h(
         'div',
         { class: `modal result ${win ? 'win' : 'lose'}` },
@@ -1958,7 +1944,6 @@ export class GameView implements Stage {
       ),
       'result',
     );
-    ov.style.setProperty('--team', TEAM_COLORS[w]);
     this.cheer(w);
   }
 }

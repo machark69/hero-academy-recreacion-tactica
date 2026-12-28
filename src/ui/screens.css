@@ -56,7 +56,6 @@
 .screen.settings .startbar,
 .screen.setup .startbar {
   padding-top: 1.875rem;
-  background: none;
 }
 
 /* La lista sigue: se funde a oscuro al llegar al pie. */
@@ -382,7 +381,6 @@
   border-radius: calc(var(--r) * 0.6);
   background: #1c2736;
   color: var(--paper);
-  font-family: var(--display);
   font-weight: 700;
   font-size: clamp(1rem, 4.6vmin, 1.5rem);
   line-height: 1.1;
@@ -599,7 +597,6 @@
 }
 
 .mapcard b {
-  font-family: var(--display);
   font-size: 0.95rem;
   line-height: 1.1;
 }
@@ -675,7 +672,6 @@
   min-height: 2.875rem;
   padding: 0 1.2225rem;
   border-radius: var(--r);
-  font-family: var(--display);
   font-weight: 900;
   font-size: 1rem;
 }
@@ -820,7 +816,6 @@
 }
 
 .how p {
-  font-family: var(--display);
   line-height: 1.1;
   font-weight: 900;
   font-size: 1.12rem;
@@ -895,7 +890,6 @@
 }
 
 .acard b {
-  font-family: var(--display);
   font-size: 1.05rem;
   line-height: 1.1;
 }
@@ -975,7 +969,6 @@
 
 .sheet .epi {
   color: var(--ink);
-  font-family: var(--display);
   font-weight: 900;
   font-size: 1.1rem;
 }
@@ -1057,7 +1050,6 @@
 
 .setting > b {
   flex: 1 1 auto;
-  font-family: var(--display);
   font-size: 1.08rem;
 }
 
@@ -1169,7 +1161,6 @@
   border: var(--bw) solid var(--ink);
   border-radius: var(--r);
   box-shadow: 0 0.1875rem 0 var(--edge);
-  font-family: var(--display);
   font-weight: 900;
   font-size: 1.05rem;
   background: #fff;
@@ -1465,14 +1456,6 @@
 @media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   .rules .screen-inner {
     max-width: 66rem;
-  }
-  .album {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    max-width: none;
-  }
-  .acard,
-  .acard:nth-child(5) {
-    grid-column: auto;
   }
   .acard b {
     font-size: 1.25rem;

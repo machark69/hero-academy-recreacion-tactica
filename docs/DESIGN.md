@@ -308,7 +308,7 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 - [x] Partidas completas jugadas con Playwright y toques reales, en móvil y escritorio, contra la IA y a dos jugadores (`npm run e2e`).
 - [x] Funciona sin conexión tras la primera carga y con la política de seguridad de `_headers`: partida entera, 0 bloqueos (`audit:sin-conexion`). Instalable (manifest + iconos).
 - [x] Guardado automático: recargar la página permite continuar la partida (`npm run e2e`).
-- [x] Accesibilidad: axe-core sin infracciones en 87 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil: 99 en rendimiento y 100 en accesibilidad, buenas prácticas y SEO.
+- [x] Accesibilidad: axe-core sin infracciones en 90 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil: 99 en rendimiento y 100 en accesibilidad, buenas prácticas y SEO.
 - [x] De 320 × 568 a 2560 × 1440 y girando: 18 tamaños, 252 comprobaciones, nada se corta ni se sale.
 - [x] Peso: JS inicial 76,4 kB gzip (tope 80), CSS 14,4 kB gzip (tope 20), `dist/` 904 kB (tope 1,5 MB).
 - [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (medido en la v1.0; no repetido tras el rediseño).

@@ -295,6 +295,41 @@ for (const [label, viewport] of [['móvil', VIEWPORTS.movil], ['escritorio', VIE
   console.log('    teclado revisado');
 }
 
+// El foco no se pierde cuando desaparece el botón pulsado, y mantener Intro no confirma lo que pide confirmación.
+{
+  const onBoard = (page) => page.evaluate(() => !!document.activeElement?.closest('.cell'));
+  const local = JSON.parse(save);
+  Object.assign(local, { mode: 'local', ai: [false, false] });
+  const { browser, page } = await open(srv.url, { viewport: VIEWPORTS.escritorio, save: local });
+  await page.focus('[data-act="continue"]');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-act="reveal"]:not([disabled])');
+  await page.focus('[data-act="reveal"]');
+  await page.keyboard.press('Enter');
+  await waitReady(page);
+  await settle(page);
+  check(await onBoard(page), 'teclado: tras la cortina, el foco pasa al tablero');
+  await page.focus('[data-hand="1"]');
+  await page.keyboard.press('Enter');
+  await page.focus('[data-act="discard"]');
+  await page.keyboard.press('Enter');
+  await waitReady(page);
+  await settle(page);
+  check(await onBoard(page), 'teclado: tras devolver una ficha, el foco pasa al tablero');
+  const turn = () => page.evaluate(() => window.__cristalia.state().turn);
+  const t = await turn();
+  await page.focus('[data-act="end"]');
+  await page.keyboard.down('Enter');
+  await sleep(500);
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.down('Enter');
+    await sleep(33);
+  }
+  await page.keyboard.up('Enter');
+  check((await turn()) === t, 'teclado: mantener Intro no termina el turno con acciones sin gastar');
+  await browser.close();
+}
+
 // De abrir el juego a estar jugando solo con el teclado: dos pulsaciones de Intro.
 {
   const { browser, page } = await open(srv.url, { viewport: VIEWPORTS.escritorio, settings: FIRST_RUN });

@@ -4,7 +4,7 @@ import { AP_PER_TURN, EROSION_STEP, EROSION_TURN, FACTIONS, factionDef, HAND_SIZ
 import type { PlayerId } from '../engine';
 import { DIFFICULTIES, type Difficulty } from '../ai/levels';
 import { audio, type Sfx } from './audio';
-import { crystalSVG, IC, itemSVG, logoSVG, pedestalSVG, portraitSVG, ROLE_NAMES, TEAM_COLORS, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
+import { crystalSVG, IC, itemSVG, logoSVG, pedestalSVG, portraitSVG, ROLE_NAMES, TEAM_NAMES, TILE_INFO, tileIcon } from './art';
 import { CAST, itemShort, leaderOf } from './cast';
 import { h, tk } from './dom';
 import { enliven } from './life';
@@ -186,7 +186,7 @@ export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; 
   enliven(stage, 1100);
   const root = h(
     'div',
-    { class: `screen pick p${o.team}`, 'data-screen': 'pick', style: { '--team': TEAM_COLORS[o.team] } },
+    { class: `screen pick p${o.team}`, 'data-screen': 'pick' },
     topbar(`Equipo ${TEAM_NAMES[o.team].toLowerCase()}`, o.onBack, iconButton('more', IC.sliders, 'Más opciones', tap(() => o.onMore(cur), 'open')), true),
     stage,
     picks,
@@ -233,109 +233,51 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
   root.insertAdjacentHTML('afterbegin', skyHTML());
   root.append(inner);
 
-  const factionRow = (p: 0 | 1, allowRandom: boolean) => {
-    const row = h('div', { class: `frow p${p}`, role: 'group', 'aria-label': `Equipo ${TEAM_NAMES[p].toLowerCase()}` });
-    const render = () => {
-      const hadFocus = row.contains(document.activeElement);
-      const opts = [...FACTIONS.map((f) => f.id), ...(allowRandom ? ['random'] : [])];
-      row.replaceChildren(
-        ...opts.map((id) => {
-          const sel = choice.factions[p] === id;
-          const name = id === 'random' ? 'Al azar' : factionDef(id).name;
-          return h(
-            'button',
-            {
-              class: `fopt${sel ? ' sel' : ''}`,
-              'data-faction': `${p}:${id}`,
-              'aria-pressed': String(sel),
-              onclick: () => {
-                audio.play('select');
-                choice.factions[p] = id;
-                render();
-              },
-            },
-            tk(id === 'random' ? DICE : portraitSVG(leaderOf(id), p), 'tk'),
-            h('b', null, name),
-          );
-        }),
-      );
-      if (hadFocus) row.querySelector<HTMLElement>('.sel')?.focus();
-    };
-    render();
-    return row;
-  };
-
-  const chips = <T extends string | number>(items: { id: T; name: string; desc?: string }[], get: () => T, set: (v: T) => void, attr: string, label: string) => {
-    const wrap = h('div', { class: 'chips', role: 'group', 'aria-label': label });
-    const render = () => {
-      const hadFocus = wrap.contains(document.activeElement);
-      wrap.replaceChildren(
-        ...items.map((it) =>
-          h(
-            'button',
-            {
-              class: `chip${get() === it.id ? ' sel' : ''}`,
-              'aria-pressed': String(get() === it.id),
-              title: it.desc,
-              [`data-${attr}`]: String(it.id),
-              onclick: () => {
-                audio.play('select');
-                set(it.id);
-                render();
-              },
-            },
-            it.name,
-          ),
-        ),
-      );
-      if (hadFocus) wrap.querySelector<HTMLElement>('.sel')?.focus();
-    };
-    render();
-    return wrap;
-  };
-
-  const maps = h('div', { class: 'maps', role: 'group', 'aria-label': 'Mapa' });
-  const renderMaps = () => {
-    const hadFocus = maps.contains(document.activeElement);
-    maps.replaceChildren(
-      ...[...MAPS.map((m) => ({ id: m.id, name: m.name })), { id: 'random', name: 'Al azar' }].map((m) =>
-        h(
-          'button',
-          {
-            class: `mapcard m-${m.id}${choice.mapId === m.id ? ' sel' : ''}`,
-            'data-map': m.id,
-            'aria-pressed': String(choice.mapId === m.id),
-            onclick: () => {
-              audio.play('select');
-              choice.mapId = m.id;
-              renderMaps();
-            },
-          },
-          m.id === 'random' ? tk(DICE, 'tk dice') : minimap(m.id),
-          h('b', null, m.name),
-        ),
-      ),
+  /** Un grupo de botones del que se elige uno. */
+  const choices = <T extends string | number>(
+    group: { cls: string; label: string; attr: string },
+    items: { id: T; name: string; cls: string; desc?: string; art?: HTMLElement; key?: string }[],
+    get: () => T,
+    set: (v: T) => void,
+  ) => {
+    const btns = items.map((it) =>
+      h('button', { class: it.cls, title: it.desc, [`data-${group.attr}`]: it.key ?? it.id, onclick: () => { audio.play('select'); set(it.id); paint(); } }, it.art, it.art ? h('b', null, it.name) : it.name),
     );
-    if (hadFocus) maps.querySelector<HTMLElement>('.sel')?.focus();
+    const paint = () =>
+      btns.forEach((b, i) => {
+        const on = items[i].id === get();
+        b.classList.toggle('sel', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    paint();
+    return h('div', { class: group.cls, role: 'group', 'aria-label': group.label }, btns);
   };
-  renderMaps();
+  const RANDOM = { id: 'random', name: 'Al azar' };
+  const factionRow = (p: 0 | 1, allowRandom: boolean) =>
+    choices(
+      { cls: `frow p${p}`, label: `Equipo ${TEAM_NAMES[p].toLowerCase()}`, attr: 'faction' },
+      [...FACTIONS, ...(allowRandom ? [RANDOM] : [])].map(({ id, name }) => ({ id, name, cls: 'fopt', key: `${p}:${id}`, art: tk(id === 'random' ? DICE : portraitSVG(leaderOf(id), p), 'tk') })),
+      () => choice.factions[p],
+      (id) => (choice.factions[p] = id),
+    );
+  const maps = choices(
+    { cls: 'maps', label: 'Mapa', attr: 'map' },
+    [...MAPS, RANDOM].map(({ id, name }) => ({ id, name, cls: `mapcard m-${id}`, art: id === 'random' ? tk(DICE, 'tk dice') : minimap(id) })),
+    () => choice.mapId,
+    (id) => (choice.mapId = id),
+  );
 
   const sec = (title: string, body: HTMLElement, cls = '') => h('section', { class: `opt ${cls}` }, h('h3', null, title), body);
   inner.append(topbar(ai ? 'Más opciones' : '2 jugadores', onBack), sec(ai ? 'Tú' : 'Azul', factionRow(0, false), 'p0'), sec(ai ? 'Rival' : 'Rojo', factionRow(1, true), 'p1'), sec('Mapa', maps));
-  if (ai) inner.append(sec('Nivel', chips(DIFFICULTIES.map((d) => ({ id: d.id, name: d.name, desc: d.desc })), () => choice.difficulty, (v) => (choice.difficulty = v), 'diff', 'Nivel del rival')));
+  if (ai) inner.append(sec('Nivel', choices({ cls: 'chips', label: 'Nivel del rival', attr: 'diff' }, DIFFICULTIES.map((d) => ({ ...d, cls: 'chip' })), () => choice.difficulty, (v) => (choice.difficulty = v))));
   inner.append(
     sec(
       'Empieza',
-      chips(
-        [
-          { id: 'random', name: 'Al azar' },
-          { id: '0', name: ai ? 'Yo' : 'Azul' },
-          { id: '1', name: ai ? 'Rival' : 'Rojo' },
-        ],
+      choices(
+        { cls: 'chips', label: 'Quién empieza', attr: 'first' },
+        [RANDOM, { id: '0', name: ai ? 'Yo' : 'Azul' }, { id: '1', name: ai ? 'Rival' : 'Rojo' }].map((x) => ({ ...x, cls: 'chip' })),
         () => String(choice.first),
         (v) => (choice.first = v === 'random' ? 'random' : (Number(v) as PlayerId)),
-        'first',
-        'Quién empieza',
       ),
     ),
     h('div', { class: 'startbar' }, button('primary', 'start', IC.play, 'Empezar', tap(() => onStart(choice)), 'giant')),
