@@ -58,8 +58,13 @@ export const gear = (s: string) => (bust ? '' : s);
 /** Puño cerrado sobre un mango vertical que pasa por `x`. */
 export const FIST = (x: number, y: number, m: Mat) =>
   P(`M${x - 4.6} ${y - 3.6}L${x + 3} ${y - 4.4}L${x + 5} ${y - 2}V${y + 3}L${x + 2.6} ${y + 4.6}H${x - 3.6}L${x - 5} ${y + 2}Z`, m) + fine(L(`M${x} ${y - 1.4}H${x + 4.6}M${x} ${y + 1.6}H${x + 4.6}`, LINE, 1));
-/** Parte que mueve el reloj de vida: `g1` hace el gesto de la figura, `g2` se mece. */
-export const G = (inner: string, x: number, y: number, cls: 'g1' | 'g2') => `<g class="p-ge ${cls}" style="transform-origin:${x}px ${y}px">${inner}</g>`;
+/** Rostro adulto en tres cuartos: mandíbula marcada, pómulo y nariz en sombra. Lo enmarcan yelmo, toca o gorra. */
+export const visage = (m: Mat = M.skin, lip = '') => {
+  const d = 'M41.5 21H60V33L56.5 41L51.5 45L46 41.5L42 34.5Z';
+  return F(d, m[1]) + F('M52.4 30L55.2 36.6L51.4 37.2ZM60 25V33L56.5 41L51.5 45L51.8 42.6L55 39.5L56.6 33Z', m[2]) + (lip && F('M49 41L53.2 40.7L51.3 42.1Z', lip)) + L(d);
+};
+/** Parte que mueve el reloj de vida: `g1` hace el gesto de la figura, `g2` se mece, `p-puff` sube y se desvanece. */
+export const G = (inner: string, x: number, y: number, cls: 'g1' | 'g2' | 'p-puff') => `<g class="p-ge ${cls}" style="transform-origin:${x}px ${y}px">${inner}</g>`;
 
 export interface Face {
   y: number;

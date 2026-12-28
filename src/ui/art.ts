@@ -1,7 +1,8 @@
 // Arte original dibujado por código (SVG): figuras, retratos, peanas, cristales, objetos de casilla, iconos y logotipo.
 import { itemDef, unitDef } from '../engine';
 import type { ItemDef, Role, TileKind } from '../engine';
-import { INK, puppetInner, puppetSVG } from './puppets';
+import { LINE as INK } from './fig-kit';
+import { puppetInner, puppetSVG } from './puppets';
 
 interface Palette {
   skin: string;
@@ -61,7 +62,7 @@ export function pedestalSVG(team: 0 | 1): string {
 export function figureHTML(defId: string, team: 0 | 1, o: { lod?: 0 | 1 } = {}): string {
   return (
     `<span class="fig t${team}"><span class="fig-ped">${pedestalSVG(team)}</span>` +
-    `<span class="fig-pup"><span class="fig-dir">${puppetSVG(defId, unitDef(defId).faction, { lod: o.lod ?? 0 })}</span></span></span>`
+    `<span class="fig-pup"><span class="fig-dir">${puppetSVG(defId, o.lod)}</span></span></span>`
   );
 }
 
@@ -76,7 +77,7 @@ export function portraitSVG(defId: string, team: 0 | 1 | null, round = false): s
   const ring = team === null ? '#d9dee5' : TEAM_COLORS[team];
   return (
     `<svg viewBox="0 0 100 100" class="por${team === null ? '' : ` t${team}`}" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shape}"/></clipPath></defs>` +
-    `<path d="${shape}" fill="${p.bg1}"/><g clip-path="url(#${id})"><path d="M0 62 Q50 46 100 62 V100 H0 Z" fill="${p.bg2}"/>${puppetInner(defId, d.faction, team === 1)}</g>` +
+    `<path d="${shape}" fill="${p.bg1}"/><g clip-path="url(#${id})"><path d="M0 62 Q50 46 100 62 V100 H0 Z" fill="${p.bg2}"/>${puppetInner(defId, team === 1)}</g>` +
     `<path d="${shape}" fill="none" stroke="${ring}" stroke-width="7"/><path d="${shape}" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" transform="translate(50 50) scale(1.05) translate(-50 -50)"/></svg>`
   );
 }

@@ -1,5 +1,5 @@
 // Orden del Alba: acero, oro y carmesí. Una silueta, un color y un objeto por figura.
-import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD } from './fig-kit';
+import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD, visage } from './fig-kit';
 
 const WOOD = '#5b4630';
 const WOOD_HI = '#86694a';
@@ -7,11 +7,6 @@ const HAIR = '#33251e';
 const LIP = '#a4584c';
 const TAN: Mat = ['#b9804f', '#b9804f', '#875530'];
 
-/** Rostro adulto en tres cuartos: mandíbula marcada, pómulo y nariz en sombra. Lo enmarcan yelmo, toca o gorra. */
-const visage = (m: Mat = M.skin) => {
-  const d = 'M41.5 21H60V33L56.5 41L51.5 45L46 41.5L42 34.5Z';
-  return F(d, m[1]) + F('M52.4 30L55.2 36.6L51.4 37.2ZM60 25V33L56.5 41L51.5 45L51.8 42.6L55 39.5L56.6 33Z', m[2]) + L(d);
-};
 /** Calzas y botas altas con vuelta. */
 const boots = () =>
   P(fine('M40 78L39.5 90H48.5L49 78ZM51 78L51.5 90H60.5L60 78Z', 'M37.5 77V91H47V77ZM53 77V91H62.5V77Z'), M.dark) +
@@ -99,7 +94,7 @@ export const ALBA: Record<string, Fig> = {
         : boots() + P('M35.5 57Q50 51 64.5 57L64 74L67.5 87Q50 91 32.5 87L36 74Z', M.white) + P('M43 57H57L59 88.8Q50 90 41 88.8Z', M.gold) + P('M35.6 72Q50 77 64.4 72V77Q50 82 35.6 77Z', M.leather) +
           P('M34 57Q25 63 24 75L33.5 83L44 77.5L38 70Z', M.white) + P('M44 77.5L33.5 83L31 79.8L41.6 74.4Z', M.gold) + FIST(44, 76.5, M.skin),
     head: () =>
-      P('M40 20Q35 34 33.5 52L41.5 57L50 55L58.5 57L66.5 52Q65 34 60 20Z', M.white) + F('M42 22L40.4 40L43 53H58L60.4 40L60 22Z', '#5c3524') + P('M46 40H56V53H46Z', M.skin) + visage() + F('M49 41L53.2 40.7L51.3 42.1Z', LIP) +
+      P('M40 20Q35 34 33.5 52L41.5 57L50 55L58.5 57L66.5 52Q65 34 60 20Z', M.white) + F('M42 22L40.4 40L43 53H58L60.4 40L60 22Z', '#5c3524') + P('M46 40H56V53H46Z', M.skin) + visage(M.skin, LIP) +
       P('M42 48.5Q51 53 60 48.5L61 55.5Q51 60 41 55.5Z', M.gold) +
       P('M39.5 24L36.5 4Q50 -1.5 63.5 4L60.5 24Z', M.white) + P('M36.5 4Q50 -1.5 63.5 4L63 8Q50 2.6 37.1 8Z', M.gold) +
       P('M38 27L37.5 20.5Q50 15.5 62.5 20.5L62 27Q50 22 38 27Z', M.gold) + C(50, 14.6, 3.6, M.gold),

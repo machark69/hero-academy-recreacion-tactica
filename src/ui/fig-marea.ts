@@ -1,5 +1,5 @@
 // Marea Abisal: roca, escama, nácar y abismo. Cada figura, un tono de agua distinto; el Leviatán es la cara del equipo.
-import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD } from './fig-kit';
+import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD, visage } from './fig-kit';
 
 const HIDE: Mat = ['#2e7a86', '#1d5865', '#103642'];
 const FIN: Mat = ['#7c3340', '#7c3340', '#4f1f2d'];
@@ -17,12 +17,6 @@ const PEARL: Mat = ['#ffffff', '#e6dfe4', '#a99bb4'];
 const WATER: Mat = ['#d5f4fb', '#6cc0db', '#34799c'];
 const ABYSS: Mat = ['#2f5868', '#173340', '#0c1d27'];
 const GLOW: Mat = ['#fffbe0', '#ffe27a', '#e0a53a'];
-
-/** Rostro adulto en tres cuartos: mandíbula firme, nariz y pómulo en sombra. */
-const visage = (m: Mat, lip: string) => {
-  const d = 'M41.5 20H60.5V33L57 40.6L52 44.8L46.4 41.4L42 34.5Z';
-  return F(d, m[1]) + F('M52.6 30L55.3 36.6L51.6 37.2ZM60.5 24V33L57 40.6L52 44.8L52 42.4L55.2 39.4L57 33Z', m[2]) + F('M49 41L53.4 40.7L51.4 42.2Z', lip) + L(d);
-};
 
 export const MAREA: Record<string, Fig> = {
   marea_leviatan: {

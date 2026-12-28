@@ -509,7 +509,7 @@ export class GameView implements Stage {
   // ───────────── Fichas ─────────────
 
   private makeUnitEl(u: UnitState): HTMLElement {
-    const breath = h('div', { class: 'breath', html: puppetSVG(u.def, unitDef(u.def).faction) });
+    const breath = h('div', { class: 'breath', html: puppetSVG(u.def) });
     breath.style.animationDelay = `${(-Math.random() * 3).toFixed(2)}s`;
     const el = h(
       'div',

@@ -44,7 +44,7 @@ function topbar(title: string, onBack: Click, right: HTMLElement | null = null, 
 }
 
 /** Figura grande sin pedestal, mirando a la derecha (o a la izquierda con `flip`). */
-const hero = (id: string, cls = '') => h('span', { class: `hero ${cls}`, html: puppetSVG(id, unitDef(id).faction, { lod: 1 }) });
+const hero = (id: string, cls = '') => h('span', { class: `hero ${cls}`, html: puppetSVG(id, 1) });
 
 // ───────────── Diálogos ─────────────
 
@@ -428,7 +428,7 @@ function unitDialog(root: HTMLElement, id: string): void {
   const body = h(
     'div',
     { class: 'sheet' },
-    h('div', { class: 'sheet-top' }, h('span', { class: 'sheet-fig', 'aria-hidden': 'true', html: puppetSVG(id, d.faction, { lod: 1 }) }), h('div', null, h('p', { class: 'epi' }, c.epithet), h('p', { class: 'does' }, c.does), h('div', { class: 'tags' }, ...c.traits.map((t) => h('span', null, t)), h('span', null, ROLE_NAMES[d.role]), h('span', null, `×${d.count}`)))),
+    h('div', { class: 'sheet-top' }, h('span', { class: 'sheet-fig', 'aria-hidden': 'true', html: puppetSVG(id, 1) }), h('div', null, h('p', { class: 'epi' }, c.epithet), h('p', { class: 'does' }, c.does), h('div', { class: 'tags' }, ...c.traits.map((t) => h('span', null, t)), h('span', null, ROLE_NAMES[d.role]), h('span', null, `×${d.count}`)))),
     unitStatsGrid(d),
     abilityBlock(d),
   );
@@ -451,7 +451,7 @@ function albumPage(root: HTMLElement, fid: string): HTMLElement {
       h(
         'button',
         { class: 'acard', 'data-unit': id, onclick: tap(() => unitDialog(root, id)) },
-        h('span', { class: 'afig', 'aria-hidden': 'true', html: puppetSVG(id, d.faction, { lod: 1 }) }),
+        h('span', { class: 'afig', 'aria-hidden': 'true', html: puppetSVG(id, 1) }),
         h('b', null, d.name),
         h('small', { class: 'sr' }, `${c.epithet}.`),
         h('q', null, c.phrase),

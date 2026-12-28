@@ -16,4 +16,4 @@ export const LOSA_CSS = `${readFileSync(new URL('../../src/ui/puppets.css', impo
   .st-cheer .pup .p-fig{animation:none}`;
 
 export const cell = (u: Unit, px: number, lod: 0 | 1, o: { team?: 0 | 1; cls?: string } = {}): string =>
-  `<div class="c ${o.cls ?? ''} t${o.team ?? 0}" style="--w:${px}px"><div class="ped">${pedestalSVG(o.team ?? 0)}</div><div class="fg">${puppetSVG(u.id, u.faction, { lod })}</div></div>`;
+  `<div class="c ${o.cls ?? ''} t${o.team ?? 0}" style="--w:${px}px"><div class="ped">${pedestalSVG(o.team ?? 0)}</div><div class="fg">${puppetSVG(u.id, lod)}</div></div>`;
