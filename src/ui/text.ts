@@ -100,7 +100,7 @@ export function tileBlock(kind: Exclude<ReturnType<typeof cellAt>['kind'], 'plai
   return h(
     'div',
     { class: 'ihead tilehead' },
-    h('span', { class: `tk tileicon t-${kind}`, html: tileIcon(kind, team) }),
+    h('span', { class: `tk tileicon t-${kind}${team === null ? '' : ` own${team}`}`, html: tileIcon(kind, team) }),
     h('div', { class: 't' }, h('b', null, info.name), h('small', null, info.desc)),
   );
 }

@@ -23,12 +23,10 @@ export const PALETTES: Record<string, Palette> = {
 
 export const TEAM_COLORS = ['#2f8fe6', '#e5483f'] as const;
 export const TEAM_DARK = ['#155a9c', '#96211c'] as const;
-export const TEAM_LIGHT = ['#bcdcf8', '#f7c4c0'] as const;
 export const TEAM_NAMES = ['Azul', 'Rojo'] as const;
 export const ROLE_NAMES: Record<Role, string> = { tank: 'Tanque', ranged: 'Tirador', healer: 'Sanador', mage: 'Mago', elite: 'Élite' };
 
 const o2 = `stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
-const O = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 
 // ───────────── Equipos: la forma del marco distingue al equipo, no solo el color ─────────────
 
@@ -39,14 +37,21 @@ const FRAME = [
   'M20 6 H80 Q94 6 94 20 V80 Q94 94 80 94 H20 Q6 94 6 80 V20 Q6 6 20 6 Z',
 ];
 
-/** Peana de la figura: disco para Azul, losa hexagonal para Rojo. */
+/** Disco de piedra con canto, redondo (Azul) o hexagonal (Rojo), centrado en `y`: lo llevan peanas y cristales. */
+const stoneDisc = (team: 0 | 1, y: number, rx: number, ry: number, h: number): string => {
+  const hw = rx * 0.52;
+  const top = team === 0 ? `M${50 - rx} ${y} A${rx} ${ry} 0 1 1 ${50 + rx} ${y} A${rx} ${ry} 0 1 1 ${50 - rx} ${y} Z` : `M${50 - rx} ${y} L${50 - hw} ${y - ry} H${50 + hw} L${50 + rx} ${y} L${50 + hw} ${y + ry} H${50 - hw} Z`;
+  const side = team === 0 ? `M${50 - rx} ${y} V${y + h} A${rx} ${ry} 0 0 0 ${50 + rx} ${y + h} V${y} Z` : `M${50 - rx} ${y} V${y + h} L${50 - hw} ${y + ry + h} H${50 + hw} L${50 + rx} ${y + h} V${y} Z`;
+  return `<path d="${side}" fill="#5a6677" ${o2}/><path d="${top}" fill="#98a3b3" ${o2}/>`;
+};
+
+/** Peana de la figura: piedra con esmalte del equipo encima, redonda para Azul y hexagonal para Rojo. */
 export function pedestalSVG(team: 0 | 1): string {
   const c = TEAM_COLORS[team];
   const d = TEAM_DARK[team];
-  const top = team === 0 ? 'M8 15 A42 12 0 1 1 92 15 A42 12 0 1 1 8 15 Z' : 'M8 15 L28 3 L72 3 L92 15 L72 27 L28 27 Z';
-  const side = team === 0 ? 'M8 15 V23 A42 12 0 0 0 92 23 V15 A42 12 0 0 1 8 15 Z' : 'M8 15 V23 L28 35 L72 35 L92 23 V15 L72 27 L28 27 Z';
-  const shine = team === 0 ? '<ellipse cx="42" cy="12" rx="24" ry="5" fill="#fff" opacity="0.35"/>' : '<path d="M24 8 L60 6 L50 12 L20 14 Z" fill="#fff" opacity="0.35"/>';
-  return `<svg viewBox="0 0 100 38" class="ped" aria-hidden="true"><path d="${side}" fill="${d}" ${O}/><path d="${top}" fill="${c}" ${O}/>${shine}</svg>`;
+  const enamel = team === 0 ? 'M8 15.5 A42 11.6 0 1 1 92 15.5 A42 11.6 0 1 1 8 15.5 Z' : 'M8 15.5 L28.5 3.9 H71.5 L92 15.5 L71.5 27.1 H28.5 Z';
+  const inner = team === 0 ? 'M23 16 A27 6.4 0 1 1 77 16 A27 6.4 0 1 1 23 16 Z' : 'M23 16 L36.5 9.6 H63.5 L77 16 L63.5 22.4 H36.5 Z';
+  return `<svg viewBox="0 0 100 38" aria-hidden="true">${stoneDisc(team, 15.5, 47, 13.8, 7)}<path d="${enamel}" fill="${c}" ${o2}/><path d="${inner}" fill="${d}" opacity="0.45"/></svg>`;
 }
 
 /** Figura de cuerpo entero sobre su peana. Azul mira a la derecha y Rojo a la izquierda. */
@@ -134,36 +139,41 @@ function isUnit(id: string): boolean {
 
 // ───────────── Casillas especiales ─────────────
 
-export const TILE_INFO: Record<Exclude<TileKind, 'plain'>, { name: string; desc: string; more: string; color: string }> = {
-  deploy: { name: 'Despliegue', desc: 'Por aquí entran tus figuras.', more: 'Las unidades rivales no pueden pisarla.', color: '#fff4d9' },
-  power: { name: 'Fuerza', desc: 'Quien está encima pega más fuerte.', more: '+100 de poder, antes de los porcentajes.', color: '#ff6258' },
-  armor: { name: 'Bastión', desc: 'Protege de los golpes.', more: '+20 % de resistencia física.', color: '#3aa8ff' },
-  ward: { name: 'Égida', desc: 'Protege de la magia.', more: '+20 % de resistencia mágica.', color: '#b06cff' },
-  assault: { name: 'Asedio', desc: 'Tus ataques rompen antes los cristales.', more: '+300 de daño a cristales mientras una unidad tuya esté encima. Se acumula.', color: '#ff9f2e' },
+export const TILE_INFO: Record<Exclude<TileKind, 'plain'>, { name: string; desc: string; more: string }> = {
+  deploy: { name: 'Despliegue', desc: 'Por aquí entran tus figuras.', more: 'Las unidades rivales no pueden pisarla.' },
+  power: { name: 'Fuerza', desc: 'Quien está encima pega más fuerte.', more: '+100 de poder, antes de los porcentajes.' },
+  armor: { name: 'Bastión', desc: 'Protege de los golpes.', more: '+20 % de resistencia física.' },
+  ward: { name: 'Égida', desc: 'Protege de la magia.', more: '+20 % de resistencia mágica.' },
+  assault: { name: 'Asedio', desc: 'Tus ataques rompen antes los cristales.', more: '+300 de daño a cristales mientras una unidad tuya esté encima. Se acumula.' },
 };
+
+const line = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
+
+/** Emblema incrustado en la losa: el rebaje oscuro, su canto iluminado, la pieza en un tono y las facetas (`shade`) en otro. */
+const inlay = (d: string, fill: string, shade: string, dark: string, turn = ''): string =>
+  `<g${turn && ` transform="rotate(${turn})"`}><path class="lip" transform="translate(0 3)" d="${d}"/><path class="cut" d="${d}"/><path d="${d}" fill="${fill}"/><path d="${shade}" fill="${dark}"/><path d="${d}" fill="none" ${line}/></g>`;
 
 const TILE_GLYPH: Record<Exclude<TileKind, 'plain' | 'deploy'>, string> = {
-  // Espada clavada en la losa.
-  power: `<path d="M50 14 L59 26 L56 66 L44 66 L41 26 Z" fill="#f2f5fa" ${O}/><path d="M50 22 V62" stroke="#c6cfdb" stroke-width="3"/><path d="M30 66 H70" stroke="#ffc83d" stroke-width="9" stroke-linecap="round"/><path d="M30 66 H70" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" transform="translate(0 -4.5)"/><path d="M30 66 H70" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" transform="translate(0 4.5)"/><rect x="45" y="70" width="10" height="16" rx="3" fill="#8a5730" ${O}/>`,
-  // Escudo.
-  armor: `<path d="M50 14 L80 24 V48 Q80 74 50 88 Q20 74 20 48 V24 Z" fill="#3aa8ff" ${O}/><path d="M50 22 L72 29 V48 Q72 68 50 79 Z" fill="#8fd0ff"/><path d="M50 14 V88" stroke="${INK}" stroke-width="2.4"/>`,
-  // Farol mágico.
-  ward: `<path d="M50 8 L57 28 L78 30 L62 44 L67 65 L50 53 L33 65 L38 44 L22 30 L43 28 Z" fill="#d7b3ff" ${O}/><circle cx="50" cy="38" r="8" fill="#fff" opacity="0.8"/><path d="M36 76 Q50 68 64 76 Q50 92 36 76 Z" fill="#b06cff" ${O}/>`,
-  // Mazo que rompe cristales.
-  assault: `<path d="M34 86 L56 42" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M34 86 L56 42" stroke="#b97a45" stroke-width="6.5" stroke-linecap="round"/><rect x="34" y="14" width="46" height="30" rx="8" transform="rotate(26 57 29)" fill="#ff9f2e" ${O}/><rect x="40" y="19" width="12" height="20" rx="4" transform="rotate(26 57 29)" fill="#ffd08a"/><path d="M76 62 l5 8 l9 -2 l-5 8 l5 8 l-9 -2 l-5 8 l-2 -9 l-9 -3 l8 -4 Z" fill="#fff" ${o2}/>`,
+  // Espada.
+  power: inlay('M50 3 L63 18 L60 58 H68 L80 53 V66 L68 71 H57 V83 L61 89 L50 97 L39 89 L43 83 V71 H32 L20 66 V53 L32 58 H40 L37 18 Z', '#f0e4e0', 'M50 3 L63 18 L60 58 H68 L80 53 V66 L68 71 H57 V83 L61 89 L50 97 Z', '#94392d'),
+  // Escudo cuartelado.
+  armor: inlay('M50 5 L87 17 V46 Q86 77 50 95 Q14 77 13 46 V17 Z', '#e4ecf4', 'M50 5 L87 17 V46 H50 Z M50 46 V95 Q14 77 13 46 Z', '#34587f'),
+  // Sello: estrella de ocho puntas.
+  ward: inlay('M50 5 L57 33 L74 26 L67 43 L95 50 L67 57 L74 74 L57 67 L50 95 L43 67 L26 74 L33 57 L5 50 L33 43 L26 26 L43 33 Z', '#ece6f5', 'M50 5 L57 33 L50 50 Z M74 26 L67 43 L50 50 Z M95 50 L67 57 L50 50 Z M74 74 L57 67 L50 50 Z M50 95 L43 67 L50 50 Z M26 74 L33 57 L50 50 Z M5 50 L33 43 L50 50 Z M26 26 L43 33 L50 50 Z', '#573d8a'),
+  // Maza de asedio, en diagonal.
+  assault: inlay('M25 18 H75 L81 24 V46 L75 52 H57 V97 H43 V52 H25 L19 46 V24 Z', '#f5e9d3', 'M25 52 L19 46 V38 H81 V46 L75 52 H57 V97 H50 V52 Z M29 18 H36 V38 H29 Z M64 18 H71 V38 H64 Z', '#8a5512', '38 50 50'),
 };
 
-/** Objeto de una casilla especial. En las de despliegue, una alfombra con flechas del color y la forma del equipo. */
+/** Emblema de una casilla especial. En las de despliegue, un anillo con la forma y el color del equipo y dos flechas. */
 export function tileIcon(kind: TileKind, team: 0 | 1 | null): string {
   if (kind === 'plain') return '';
   if (kind === 'deploy') {
     const t = team ?? 0;
-    const c = team === null ? '#fff4d9' : TEAM_COLORS[t];
-    const shape = team === 1 ? 'M30 16 L70 16 L92 50 L70 84 L30 84 L8 50 Z' : 'M50 10 A40 40 0 1 1 49.9 10 Z';
+    const ring = t === 0 ? 'M50 6 A44 44 0 1 1 49.9 6 Z M50 20 A30 30 0 1 0 50.1 20 Z' : 'M27 10 H73 L97 50 L73 90 H27 L3 50 Z M35 24 L20 50 L35 76 H65 L80 50 L65 24 Z';
     // Flechas hacia el campo de batalla: el tablero ya gira la casilla entera según la orientación.
     return (
-      `<svg viewBox="0 0 100 100" class="tobj deploy"><path d="${shape}" fill="${c}" opacity="0.5"/><path d="${shape}" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="10 8" stroke-linecap="round"/>` +
-      `<g class="dep-arrow"><path d="M38 34 L54 50 L38 66 M54 34 L70 50 L54 66" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/><path d="M38 34 L54 50 L38 66 M54 34 L70 50 L54 66" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`
+      `<svg viewBox="0 0 100 100" class="tobj deploy"><path class="cut" d="${ring}"/><path d="${ring}" fill="${TEAM_COLORS[t]}" ${line}/>` +
+      `<path class="dep-arrow" d="M35 36 L49 50 L35 64 M51 36 L65 50 L51 64" fill="none" stroke="${TEAM_DARK[t]}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></svg>`
     );
   }
   return `<svg viewBox="0 0 100 100" class="tobj ${kind}">${TILE_GLYPH[kind]}</svg>`;
@@ -174,34 +184,36 @@ export function tileIcon(kind: TileKind, team: 0 | 1 | null): string {
 /** Fase del cristal: 3 entero y brillante · 2 agrietado · 1 muy dañado · 0 roto. La vida se lee sin cifras. */
 export const crystalPhase = (frac: number): 0 | 1 | 2 | 3 => (frac <= 0 ? 0 : frac < 0.34 ? 1 : frac < 0.67 ? 2 : 3);
 
+/** Prisma tallado: contorno y tres caras (luz, media y sombra). */
+const gem = (body: string, light: string, dark: string, [l, m, d]: readonly string[]): string =>
+  `<path d="${body}" fill="${m}"/><path d="${light}" fill="${l}"/><path d="${dark}" fill="${d}"/><path d="${body}" fill="none" ${o2}/>`;
+
+const CRYSTAL_TONES = [
+  ['#a4d2fa', TEAM_COLORS[0], TEAM_DARK[0]],
+  ['#f8a69e', TEAM_COLORS[1], TEAM_DARK[1]],
+] as const;
+
 export function crystalSVG(team: 0 | 1, hpFrac: number): string {
-  const c = TEAM_COLORS[team];
-  const dark = TEAM_DARK[team];
-  const light = TEAM_LIGHT[team];
   const ph = crystalPhase(hpFrac);
-  const rock = `<path d="M16 100 Q14 88 30 86 L70 86 Q86 88 84 100 Q50 110 16 100 Z" fill="#8d7f8f" ${O}/>`;
-  if (ph === 0) {
-    return (
-      `<svg viewBox="0 0 100 116" class="cry ph0" aria-hidden="true">${rock}` +
-      `<path d="M30 90 L36 66 L46 78 L52 60 L60 80 L68 70 L72 90 Z" fill="#6f647a" ${O}/><path d="M40 88 L45 76 L51 88 Z" fill="${c}" opacity="0.55"/>` +
-      `<path d="M12 96 l8 -7 l4 9 Z M80 92 l9 -3 l-2 9 Z" fill="${c}" ${o2} opacity="0.7"/></svg>`
-    );
-  }
-  const body = ph === 1 ? 'M50 22 L70 44 L62 92 L38 92 L30 50 L40 44 Z' : 'M50 8 L74 36 L64 92 L36 92 L26 36 Z';
-  const top = ph === 1 ? 'M50 22 L70 44 L50 52 L40 44 Z' : 'M50 8 L74 36 L50 46 L26 36 Z';
-  const mid = ph === 1 ? 52 : 46;
-  const crack1 = ph <= 2 ? `<path d="M46 ${mid - 10} L53 ${mid + 6} L45 ${mid + 18} L55 ${mid + 32}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : '';
-  const crack2 = ph === 1 ? `<path d="M60 48 L57 62 L64 72 M36 60 L41 72 L37 84" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 84 l9 -5 l2 10 Z" fill="${c}" ${o2}/>` : '';
-  const side = ph === 3 ? `<path d="M22 92 L18 66 L28 56 L36 68 L34 92 Z" fill="${c}" ${O}/><path d="M66 92 L66 72 L75 62 L82 72 L78 92 Z" fill="${dark}" ${O}/>` : ph === 2 ? `<path d="M66 92 L66 72 L75 62 L82 72 L78 92 Z" fill="${dark}" ${O}/>` : '';
-  const spark = ph === 3 ? `<path class="c-spark" d="M62 16 l2.4 6 l6 2.4 l-6 2.4 l-2.4 6 l-2.4 -6 l-6 -2.4 l6 -2.4 Z" fill="#fff"/>` : '';
-  return (
-    `<svg viewBox="0 0 100 116" class="cry ph${ph}" aria-hidden="true">` +
-    `<ellipse class="c-halo" cx="50" cy="58" rx="46" ry="50" fill="${c}" opacity="${ph === 3 ? 0.28 : ph === 2 ? 0.14 : 0.05}"/>${rock}${side}` +
-    `<path d="${body}" fill="${ph === 1 ? dark : c}" ${O}/><path d="${top}" fill="${light}"/>` +
-    `<path d="M50 ${mid} L${ph === 1 ? 62 : 64} 92 L${ph === 1 ? 70 : 74} ${ph === 1 ? 44 : 36} Z" fill="${dark}" opacity="0.55"/>` +
-    `<path d="M${ph === 1 ? 40 : 26} ${ph === 1 ? 44 : 36} L50 ${mid} L${ph === 1 ? 44 : 42} 92 L${ph === 1 ? 38 : 36} 92 Z" fill="#fff" opacity="${ph === 3 ? 0.4 : 0.2}"/>` +
-    `<path d="${body}" fill="none" ${O}/>${crack1}${crack2}${spark}</svg>`
-  );
+  const tones = ph === 0 ? ['#aab3bf', '#8a94a3', '#5b6678'] : CRYSTAL_TONES[team];
+  const [light, , dark] = tones;
+  const crack = (d: string) => `<path d="${d}" fill="none" ${o2}/>`;
+  const mount = stoneDisc(team, 95, 40, 11, 8);
+  const left = gem('M24 50 L36 64 L38 96 L24 94 L15 66 Z', 'M24 50 L15 66 L24 94 L27 68 Z', 'M24 50 L36 64 L38 96 L32 95 L27 68 Z', tones);
+  const right = gem('M77 42 L87 60 L79 94 L62 96 L63 58 Z', 'M77 42 L63 58 L62 96 L70 95 L72 62 Z', 'M77 42 L87 60 L79 94 L74 94.6 L72 62 Z', tones);
+  const art = [
+    // Roto: un tocón gris y sus esquirlas.
+    gem('M33 90 L36 74 L43 82 L50 68 L57 80 L65 73 L67 90 L50 99 Z', 'M36 74 L43 82 L42 95 L33 90 Z', 'M57 80 L65 73 L67 90 L58 95 Z', tones) + gem('M13 92 L23 82 L27 93 Z', '', 'M23 82 L27 93 L21 92.6 Z', tones) + gem('M74 95 L82 86 L90 96 Z', '', 'M82 86 L90 96 L83 95.7 Z', tones),
+    // Muy dañado: partido por la mitad.
+    gem('M30 58 L38 50 L44 60 L53 42 L60 56 L70 52 L68 88 L50 99 L32 88 Z', 'M30 58 L38 50 L44 60 L43 95 L32 88 Z', 'M60 56 L70 52 L68 88 L58 94 Z', tones) + crack('M53 42 L49 62 L56 72 L48 84 M38 50 L37 66 L41 76') + gem('M13 92 L21 78 L28 94 Z', '', 'M21 78 L28 94 L22 93 Z', tones) + gem('M74 95 L83 85 L90 96 Z', '', 'M83 85 L90 96 L83 95.7 Z', tones),
+    // Agrietado: sin una aguja y con la punta mellada.
+    right + gem('M41 20 L50 38 L59 25 L71 40 L68 88 L50 99 L32 88 L29 36 Z', 'M41 20 L29 36 L32 88 L42 94 L41 44 Z', 'M59 25 L71 40 L68 88 L59 93.6 L60 46 Z', tones) + crack('M50 38 L46 48 L55 56 L47 68 L53 80 M56 54 L64 60'),
+    // Entero.
+    left + right + gem('M50 5 L71 30 L68 88 L50 99 L32 88 L29 30 Z', 'M50 5 L29 30 L32 88 L42 94 L41 38 Z', 'M50 5 L71 30 L68 88 L59 93.6 L60 38 Z', tones) + `<path d="M41 38 H60" fill="none" stroke="${dark}" stroke-width="1.6"/><path d="M34 34 L36 74" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>`,
+  ][ph];
+  const halo = ph === 0 ? '' : `<g class="c-halo" fill="${light}"><ellipse cx="50" cy="60" rx="38" ry="46" opacity="${ph * 0.06}"/><ellipse cx="50" cy="60" rx="46" ry="54" opacity="${ph * 0.05}"/></g>`;
+  const spark = ph === 3 ? `<path class="c-spark" d="M62 14 l2.4 6 l6 2.4 l-6 2.4 l-2.4 6 l-2.4 -6 l-6 -2.4 l6 -2.4 Z" fill="#fff"/>` : '';
+  return `<svg viewBox="0 0 100 116" class="cry ph${ph}" aria-hidden="true">${halo}${mount}${art}${spark}</svg>`;
 }
 
 // ───────────── Iconos de la interfaz ─────────────
@@ -242,7 +254,7 @@ export const IC = {
   step: ic(`<ellipse cx="8" cy="8" rx="3.2" ry="4.6" fill="currentColor"/><ellipse cx="16" cy="15" rx="3.2" ry="4.6" fill="currentColor"/>`),
   spark: ic(`<path d="M12 2.5 L14.2 9.8 L21.5 12 L14.2 14.2 L12 21.5 L9.8 14.2 L2.5 12 L9.8 9.8 Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`),
   drop: ic(`<path d="M12 3.5 V15 M7 10.5 L12 15.5 L17 10.5 M5 20 H19" ${st(2.8)}/>`),
-  gem: ic(`<path d="M12 2.5 L20 9 L12 21.5 L4 9 Z" fill="currentColor" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M12 2.5 L15 9 L12 21.5 L9 9 Z" fill="#fff" opacity="0.4"/>`),
+  gem: ic(`<path d="M12 2.5 L20 9 L12 21.5 L4 9 Z" fill="currentColor" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2.5 L15 9 L12 21.5 L9 9 Z" fill="#fff" opacity="0.4"/>`),
   dizzy: ic(`<path d="M6 4 l1.3 3 l3.2 0.4 l-2.4 2.2 l0.7 3.2 L6 11.2 L3.2 12.8 l0.7 -3.2 L1.5 7.4 l3.2 -0.4 Z M17.5 9 l1.2 2.7 l2.9 0.4 l-2.2 2 l0.6 2.9 l-2.5 -1.5 l-2.5 1.5 l0.6 -2.9 l-2.2 -2 l2.9 -0.4 Z" fill="currentColor" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>`),
   bag: ic(`<path d="M8 8 Q8 3.5 12 3.5 Q16 3.5 16 8" ${st(2)}/><path d="M5 9 Q12 6.5 19 9 L18 20 Q12 22 6 20 Z" fill="currentColor" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`),
   toBag: ic(`<path d="M12 2.5 V9.5 M8.6 6.6 L12 10 L15.4 6.6" ${st(2.8)}/><path d="M5 13.5 Q12 11 19 13.5 L18 20.5 Q12 22 6 20.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),

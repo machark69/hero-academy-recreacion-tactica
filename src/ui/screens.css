@@ -562,6 +562,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Cinco tarjetas en un móvil estrecho: sitio para el nombre más largo, ocupe las líneas que ocupe. */
+@media (min-width: 360px) and (max-width: 392px) {
+  .frow:has(> :nth-child(5)) .fopt b {
+    min-height: 3.3em;
+  }
+}
+
 .maps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8.125rem, 1fr));
@@ -629,19 +636,19 @@
 }
 
 .minimap i.power {
-  background: #ff8f7d;
+  background: #bd9085;
 }
 
 .minimap i.armor {
-  background: #86b9ea;
+  background: #91a8bf;
 }
 
 .minimap i.ward {
-  background: #b596ea;
+  background: #a599bb;
 }
 
 .minimap i.assault {
-  background: #f0962f;
+  background: #c4a26c;
 }
 
 .chips {
@@ -796,26 +803,6 @@
   padding: 0.3125rem;
   border: var(--bw) solid var(--ink);
   border-radius: var(--r);
-}
-
-.how i.t-power {
-  background: #ffb3a6;
-}
-
-.how i.t-armor {
-  background: #b9dcff;
-}
-
-.how i.t-ward {
-  background: #dcc4ff;
-}
-
-.how i.t-assault {
-  background: #ffbe6b;
-}
-
-.how i.t-deploy {
-  background: var(--p0l);
 }
 
 .how p {

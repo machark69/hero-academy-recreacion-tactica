@@ -298,6 +298,38 @@ for (const [label, viewport] of [['móvil', VIEWPORTS.movil], ['escritorio', VIE
   await browser.close();
 }
 
+// Tab llega a todos los controles de cada pantalla, aunque el foco empiece en el botón principal (el último del documento).
+{
+  const { browser, page, press } = await open(srv.url, { viewport: VIEWPORTS.escritorio, save });
+  const walk = async (name) => {
+    await settle(page);
+    const total = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('.screen :is(button, a[href], input)')].filter((e) => !e.disabled && e.getClientRects().length);
+      els.forEach((e, i) => (e.dataset.stop = i));
+      return els.length;
+    });
+    const seen = new Set();
+    for (let i = 0; i < total + 2; i++) {
+      await page.keyboard.press('Tab');
+      const stop = await page.evaluate(() => document.activeElement?.dataset?.stop);
+      if (stop) seen.add(stop);
+    }
+    check(total > 0 && seen.size === total, `teclado: Tab alcanza ${seen.size} de ${total} controles en ${name}`);
+  };
+  await walk('menú');
+  await press('[data-act="settings"]');
+  await walk('ajustes');
+  await press('[data-act="done"]');
+  await press('[data-act="rules"]');
+  await walk('reglas');
+  await press('[data-act="done"]');
+  await press('[data-act="new"]');
+  await walk('elegir');
+  await press('[data-act="more"]');
+  await walk('más opciones');
+  await browser.close();
+}
+
 await srv.close();
 console.log(fail ? `\n${fail} problemas en ${scans} comprobaciones.` : `\n${scans} comprobaciones de accesibilidad: 0 fallos de axe y teclado correcto.`);
 process.exit(fail ? 1 : 0);

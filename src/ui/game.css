@@ -129,9 +129,10 @@
   position: absolute;
   inset: calc(var(--cell) * -0.09);
   border: var(--bw) solid var(--ink);
-  border-radius: calc(var(--cell) * 0.16);
+  border-radius: calc(var(--cell) * 0.11);
   background: var(--tray);
   box-shadow:
+    inset 0 0.09rem 0 rgba(255, 255, 255, 0.28),
     0 calc(var(--cell) * 0.12) 0 var(--tray-d),
     0 calc(var(--cell) * 0.12) 0 var(--bw) var(--ink),
     0 calc(var(--cell) * 0.3) calc(var(--cell) * 0.5) rgba(10, 15, 23, 0.45);
@@ -151,6 +152,66 @@
   --tile-d: #84948c;
   --tray: #56695f;
   --tray-d: #313f39;
+}
+
+/* Casillas especiales: la misma piedra, teñida. Valen en el tablero, en las tarjetas y en las reglas. */
+.t-power {
+  --tile: #bd9085;
+  --tile2: #bd9085;
+  --tile-d: #82564c;
+}
+
+.t-armor {
+  --tile: #91a8bf;
+  --tile2: #91a8bf;
+  --tile-d: #5a738d;
+}
+
+.t-ward {
+  --tile: #a599bb;
+  --tile2: #a599bb;
+  --tile-d: #6d6088;
+}
+
+.t-assault {
+  --tile: #c4a26c;
+  --tile2: #c4a26c;
+  --tile-d: #876636;
+}
+
+.t-deploy {
+  --tile: #a9b8c8;
+  --tile2: #a9b8c8;
+  --tile-d: #6b8299;
+}
+
+.t-deploy.own1 {
+  --tile: #c3aeab;
+  --tile2: #c3aeab;
+  --tile-d: #94706b;
+}
+
+/* El rebaje del emblema en la losa y su canto iluminado. */
+.tobj .cut,
+.tobj .lip {
+  fill: none;
+  stroke: var(--tile-d);
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+
+.tobj .lip {
+  stroke: #fff;
+  opacity: 0.5;
+}
+
+.tileicon,
+.how .tiles i,
+.how .art > i {
+  background: var(--tile);
+  box-shadow:
+    inset 0 0.09rem 0 rgba(255, 255, 255, 0.5),
+    inset 0 -0.2rem 0 var(--tile-d);
 }
 
 .layer {
@@ -193,12 +254,13 @@
 .cell::before {
   content: '';
   position: absolute;
-  inset: 0.0938rem;
-  border-radius: 20%;
+  inset: 0.0625rem;
+  border-radius: 12%;
   background: var(--tile);
   box-shadow:
-    inset 0 calc(var(--cell) * -0.07) 0 var(--tile-d),
-    inset 0 0 0 0.0938rem rgba(28, 35, 48, 0.22);
+    inset 0 0 0 0.0625rem rgba(28, 35, 48, 0.4),
+    inset 0 0.125rem 0 rgba(255, 255, 255, 0.55),
+    inset 0 calc(var(--cell) * -0.07) 0 var(--tile-d);
 }
 
 .cell.alt::before {
@@ -209,7 +271,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 22%;
+  border-radius: 14%;
   border: 0.1875rem solid var(--ink);
   box-shadow: inset 0 0 0 0.1875rem #fff;
   pointer-events: none;
@@ -218,60 +280,13 @@
 
 .cell .ticon {
   position: relative;
-  width: 72%;
-  height: 72%;
+  width: 74%;
+  height: 74%;
 }
 
 .cell .ticon svg {
   width: 100%;
   height: 100%;
-}
-
-.cell.t-power::before {
-  background: #ffb3a6;
-  box-shadow:
-    inset 0 calc(var(--cell) * -0.07) 0 #de7d6c,
-    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
-}
-
-.cell.t-armor::before {
-  background: #b9dcff;
-  box-shadow:
-    inset 0 calc(var(--cell) * -0.07) 0 #7fb0de,
-    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
-}
-
-.cell.t-ward::before {
-  background: #dcc4ff;
-  box-shadow:
-    inset 0 calc(var(--cell) * -0.07) 0 #ad8fe0,
-    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
-}
-
-.cell.t-assault::before {
-  background: #ffbe6b;
-  box-shadow:
-    inset 0 calc(var(--cell) * -0.07) 0 #db8c2e,
-    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
-}
-
-.cell.t-deploy.own0::before {
-  background: var(--p0l);
-  box-shadow:
-    inset 0 calc(var(--cell) * -0.07) 0 #86bde8,
-    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.35);
-}
-
-.cell.t-deploy.own1::before {
-  background: var(--p1l);
-  box-shadow:
-    inset 0 calc(var(--cell) * -0.07) 0 #e89a93,
-    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.35);
-}
-
-.cell.t-deploy .ticon {
-  width: 84%;
-  height: 84%;
 }
 
 .dep-arrow {
@@ -285,9 +300,13 @@
   }
 }
 
+/* El cristal se asienta en un hueco de la bandeja. */
 .cell.crystal-cell::before {
   background: var(--tile-d);
-  box-shadow: inset 0 0 0 0.0938rem rgba(28, 35, 48, 0.3);
+  box-shadow:
+    inset 0 0 0 0.0625rem rgba(28, 35, 48, 0.4),
+    inset 0 calc(var(--cell) * 0.07) 0 rgba(28, 35, 48, 0.28),
+    inset 0 -0.09rem 0 rgba(255, 255, 255, 0.3);
 }
 
 /* ───────── Fichas ───────── */
@@ -460,10 +479,14 @@
 .piece .status i {
   display: block;
   aspect-ratio: 1;
-  border: var(--bw) solid var(--ink);
+  border: 0.0625rem solid var(--ink);
   border-radius: 50%;
-  background: #fff;
-  padding: 10%;
+  background: #b8c0ca;
+  padding: 8%;
+}
+
+.piece .status i {
+  background: var(--slate);
 }
 
 .piece .gear svg,
@@ -569,7 +592,7 @@
   content: '';
   position: absolute;
   inset: 7%;
-  border-radius: 24%;
+  border-radius: 12%;
 }
 
 .hlc svg {
@@ -583,7 +606,7 @@
 
 .hlc.move::after {
   background: rgba(255, 255, 255, 0.72);
-  border: 0.1875rem solid var(--p0d);
+  border: 0.125rem solid var(--p0d);
   animation: hl-pulse 1.3s ease-in-out infinite;
 }
 
@@ -608,17 +631,17 @@
 
 .hlc.attack::after {
   background: rgba(229, 72, 63, 0.55);
-  border: 0.1875rem solid var(--p1d);
+  border: 0.125rem solid var(--p1d);
 }
 
 .hlc.heal::after {
   background: rgba(71, 201, 106, 0.55);
-  border: 0.1875rem solid var(--good-d);
+  border: 0.125rem solid var(--good-d);
 }
 
 .hlc.item::after {
-  background: rgba(176, 108, 255, 0.5);
-  border: 0.1875rem solid #6a35b8;
+  background: rgba(176, 108, 255, 0.4);
+  border: 0.125rem solid #6a35b8;
 }
 
 .hlc.attack svg,
@@ -630,25 +653,26 @@
 .hlc.area::after {
   inset: 2%;
   background: rgba(255, 150, 60, 0.4);
-  border: 0.1875rem dashed #b9590b;
+  border: 0.125rem dashed #b9590b;
 }
 
 .hlc.nolos::after {
   background: repeating-linear-gradient(135deg, rgba(150, 33, 28, 0.35) 0 0.25rem, transparent 0.25rem 0.5625rem);
-  border: 0.125rem dashed var(--p1d);
+  border: var(--bw) dashed var(--p1d);
 }
 
 .hlc.threat::after {
   inset: 3%;
   background: rgba(229, 72, 63, 0.3);
+  border: var(--bw) solid rgba(150, 33, 28, 0.6);
 }
 
 .hlc.selected::after {
   inset: 2%;
   border: 0.1875rem solid var(--sun);
   box-shadow:
-    0 0 0 0.125rem var(--ink),
-    inset 0 0 0 0.125rem var(--ink);
+    0 0 0 var(--bw) var(--ink),
+    inset 0 0 0 var(--bw) var(--ink);
 }
 
 @keyframes hl-pulse {
@@ -689,8 +713,8 @@
 .target-ring {
   position: absolute;
   inset: -4%;
-  border: 0.1875rem solid #fff;
-  border-radius: 20%;
+  border: 0.125rem solid #fff;
+  border-radius: 14%;
   box-shadow:
     0 0 0 var(--bw) var(--ink),
     inset 0 0 0 var(--bw) var(--ink);
@@ -898,7 +922,7 @@
 
 .areafx {
   position: absolute;
-  border-radius: 24%;
+  border-radius: 12%;
 }
 
 .boltline {
@@ -951,7 +975,7 @@
 .bn-gems svg,
 .bar .ap svg {
   stroke: var(--ink);
-  stroke-width: 0.125rem;
+  stroke-width: 0.0625rem;
   paint-order: stroke;
 }
 
@@ -1213,11 +1237,11 @@
 .idle .cue.tile {
   width: 2.375rem;
   height: 2.375rem;
-  border-radius: 22%;
+  border-radius: 12%;
   background: var(--tile, #c9d0d8);
   box-shadow:
-    inset 0 -0.1875rem 0 var(--tile-d, #8a94a3),
-    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.55);
+    inset 0 0 0 0.0625rem rgba(28, 35, 48, 0.55),
+    inset 0 -0.1875rem 0 var(--tile-d, #8a94a3);
 }
 
 /* Mientras la mano guía señala, la placa se apaga: su manita no compite con la de verdad. */
@@ -1706,7 +1730,7 @@
   min-width: 3rem;
   height: 3rem;
   min-height: 3rem;
-  box-shadow: 0 0.1875rem 0 var(--edge);
+  box-shadow: var(--sh);
 }
 
 /* Encendido, pizarra como en Ajustes; apagado, pálido. */
@@ -2301,7 +2325,7 @@
 
 .cell[data-next]::after {
   inset: 3%;
-  border-radius: 24%;
+  border-radius: 12%;
 }
 
 .cell[data-next] {

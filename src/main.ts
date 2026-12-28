@@ -35,6 +35,8 @@ class App implements AppApi {
   private updateReady: (() => void) | null = null;
   /** El último gesto fue una tecla: al cambiar de pantalla, el foco se lleva al botón principal. */
   private byKeyboard = false;
+  /** Aún no se ha llevado el foco al botón principal de esta pantalla: solo se hace una vez, o Tab nunca pasaría de él. */
+  private fresh = true;
 
   constructor() {
     audio.enabled = this.settings.sound;
@@ -66,6 +68,7 @@ class App implements AppApi {
     this.screen = screen;
     if (screen !== 'menu') this.trap();
     // Quien navega con el teclado sigue en el botón principal de la pantalla nueva.
+    this.fresh = !this.byKeyboard;
     if (this.byKeyboard) this.primary()?.focus({ preventScroll: true });
   }
 
@@ -83,9 +86,10 @@ class App implements AppApi {
       if (!back) return;
       e.preventDefault();
       back.click();
-    } else if (e.key === 'Tab' && !e.shiftKey && (document.activeElement === document.body || !document.activeElement)) {
+    } else if (e.key === 'Tab' && !e.shiftKey && this.fresh && (document.activeElement === document.body || !document.activeElement)) {
       const p = this.primary();
       if (!p) return;
+      this.fresh = false;
       e.preventDefault();
       p.focus();
     }

@@ -335,6 +335,12 @@ svg {
   font-size: 1.7rem;
 }
 
+/* Lo que gana el margen del pie se quita de arriba: la ventana mide lo mismo y su botón no se mueve. */
+.modal.dlg {
+  gap: 0.6rem;
+  padding-top: 1.025rem;
+}
+
 /* El pie de un diálogo se queda pegado abajo: su botón no se pierde aunque el contenido se desplace. */
 .dlg-foot {
   position: sticky;
@@ -343,7 +349,8 @@ svg {
   display: flex;
   justify-content: center;
   align-self: stretch;
-  margin: -0.25rem -1.41rem -1.66rem;
+  /* Al pegarse sube el relleno de la ventana (1,66 rem): este margen deja libre la última línea. */
+  margin: 1.06rem -1.41rem -1.66rem;
   padding: 0.75rem 1.41rem 1.66rem;
   background: linear-gradient(180deg, rgba(238, 240, 242, 0), var(--paper) 0.75rem);
 }
@@ -413,8 +420,11 @@ svg {
 .ihead .tk.tileicon {
   border: var(--bw) solid var(--ink);
   border-radius: var(--r);
-  background: #fff;
   padding: 0.25rem;
+}
+
+.ihead .tk.item {
+  background: #fff;
 }
 
 .ihead .t {
@@ -448,7 +458,7 @@ svg {
   padding: 0.1875rem;
   border: var(--bw) solid var(--ink);
   border-radius: 50%;
-  background: #fff;
+  background: #b8c0ca;
 }
 
 .ihead .kit svg {
@@ -535,26 +545,6 @@ svg {
 .modal .ability p {
   color: var(--ink);
   font-size: 0.9rem;
-}
-
-.tileicon.t-power {
-  background: #ffb3a6;
-}
-
-.tileicon.t-armor {
-  background: #b9dcff;
-}
-
-.tileicon.t-ward {
-  background: #dcc4ff;
-}
-
-.tileicon.t-assault {
-  background: #ffbe6b;
-}
-
-.tileicon.t-deploy {
-  background: var(--p0l);
 }
 
 @media (prefers-reduced-motion: reduce) {
