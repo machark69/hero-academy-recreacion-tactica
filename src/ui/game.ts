@@ -1277,7 +1277,7 @@ export class GameView implements Stage {
     const heal = events.reduce((t, e) => t + (e.t === 'heal' ? e.amount : 0), 0);
     const kos = events.filter((e) => e.t === 'ko').length;
     const breaks = events.filter((e) => e.t === 'crystalBreak').length;
-    const fx = [dmg ? `<span class="d">−${dmg}</span>` : '', heal ? `<span class="hh">+${heal}</span>` : '', kos ? `<span class="k">${kos > 1 ? `${kos} KO` : 'KO'}</span>` : '', breaks ? '<span class="k">¡cristal roto!</span>' : ''].filter(Boolean).join(' ');
+    const fx = [dmg ? `<span class="d">−${dmg}</span>` : '', heal ? `<span class="hh">+${heal}</span>` : '', kos ? `<span class="k">${kos > 1 ? `${kos} KO` : 'KO'}</span>` : '', breaks ? '<span class="k">cristal roto</span>' : ''].filter(Boolean).join(' ');
     const at = (x: number, y: number) => {
       const u = unitAt(before, x, y);
       const c = crystalAt(before, x, y);
@@ -1488,7 +1488,7 @@ export class GameView implements Stage {
     if (dmg) parts.push(`${dmg} de daño`);
     if (heal) parts.push(`${heal} de curación`);
     if (kos) parts.push(`${kos} ${kos === 1 ? 'derribo' : 'derribos'}`);
-    if (pv.preview.win) parts.push('¡victoria!');
+    if (pv.preview.win) parts.push('victoria');
     const what = h(
       'div',
       { class: 'what', role: 'img', 'aria-label': `${title}${parts.length ? `: ${parts.join(', ')}` : ''}` },
@@ -1817,7 +1817,7 @@ export class GameView implements Stage {
     this.showResult();
   }
 
-  /** Final de la partida: fiesta si se gana, ternura si se pierde. Los números quedan detrás de un toque. */
+  /** Final de la partida: el resultado, el motivo y la revancha. Los números quedan detrás de un toque. */
   private showResult(): void {
     if (this.resultShown) return;
     this.resultShown = true;
@@ -1832,7 +1832,7 @@ export class GameView implements Stage {
     const humanWon = !this.save0.ai[w];
     const win = local || humanWon;
     audio.play(win ? 'victory' : 'defeat');
-    const title = local ? `¡Gana ${TEAM_NAMES[w]}!` : humanWon ? '¡Victoria!' : '¡Casi!';
+    const title = local ? `Gana ${TEAM_NAMES[w]}` : humanWon ? 'Victoria' : 'Derrota';
     const reason =
       s.winReason === 'crystals'
         ? local || humanWon
@@ -1847,7 +1847,7 @@ export class GameView implements Stage {
             : humanWon
               ? 'El rival se rindió.'
               : 'Te rendiste.';
-    // En la foto: tres figuras del ganador de fiesta o, en la derrota, la capitana propia.
+    // En la foto: tres figuras del ganador o, en la derrota, la capitana propia.
     const shown: PlayerId = win ? w : other(w);
     const f = factionDef(s.players[shown].faction);
     const stage = h('div', { class: `rstage ${win ? 'st-cheer' : 'st-hurt'}`, 'aria-hidden': 'true' });
@@ -1879,7 +1879,7 @@ export class GameView implements Stage {
         stage,
         h('h2', null, title),
         h('p', null, reason),
-        h('button', { class: 'btn primary', 'data-act': 'rematch', onclick: () => this.app.rematch(this.save0) }, tk(IC.turn, 'ic'), h('span', null, 'Otra vez')),
+        h('button', { class: 'btn primary', 'data-act': 'rematch', onclick: () => this.app.rematch(this.save0) }, tk(IC.turn, 'ic'), h('span', null, 'Revancha')),
         h('div', { class: 'row' }, h('button', { class: 'btn second', 'data-act': 'to-menu', onclick: () => this.app.goMenu() }, tk(IC.home, 'ic'), h('span', null, 'Salir')), statsBtn),
         table,
       ),

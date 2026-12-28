@@ -1,14 +1,14 @@
 {
   "name": "Cristalia — duelo táctico",
   "short_name": "Cristalia",
-  "description": "Duelo de figuras por turnos: rompe los cristales del rival. Cuatro equipos con carácter, contra la máquina o con un amigo.",
+  "description": "Duelo táctico por turnos: rompe los dos cristales del rival. Cuatro equipos y tres mapas, contra la máquina o a dos en el mismo dispositivo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffd98a",
-  "theme_color": "#ffd98a",
+  "background_color": "#1b2636",
+  "theme_color": "#1b2636",
   "categories": ["games"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -118,7 +118,7 @@ export function menuScreen(o: {
   /** Primera vez: el botón de jugar late para que se vea dónde tocar. */
   first?: boolean;
 }): HTMLElement {
-  // Las cuatro capitanas en la colina: las de la derecha miran hacia el centro.
+  // Las cuatro capitanas en la grada: las de la derecha miran hacia el centro.
   const hill = h('div', { class: 'hill', 'aria-hidden': 'true' });
   FACTIONS.forEach((f, i) => hill.append(hero(leaderOf(f.id), `h${i}${i > 1 ? ' flip' : ''}`)));
   enliven(hill, 900);
@@ -145,7 +145,7 @@ export function menuScreen(o: {
 
 /**
  * Elegir equipo es tocar a una de las cuatro capitanas. La elegida sale al frente y dice su frase;
- * «¡Vamos!» empieza. El resto de opciones queda detrás del icono de «más opciones».
+ * «Jugar» empieza. El resto de opciones queda detrás del icono de «más opciones».
  */
 export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; onGo: (faction: string) => void; onMore: Click; onBack: Click }): HTMLElement {
   let cur = FACTIONS.some((f) => f.id === o.initial) ? o.initial! : FACTIONS[0].id;
@@ -189,7 +189,7 @@ export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; 
     topbar(`Equipo ${TEAM_NAMES[o.team].toLowerCase()}`, o.onBack, iconButton('more', IC.sliders, 'Más opciones', tap(o.onMore)), true),
     stage,
     picks,
-    h('div', { class: 'cta' }, button('primary', 'go', IC.play, '¡Vamos!', tap(() => o.onGo(cur), 'turn'), 'giant')),
+    h('div', { class: 'cta' }, button('primary', 'go', IC.play, 'Jugar', tap(() => o.onGo(cur), 'turn'), 'giant')),
   );
   if (o.first) root.querySelector('[data-act="go"]')?.setAttribute('data-next', '');
   root.insertAdjacentHTML('afterbegin', skyHTML());
@@ -215,7 +215,7 @@ function minimap(mapId: string): HTMLElement {
   return grid;
 }
 
-const DICE = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="14" width="72" height="72" rx="18" fill="#fff4d9" stroke="#2b1a3d" stroke-width="5"/><circle cx="36" cy="36" r="7" fill="#2b1a3d"/><circle cx="64" cy="64" r="7" fill="#2b1a3d"/><circle cx="64" cy="36" r="7" fill="#2b1a3d"/><circle cx="36" cy="64" r="7" fill="#2b1a3d"/><circle cx="50" cy="50" r="7" fill="#2b1a3d"/></svg>`;
+const DICE = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="14" width="72" height="72" rx="10" fill="#eef0f2" stroke="#161c26" stroke-width="3"/><circle cx="36" cy="36" r="7" fill="#161c26"/><circle cx="64" cy="64" r="7" fill="#161c26"/><circle cx="64" cy="36" r="7" fill="#161c26"/><circle cx="36" cy="64" r="7" fill="#161c26"/><circle cx="50" cy="50" r="7" fill="#161c26"/></svg>`;
 
 export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c: SetupChoice) => void, onBack: Click): HTMLElement {
   const choice: SetupChoice = {
@@ -229,6 +229,7 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
   const ai = mode === 'ai';
   const root = h('div', { class: 'screen setup', 'data-screen': 'setup' });
   const inner = h('div', { class: 'screen-inner' });
+  root.insertAdjacentHTML('afterbegin', skyHTML());
   root.append(inner);
 
   const factionRow = (p: 0 | 1, allowRandom: boolean) => {
@@ -336,7 +337,7 @@ export function setupScreen(mode: Mode, last: Partial<SetupChoice>, onStart: (c:
         'Quién empieza',
       ),
     ),
-    h('div', { class: 'startbar' }, button('primary', 'start', IC.play, '¡Vamos!', tap(() => onStart(choice), 'turn'), 'giant')),
+    h('div', { class: 'startbar' }, button('primary', 'start', IC.play, 'Jugar', tap(() => onStart(choice), 'turn'), 'giant')),
   );
   return root;
 }
@@ -505,6 +506,7 @@ export function rulesScreen(onBack: Click): HTMLElement {
   const bar = topbar('Cómo se juega', onBack);
   const title = bar.querySelector('h2')!;
   render();
+  root.insertAdjacentHTML('afterbegin', skyHTML());
   inner.append(bar, tabs, body, h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))));
   root.append(inner);
   return root;
@@ -575,6 +577,7 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
       }, 'danger-ic')
     : null;
   const root = h('div', { class: 'screen settings', 'data-screen': 'settings' });
+  root.insertAdjacentHTML('afterbegin', skyHTML());
   root.append(
     h(
       'div',
@@ -614,5 +617,5 @@ function showLicenses(target: HTMLElement): void {
   fetch('./licencias.txt')
     .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
     .then((t) => (pre.textContent = t))
-    .catch(() => (pre.textContent = 'Tipografías Grandstander y Nunito, con licencia SIL Open Font License 1.1.'));
+    .catch(() => (pre.textContent = 'Tipografía Nunito, con licencia SIL Open Font License 1.1.'));
 }

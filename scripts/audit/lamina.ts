@@ -25,12 +25,12 @@ const row = (u: (typeof UNITS)[number]) => {
 writeFileSync(
   out,
   `<!doctype html><meta charset="utf-8"><style>${css}
-  body{margin:0;padding:16px;background:#e9d9b8;font:700 13px system-ui;color:#2b1a3d}
+  body{margin:0;padding:16px;background:#8a94a3;font:700 13px system-ui;color:#1c2330}
   .row{display:flex;align-items:flex-end;gap:10px;margin-bottom:6px}
   .row b{width:120px}
-  .c{width:120px;height:139px;background:#f6ecd4;border-radius:10px}
+  .c{width:120px;height:139px;background:#c9d0d8;border-radius:10px}
   .c.bust{height:120px}
-  .c.s36{width:36px;height:42px;background:#cdbb95}
+  .c.s36{width:36px;height:42px;background:#b8c0ca}
   .c.gray{filter:grayscale(1)}
   .c.flip svg{transform:scaleX(-1)}
   .st-cheer .pup .p-fig{animation:none}

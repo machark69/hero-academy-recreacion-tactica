@@ -15,15 +15,15 @@ interface Palette {
 }
 
 export const PALETTES: Record<string, Palette> = {
-  alba: { skin: '#f3cfa8', armor: '#f6b93b', cloth: '#fff6e0', accent: '#c2366b', dark: '#4a3210', bg1: '#ffe9a8', bg2: '#ffd36b' },
-  marea: { skin: '#86d8cd', armor: '#18a999', cloth: '#2bb3a3', accent: '#ff9a5c', dark: '#06303d', bg1: '#c4f5ec', bg2: '#8fe3d6' },
-  forja: { skin: '#d39a6a', armor: '#c9773f', cloth: '#56606c', accent: '#ffb52e', dark: '#2a1d14', bg1: '#ffdcb8', bg2: '#f5b785' },
-  espinas: { skin: '#a5cc72', armor: '#7a5a33', cloth: '#5fae4a', accent: '#a56cf0', dark: '#1f2c16', bg1: '#dcf5b8', bg2: '#b9e389' },
+  alba: { skin: '#f3cfa8', armor: '#f6b93b', cloth: '#fff6e0', accent: '#c2366b', dark: '#4a3210', bg1: '#c2bca9', bg2: '#a29b85' },
+  marea: { skin: '#86d8cd', armor: '#18a999', cloth: '#2bb3a3', accent: '#ff9a5c', dark: '#06303d', bg1: '#a9bfbf', bg2: '#839d9f' },
+  forja: { skin: '#d39a6a', armor: '#c9773f', cloth: '#56606c', accent: '#ffb52e', dark: '#2a1d14', bg1: '#bfb0a6', bg2: '#9c8a7e' },
+  espinas: { skin: '#a5cc72', armor: '#7a5a33', cloth: '#5fae4a', accent: '#a56cf0', dark: '#1f2c16', bg1: '#b2bca6', bg2: '#8d9a80' },
 };
 
-export const TEAM_COLORS = ['#3aa8ff', '#ff6258'] as const;
-export const TEAM_DARK = ['#1c6dc2', '#c2302c'] as const;
-export const TEAM_LIGHT = ['#bfe3ff', '#ffc9c4'] as const;
+export const TEAM_COLORS = ['#2f8fe6', '#e5483f'] as const;
+export const TEAM_DARK = ['#155a9c', '#96211c'] as const;
+export const TEAM_LIGHT = ['#bcdcf8', '#f7c4c0'] as const;
 export const TEAM_NAMES = ['Azul', 'Rojo'] as const;
 export const ROLE_NAMES: Record<Role, string> = { tank: 'Tanque', ranged: 'Tirador', healer: 'Sanador', mage: 'Mago', elite: 'Élite' };
 
@@ -65,11 +65,11 @@ export function portraitSVG(defId: string, team: 0 | 1 | null, round = false): s
   const p = PALETTES[d.faction];
   const shape = FRAME[team ?? (round ? 0 : 2)];
   const id = `pf${++uid}`;
-  const ring = team === null ? '#fff4d9' : TEAM_COLORS[team];
+  const ring = team === null ? '#d9dee5' : TEAM_COLORS[team];
   return (
     `<svg viewBox="0 0 100 100" class="por${team === null ? '' : ` t${team}`}" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shape}"/></clipPath></defs>` +
     `<path d="${shape}" fill="${p.bg1}"/><g clip-path="url(#${id})"><path d="M0 62 Q50 46 100 62 V100 H0 Z" fill="${p.bg2}"/>${puppetInner(defId, d.faction, team === 1)}</g>` +
-    `<path d="${shape}" fill="none" stroke="${ring}" stroke-width="9"/><path d="${shape}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round" transform="translate(50 50) scale(1.05) translate(-50 -50)"/></svg>`
+    `<path d="${shape}" fill="none" stroke="${ring}" stroke-width="7"/><path d="${shape}" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" transform="translate(50 50) scale(1.05) translate(-50 -50)"/></svg>`
   );
 }
 

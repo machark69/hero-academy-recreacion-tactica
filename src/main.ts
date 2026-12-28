@@ -1,7 +1,4 @@
-import '@fontsource/grandstander/latin-800.css';
-import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
-import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-900.css';
 import './ui/styles.css';
 import './ui/screens.css';
@@ -153,7 +150,7 @@ class App implements AppApi {
   };
 
   /**
-   * Elegir equipo: tocar a una capitana y «¡Vamos!». Contra el rival, lo demás se elige solo;
+   * Elegir equipo: tocar a una capitana y «Jugar». Contra el rival, lo demás se elige solo;
    * con dos jugadores, después elige el equipo rojo.
    */
   private pick(mode: Mode, blue?: string): void {

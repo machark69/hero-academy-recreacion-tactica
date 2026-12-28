@@ -130,7 +130,7 @@ Documentación:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): próximas versiones para que la gente siga jugando.
 
 Privacidad: el juego no recoge datos ([`public/privacidad.html`](public/privacidad.html)).
-Fuentes Grandstander y Nunito bajo SIL Open Font License ([`public/licencias.txt`](public/licencias.txt)).
+Fuente Nunito bajo SIL Open Font License ([`public/licencias.txt`](public/licencias.txt)).
 
 Estructura: `src/engine` (motor puro, determinista y serializable), `src/ai` (evaluación,
 búsqueda y Web Worker), `src/ui` (DOM + SVG + Web Animations API, sin framework).

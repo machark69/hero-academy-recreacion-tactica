@@ -2,12 +2,11 @@ CRISTALIA — AVISOS DE TERCEROS / THIRD-PARTY NOTICES
 ====================================================
 
 El código, el arte, los textos y el sonido de Cristalia son originales.
-Cristalia incluye estas tipografías, distribuidas con la SIL Open Font License 1.1:
+Cristalia incluye esta tipografía, distribuida con la SIL Open Font License 1.1:
 
-- Grandstander — Copyright 2020 The Grandstander Project Authors (https://github.com/Etcetera-Type-Co/Grandstander)
-- Nunito  — Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+- Nunito — Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
-Ambas se empaquetan mediante Fontsource (https://fontsource.org).
+Se empaqueta mediante Fontsource (https://fontsource.org).
 El texto completo de la licencia sigue a continuación.
 
 ----------------------------------------------------------------------------------------------------

@@ -34,7 +34,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource/grandstander": "^6.0.0",
     "@fontsource/nunito": "^5.3.1"
   }
 }

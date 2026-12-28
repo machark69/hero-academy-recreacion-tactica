@@ -1,4 +1,4 @@
-/* La partida: un tablero de madera con losas de piedra sobre el escenario del mapa. */
+/* La partida: un tablero de losas de piedra sobre el escenario del mapa. */
 
 .game {
   position: absolute;
@@ -38,29 +38,27 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.1875rem 0.625rem 0.1875rem 0.1875rem;
-  border: 0.1875rem solid var(--ink);
+  padding: 0.285rem 0.7225rem 0.285rem 0.285rem;
+  border: var(--bw) solid var(--ink);
   border-radius: 6.1875rem;
   background: var(--paper);
+  box-shadow: var(--sh);
   transition: transform 0.25s var(--pop);
 }
 
 .hud .side.p1 {
-  border-radius: 1rem;
+  border-radius: var(--r);
 }
 
 .hud .side:last-child {
   flex-direction: row-reverse;
-  padding: 0.1875rem 0.1875rem 0.1875rem 0.625rem;
+  padding: 0.285rem 0.285rem 0.285rem 0.7225rem;
 }
 
 .hud .side.active {
+  --edge: var(--sun2);
   background: var(--sun);
   transform: scale(1.08);
-}
-
-.hud .side:not(.active) {
-  opacity: 0.86;
 }
 
 .hud .face {
@@ -93,10 +91,12 @@
   align-items: center;
   gap: 0.125rem;
   padding: 0.125rem 0.625rem 0.125rem 0.375rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 6.1875rem;
-  background: var(--p1);
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--p1d);
+  color: #fff;
   font-family: var(--display);
+  font-weight: 900;
 }
 
 .erosion svg {
@@ -116,42 +116,41 @@
 }
 
 .board {
-  --tile: #f6dfae;
-  --tile2: #efd297;
-  --tile-d: #d6b06b;
-  --tray: #c98a4b;
-  --tray-d: #8a5730;
+  --tile: #c9d0d8;
+  --tile2: #b8c0ca;
+  --tile-d: #8a94a3;
   position: relative;
   touch-action: manipulation;
 }
 
-/* La bandeja de madera: sobresale un poco de las losas y tiene canto. */
+/* La bandeja de piedra: sobresale un poco de las losas y tiene canto. */
 .board::before {
   content: '';
   position: absolute;
   inset: calc(var(--cell) * -0.09);
-  border: 0.1875rem solid var(--ink);
-  border-radius: calc(var(--cell) * 0.3);
+  border: var(--bw) solid var(--ink);
+  border-radius: calc(var(--cell) * 0.16);
   background: var(--tray);
   box-shadow:
     0 calc(var(--cell) * 0.12) 0 var(--tray-d),
-    0 calc(var(--cell) * 0.12) 0 0.1875rem var(--ink);
+    0 calc(var(--cell) * 0.12) 0 var(--bw) var(--ink),
+    0 calc(var(--cell) * 0.3) calc(var(--cell) * 0.5) rgba(10, 15, 23, 0.45);
 }
 
 .board[data-map='faro'] {
-  --tile: #d3dcee;
-  --tile2: #c2cde4;
-  --tile-d: #98a6c6;
-  --tray: #7d8fb3;
-  --tray-d: #4b5a82;
+  --tile: #c4cddd;
+  --tile2: #b2bdd0;
+  --tile-d: #8390a9;
+  --tray: #55637f;
+  --tray-d: #303b52;
 }
 
 .board[data-map='jardin'] {
-  --tile: #d7eab0;
-  --tile2: #c6de9b;
-  --tile-d: #96b96d;
-  --tray: #7aa96a;
-  --tray-d: #47794a;
+  --tile: #c6d0ca;
+  --tile2: #b4c0b9;
+  --tile-d: #84948c;
+  --tray: #56695f;
+  --tray-d: #313f39;
 }
 
 .layer {
@@ -199,7 +198,7 @@
   background: var(--tile);
   box-shadow:
     inset 0 calc(var(--cell) * -0.07) 0 var(--tile-d),
-    inset 0 0 0 0.0938rem rgba(43, 26, 61, 0.22);
+    inset 0 0 0 0.0938rem rgba(28, 35, 48, 0.22);
 }
 
 .cell.alt::before {
@@ -211,7 +210,7 @@
   position: absolute;
   inset: 0;
   border-radius: 22%;
-  border: 0.25rem solid var(--ink);
+  border: 0.1875rem solid var(--ink);
   box-shadow: inset 0 0 0 0.1875rem #fff;
   pointer-events: none;
   z-index: 2;
@@ -232,42 +231,42 @@
   background: #ffb3a6;
   box-shadow:
     inset 0 calc(var(--cell) * -0.07) 0 #de7d6c,
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.45);
+    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
 }
 
 .cell.t-armor::before {
   background: #b9dcff;
   box-shadow:
     inset 0 calc(var(--cell) * -0.07) 0 #7fb0de,
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.45);
+    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
 }
 
 .cell.t-ward::before {
   background: #dcc4ff;
   box-shadow:
     inset 0 calc(var(--cell) * -0.07) 0 #ad8fe0,
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.45);
+    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
 }
 
 .cell.t-assault::before {
   background: #ffbe6b;
   box-shadow:
     inset 0 calc(var(--cell) * -0.07) 0 #db8c2e,
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.45);
+    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.45);
 }
 
 .cell.t-deploy.own0::before {
   background: var(--p0l);
   box-shadow:
     inset 0 calc(var(--cell) * -0.07) 0 #86bde8,
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.35);
+    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.35);
 }
 
 .cell.t-deploy.own1::before {
   background: var(--p1l);
   box-shadow:
     inset 0 calc(var(--cell) * -0.07) 0 #e89a93,
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.35);
+    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.35);
 }
 
 .cell.t-deploy .ticon {
@@ -288,7 +287,7 @@
 
 .cell.crystal-cell::before {
   background: var(--tile-d);
-  box-shadow: inset 0 0 0 0.0938rem rgba(43, 26, 61, 0.3);
+  box-shadow: inset 0 0 0 0.0938rem rgba(28, 35, 48, 0.3);
 }
 
 /* ───────── Fichas ───────── */
@@ -359,7 +358,7 @@
   width: 70%;
   bottom: 1%;
   height: max(0.4375rem, calc(var(--cell) * 0.12));
-  border: 0.125rem solid var(--ink);
+  border: var(--bw) solid var(--ink);
   border-radius: 6.1875rem;
   background: var(--ink);
   overflow: hidden;
@@ -413,7 +412,7 @@
 }
 
 /*
- * El equipo: pegatinas redondas en fila por el borde derecho de la losa, de abajo arriba, enteras y dentro de
+ * El equipo: medallones en fila por el borde derecho de la losa, de abajo arriba, enteras y dentro de
  * la casilla. Caben tres en losas grandes, dos en las medianas y una en las pequeñas (siempre las últimas);
  * cuáles son todas, al tocar la figura.
  */
@@ -461,11 +460,10 @@
 .piece .status i {
   display: block;
   aspect-ratio: 1;
-  border: 0.0938rem solid var(--ink);
+  border: var(--bw) solid var(--ink);
   border-radius: 50%;
   background: #fff;
   padding: 10%;
-  box-shadow: 0 0.0625rem 0 var(--ink);
 }
 
 .piece .gear svg,
@@ -474,7 +472,7 @@
   height: 100%;
 }
 
-/* Caída: estrellitas dando vueltas; parpadean cuando está a punto de desaparecer. */
+/* Caída: chispas dando vueltas; parpadean cuando está a punto de desaparecer. */
 .piece .dz {
   position: absolute;
   left: 34%;
@@ -534,6 +532,18 @@
   animation: twinkle 2.2s ease-in-out infinite;
 }
 
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
 @keyframes halo {
   50% {
     transform: scale(1.14);
@@ -583,12 +593,12 @@
 
 .hlc.move.stomp::after {
   border-color: var(--sun2);
-  background: rgba(255, 200, 61, 0.7);
+  background: rgba(242, 179, 61, 0.7);
 }
 
 .hlc.deploy::after {
-  background: rgba(255, 200, 61, 0.78);
-  border: 0.1875rem solid var(--ink);
+  background: rgba(242, 179, 61, 0.78);
+  border: var(--bw) solid var(--ink);
   animation: hl-pulse 1.3s ease-in-out infinite;
 }
 
@@ -597,7 +607,7 @@
 }
 
 .hlc.attack::after {
-  background: rgba(255, 98, 88, 0.55);
+  background: rgba(229, 72, 63, 0.55);
   border: 0.1875rem solid var(--p1d);
 }
 
@@ -624,18 +634,18 @@
 }
 
 .hlc.nolos::after {
-  background: repeating-linear-gradient(135deg, rgba(194, 48, 44, 0.35) 0 0.25rem, transparent 0.25rem 0.5625rem);
+  background: repeating-linear-gradient(135deg, rgba(150, 33, 28, 0.35) 0 0.25rem, transparent 0.25rem 0.5625rem);
   border: 0.125rem dashed var(--p1d);
 }
 
 .hlc.threat::after {
   inset: 3%;
-  background: rgba(255, 98, 88, 0.3);
+  background: rgba(229, 72, 63, 0.3);
 }
 
 .hlc.selected::after {
   inset: 2%;
-  border: 0.25rem solid var(--sun);
+  border: 0.1875rem solid var(--sun);
   box-shadow:
     0 0 0 0.125rem var(--ink),
     inset 0 0 0 0.125rem var(--ink);
@@ -655,7 +665,7 @@
   width: 40%;
   height: 40%;
   padding: 6%;
-  border: 0.1562rem solid var(--ink);
+  border: var(--bw) solid var(--ink);
   border-radius: 50%;
   color: #fff;
   background: var(--p1);
@@ -679,11 +689,11 @@
 .target-ring {
   position: absolute;
   inset: -4%;
-  border: 0.25rem solid #fff;
-  border-radius: 28%;
+  border: 0.1875rem solid #fff;
+  border-radius: 20%;
   box-shadow:
-    0 0 0 0.1875rem var(--ink),
-    inset 0 0 0 0.1875rem var(--ink);
+    0 0 0 var(--bw) var(--ink),
+    inset 0 0 0 var(--bw) var(--ink);
   animation: ring 0.8s ease-in-out infinite;
 }
 
@@ -706,13 +716,13 @@
   align-items: center;
   gap: 0.125rem;
   margin-top: -46%;
-  padding: 0.12em 0.42em 0.02em;
-  border: 0.1562rem solid var(--ink);
-  border-radius: 6.1875rem;
-  background: var(--p1);
-  color: var(--ink);
+  padding: 0.07em 0.42em;
+  border: var(--bw) solid var(--ink);
+  border-radius: calc(var(--r) * 0.6);
+  background: var(--p1d);
+  color: #fff;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 900;
   font-size: max(0.8125rem, calc(var(--cell) * 0.27));
   line-height: 1.15;
   white-space: nowrap;
@@ -726,10 +736,12 @@
 
 .mark .num.heal {
   background: var(--good);
+  color: var(--ink);
 }
 
 .mark .num.ko {
   background: var(--sun);
+  color: var(--ink);
 }
 
 .mark .kx {
@@ -759,7 +771,7 @@
   transform: translate(-50%, -50%);
   color: #fff;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 900;
   font-size: calc(var(--cell) * 0.36);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -813,7 +825,7 @@
   width: calc(var(--cell) * 0.34);
   height: calc(var(--cell) * 0.34);
   margin: calc(var(--cell) * -0.17);
-  border: 0.125rem solid var(--ink);
+  border: var(--bw) solid var(--ink);
   border-radius: 50%;
 }
 
@@ -837,7 +849,7 @@
 }
 
 .proj.arrow {
-  background: #fff4d9;
+  background: #eef0f2;
 }
 
 .proj.harpoon {
@@ -858,7 +870,7 @@
 }
 
 .proj.mortar {
-  background: #4a3d58;
+  background: #343d4b;
 }
 
 .proj.spore {
@@ -914,10 +926,10 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 1.625rem 0.5rem 0.5rem;
-  border: 0.25rem solid var(--ink);
-  border-radius: 6.1875rem;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper);
-  box-shadow: 0 0.4375rem 0 var(--ink);
+  box-shadow: var(--sh);
 }
 
 .bn-por {
@@ -962,9 +974,9 @@
   z-index: 30;
   margin-left: -2.375rem;
   padding: 0.625rem 1rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 6.1875rem;
-  background: #fff;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper);
   pointer-events: none;
 }
 
@@ -1003,10 +1015,11 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 4.625rem;
-  padding: 0.375rem 0.625rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 1.25rem;
+  padding: 0.4725rem 0.7225rem;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper);
+  box-shadow: var(--sh);
 }
 
 /* En vertical mide siempre lo mismo, con figura, objeto, vista previa o nada: el tablero no se mueve al tocar. */
@@ -1018,7 +1031,7 @@
   align-self: end;
   max-height: 100%;
   justify-content: flex-start;
-  padding: 0.75rem;
+  padding: 0.8475rem;
   overflow-y: auto;
 }
 
@@ -1039,6 +1052,7 @@
 .game.landscape:not(.short) .info.is-idle {
   border-color: transparent;
   background: none;
+  box-shadow: none;
 }
 
 .game.landscape:not(.short) .idle {
@@ -1147,17 +1161,17 @@
 
 .game:not(.landscape) .imore {
   position: absolute;
-  left: -0.1875rem;
-  right: -0.1875rem;
+  left: calc(var(--bw) * -1);
+  right: calc(var(--bw) * -1);
   bottom: calc(100% + 0.5rem);
   z-index: 25;
   max-height: 52vh;
   overflow-y: auto;
-  padding: 0.75rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 1.25rem;
+  padding: 0.8475rem;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper);
-  box-shadow: 0 0.375rem 0 var(--ink);
+  box-shadow: var(--sh);
   animation: sheet-in 0.22s var(--pop);
 }
 
@@ -1200,13 +1214,13 @@
   width: 2.375rem;
   height: 2.375rem;
   border-radius: 22%;
-  background: var(--tile, #f3dca6);
+  background: var(--tile, #c9d0d8);
   box-shadow:
-    inset 0 -0.1875rem 0 var(--tile-d, #d9b876),
-    inset 0 0 0 0.125rem rgba(43, 26, 61, 0.55);
+    inset 0 -0.1875rem 0 var(--tile-d, #8a94a3),
+    inset 0 0 0 0.125rem rgba(28, 35, 48, 0.55);
 }
 
-/* Mientras la mano guía señala, la píldora se apaga: su manita no compite con la de verdad. */
+/* Mientras la mano guía señala, la placa se apaga: su manita no compite con la de verdad. */
 .info.is-idle {
   transition: opacity 0.2s;
 }
@@ -1220,12 +1234,11 @@
   visibility: hidden;
 }
 
-/* Sin nada elegido el panel no es una barra vacía: queda una píldora que abraza los dibujos. */
+/* Sin nada elegido el panel no es una barra vacía: queda una placa que abraza los dibujos. */
 .game:not(.landscape) .info.is-idle {
   justify-self: center;
   min-width: 11.5rem;
-  padding: 0.375rem 1.5rem;
-  border-radius: 6.1875rem;
+  padding: 0.4725rem 1.5975rem;
 }
 
 .idle .cue.go {
@@ -1303,6 +1316,7 @@
   gap: 0.375rem;
   margin-left: 0.125rem;
   font-family: var(--display);
+  font-weight: 900;
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
@@ -1431,10 +1445,11 @@
   flex: 0 1 auto;
   min-width: 0;
   gap: 0.0625rem;
-  padding: 0.3125rem 0.5rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 6.1875rem;
+  padding: 0.41rem 0.5975rem;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper);
+  box-shadow: var(--sh);
 }
 
 .bar .ap i {
@@ -1442,7 +1457,7 @@
   flex: 0 1 1.5rem;
   min-width: 0.8rem;
   aspect-ratio: 1;
-  color: var(--paper2);
+  color: #aab3bf;
   opacity: 0.55;
 }
 
@@ -1477,10 +1492,9 @@
 /* Apagados, los botones de la barra siguen siendo opacos: el paisaje no se transparenta. */
 .bar .btn:disabled {
   opacity: 1;
-  border-color: #a98a78;
-  background: #f1cfa5;
-  color: #a98a78;
-  box-shadow: 0 0.25rem 0 #a98a78;
+  background: #7f8b9b;
+  color: #4b5667;
+  box-shadow: 0 0.2rem 0 #566274;
 }
 
 .bar .end.primary {
@@ -1492,7 +1506,9 @@
 }
 
 .bar .end.confirming {
-  background: var(--p1);
+  --edge: #5c120f;
+  background: var(--p1d);
+  color: #fff;
 }
 
 .game.landscape .bar {
@@ -1512,7 +1528,7 @@
 
 .game.landscape:not(.short) .bar .ap {
   gap: 0.25rem;
-  padding: 0.375rem 0.5rem;
+  padding: 0.4725rem 0.5975rem;
 }
 
 .game.landscape:not(.short) .bar .ap i {
@@ -1548,10 +1564,10 @@
   aspect-ratio: 1;
   max-height: 5.75rem;
   padding: 7%;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 22%;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper);
-  box-shadow: 0 0.25rem 0 var(--ink);
+  box-shadow: var(--sh);
   transition: transform 0.14s var(--pop);
 }
 
@@ -1573,6 +1589,7 @@
 }
 
 .htile.sel {
+  --edge: var(--sun2);
   background: var(--sun);
   transform: translateY(-0.625rem);
 }
@@ -1584,17 +1601,17 @@
 /* Hueco de la bandeja: opaco, para que el paisaje no se cuele por detrás. */
 .htile.empty,
 .htile.hidden-tile {
-  border-style: dashed;
-  background: #efbf85;
+  border: var(--bw) dashed #7f8b9b;
+  background: #2b3646;
   box-shadow: none;
 }
 
 .htile.hidden-tile {
   border-style: solid;
-  background: var(--wood);
+  background: var(--tray);
 }
 
-/* La bolsa, en su propia ficha de papel: se lee sobre cualquier paisaje. */
+/* La bolsa, en su propia placa: se lee sobre cualquier fondo. */
 .hand .bag {
   position: relative;
   display: flex;
@@ -1603,9 +1620,11 @@
   align-self: stretch;
   justify-content: center;
   width: 2.5rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.75rem;
+  padding: 0.0975rem 0;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper2);
+  box-shadow: var(--sh);
 }
 
 .hand .bag .ic {
@@ -1615,8 +1634,8 @@
 
 .hand .bag b {
   min-width: 1.625rem;
-  padding: 0.0625rem 0.375rem 0;
-  border-radius: 6.1875rem;
+  padding: 0.0313rem 0.375rem;
+  border-radius: calc(var(--r) * 0.6);
   background: var(--ink);
   color: #fff;
   font-family: var(--display);
@@ -1673,14 +1692,13 @@
   height: 3.25rem;
 }
 
-/* Los tres interruptores van juntos en su bandeja, redondos como los de Ajustes; aparte, lo que abre otra pantalla. */
+/* Los tres interruptores van juntos en su bandeja; aparte, lo que abre otra pantalla. */
 .pause .togs {
   display: flex;
   gap: 0.375rem;
   padding: 0.3125rem;
-  border-radius: 6.1875rem;
+  border-radius: calc(var(--r) * 1.4);
   background: var(--paper2);
-  box-shadow: inset 0 0 0 0.125rem rgba(43, 26, 61, 0.18);
 }
 
 .pause .togs .btn.icon {
@@ -1688,25 +1706,21 @@
   min-width: 3rem;
   height: 3rem;
   min-height: 3rem;
-  border-radius: 50%;
-  box-shadow: 0 0.1875rem 0 var(--ink);
+  box-shadow: 0 0.1875rem 0 var(--edge);
 }
 
-/* Encendido, verde como en Ajustes; apagado, pálido. */
-.pause .togs .btn.icon[aria-pressed='true'] {
-  background: var(--good);
-}
-
+/* Encendido, pizarra como en Ajustes; apagado, pálido. */
 .pause .togs .btn.icon[aria-pressed='false'] {
-  background: #fff;
-  color: #8d7a8f;
-  box-shadow: 0 0.1875rem 0 #8d7a8f;
-  border-color: #8d7a8f;
+  background: var(--paper);
+  color: #7b8696;
+  border-color: #7b8696;
 }
 
 /* «Rendirse» no es el botón más vistoso de la pausa: solo su bandera es roja hasta que se pide confirmar. */
 .pause .btn.danger:not([data-sure]) {
+  --edge: #8a94a3;
   background: var(--paper);
+  color: var(--ink);
 }
 
 .pause .btn.danger:not([data-sure]) .ic {
@@ -1727,7 +1741,7 @@
   max-height: 30vh;
   overflow-y: auto;
   padding: 0.5rem 0.625rem;
-  border-radius: 0.875rem;
+  border-radius: calc(var(--r) * 0.7);
   background: var(--paper2);
   font-size: 0.82rem;
   line-height: 1.35;
@@ -1741,6 +1755,7 @@
 .log .lt {
   margin-top: 0.375rem;
   font-family: var(--display);
+  font-weight: 900;
 }
 
 .log .p0 {
@@ -1751,7 +1766,7 @@
   color: var(--p1d);
 }
 
-/* Final: fiesta o consuelo. En un móvil apaisado, la figura va a un lado para que todo quepa. */
+/* Final. En un móvil apaisado, la figura va a un lado para que todo quepa. */
 @media (orientation: landscape) and (max-height: 560px) {
   .modal.result {
     display: grid;
@@ -1794,6 +1809,13 @@
   }
 }
 
+.modal.result h2 {
+  font-size: 2rem;
+  /* Mayor, pero ocupa lo mismo: los botones de abajo no se mueven. */
+  line-height: 0.935;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 
 .rstage {
   position: relative;
@@ -1861,7 +1883,7 @@
   gap: 0.25rem 0.875rem;
   width: 100%;
   padding: 0.625rem 0.75rem;
-  border-radius: 0.875rem;
+  border-radius: calc(var(--r) * 0.7);
   background: var(--paper2);
   font-size: 0.88rem;
   text-align: left;
@@ -1873,11 +1895,13 @@
 
 .rstats .h {
   font-family: var(--display);
+  font-weight: 900;
 }
 
 .rstats .v {
   text-align: right;
   font-family: var(--display);
+  font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1911,7 +1935,7 @@
 .game.tight .info {
   height: 4.375rem;
   min-height: 0;
-  padding: 0.25rem 0.5rem;
+  padding: 0.3475rem 0.5975rem;
 }
 
 .game.tight .idle .cue.fig {
@@ -1953,7 +1977,7 @@
 }
 
 .game.short .info {
-  padding: 0.5rem;
+  padding: 0.5975rem;
 }
 
 /* Columna estrecha: retrato y nombre arriba; la frase y los botones, debajo. */
@@ -2032,8 +2056,7 @@
 .game.roomy .hand .bag,
 .game.landscape:not(.short) .hand .bag {
   width: 4.5rem;
-  padding: 0.25rem 0;
-  border-radius: 1.125rem;
+  padding: 0.3475rem 0;
 }
 
 /* Tableta: panel, gemas y «Terminar» crecen hacia la escala de las fichas y se recogen hacia el centro. */
@@ -2045,7 +2068,7 @@
 
 .game.roomy .info {
   height: 5.5rem;
-  padding: 0.4375rem 0.75rem;
+  padding: 0.535rem 0.8475rem;
 }
 
 .game.roomy .info.is-idle {
@@ -2112,7 +2135,7 @@
 .game.roomy .bar .ap {
   flex: none;
   gap: 0.1875rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.4725rem 0.8475rem;
 }
 
 .game.roomy .bar .ap i {
@@ -2150,7 +2173,7 @@
     gap: 0.375rem;
   }
   .bar .ap {
-    padding: 0.25rem 0.375rem;
+    padding: 0.3475rem 0.4725rem;
   }
   .bar .end {
     padding: 0 0.75rem;

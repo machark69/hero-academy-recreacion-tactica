@@ -3,7 +3,7 @@
 //
 // Lienzo: 100 × 116. Los pies pisan en y = 104. La figura mira a la derecha; para mirar a la izquierda se voltea el envoltorio.
 
-export const INK = '#2b1a3d';
+export const INK = '#161c26';
 
 export interface Look {
   skin: string;

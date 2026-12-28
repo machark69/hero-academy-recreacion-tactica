@@ -36,12 +36,12 @@ tokens.forEach((u, i) => (key[letter(i)] = portraits.indexOf(u) + 1));
 writeFileSync(
   out,
   `<!doctype html><meta charset="utf-8"><style>${css}
-  body{margin:0;padding:18px 22px;width:1040px;background:#e9d9b8;font:700 15px system-ui;color:#2b1a3d}
+  body{margin:0;padding:18px 22px;width:1040px;background:#8a94a3;font:700 15px system-ui;color:#1c2330}
   h3{margin:0 0 10px;font-size:16px}
   .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:10px 8px;margin-bottom:22px}
   .c{display:flex;flex-direction:column;align-items:center;gap:4px}
   .t{width:36px;height:42px;filter:grayscale(1)}
-  .p{width:92px;height:107px;background:#f6ecd4;border-radius:10px}
+  .p{width:92px;height:107px;background:#c9d0d8;border-radius:10px}
   .pup .p-fig,.pup *{animation:none!important}
   </style>
   <h3>Fichas del tablero (36 px, en gris): A–T</h3>

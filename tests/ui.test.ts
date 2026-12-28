@@ -30,6 +30,17 @@ describe('Elenco', () => {
     expect(new Set(all.map((p) => p.phrase)).size).toBe(20);
   });
 
+  it('los textos no suenan infantiles', () => {
+    const childish = ['risueño', 'risueña', 'rarito', 'cosquillosa', 'mimosa', 'dormilón', 'golosa', 'glotón', 'juguetón', 'tierno', 'cariñosa', 'coqueta', 'despistada', 'bonachón', 'torpe', 'manchada'];
+    for (const u of UNITS) {
+      const p = CAST[u.id];
+      expect(p.phrase, u.id).not.toMatch(/[¡!…]/);
+      expect(p.phrase, u.id).not.toMatch(/\b(ups|bip|bop|pum|grr+|achís|mmm|eh)\b/i);
+      expect(p.does, u.id).not.toMatch(/[¡!…]/);
+      expect(p.traits.filter((t) => childish.includes(t)), u.id).toEqual([]);
+    }
+  });
+
   it('cada facción tiene líder y un rival fijo distinto para la primera batalla', () => {
     for (const f of FACTIONS) {
       expect(f.units).toContain(leaderOf(f.id));

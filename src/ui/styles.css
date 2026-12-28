@@ -1,31 +1,56 @@
-/* Cristalia: base, botones y ventanas. Diorama de juguete: papel, madera, tinta berenjena y un solo color de acción. */
+/* Cristalia: base, botones y ventanas. Arena de piedra: piedra y metal; el color, para los bandos, los héroes y la acción principal. */
 
 :root {
-  --ink: #2b1a3d;
-  --ink2: #6b5578;
-  --paper: #fff4d9;
-  --paper2: #f6e3b8;
-  --wood: #d79a55;
-  --wood2: #8a5730;
-  --sun: #ffc83d;
-  --sun2: #d98a00;
-  --p0: #3aa8ff;
-  --p0d: #1862b0;
-  --p0l: #bfe3ff;
-  --p1: #ff6258;
-  --p1d: #b82b27;
-  --p1l: #ffc9c4;
+  --ink: #1c2330;
+  --ink2: #5b6678;
+  --paper: #eef0f2;
+  --paper2: #d9dee5;
+  --edge: #8a94a3;
+  --slate: #343d4b;
+  --tray: #5a6677;
+  --tray-d: #343d4b;
+  --sun: #f2b33d;
+  --sun2: #a86e0c;
+  --p0: #2f8fe6;
+  --p0d: #155a9c;
+  --p0l: #bcdcf8;
+  --p1: #e5483f;
+  --p1d: #96211c;
+  --p1l: #f7c4c0;
   --good: #47c96a;
   --good-d: #1b6e34;
   --mora: #b06cff;
   --cell: 4rem;
-  --display: 'Grandstander', 'Nunito', system-ui, sans-serif;
+  /* Filo y radio de botones y paneles. */
+  --bw: 0.09rem;
+  --r: 0.5rem;
+  /* El suelo de la arena: bordillo iluminado y losa que se apaga hacia el fondo. */
+  --kerb: inset 0 0.12rem 0 #a9b6c6, inset 0 0.7rem 0 #5f6f84, inset 0 0.82rem 0 #1c2736;
+  --floor: #1d2838;
+  /* Juntas de las losas del suelo: fugan hacia el muro y siguen la curva de la plataforma. */
+  --joints:
+    radial-gradient(50% 50%, transparent 78.6%, rgba(20, 28, 40, 0.5) 78.8% 79%, transparent 79.2%),
+    repeating-conic-gradient(from -90deg at 50% -28%, transparent 0 4.84deg, rgba(20, 28, 40, 0.42) 4.9deg 4.94deg, transparent 5deg);
+  --focus: #fff;
+  --display: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --pop: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* Sombra de botones y paneles: canto duro y sombra difusa. Se repite donde cambia `--edge` para que lo recoja. */
+:root,
+.btn,
+.fopt,
+.mapcard,
+.chip,
+.tab,
+.htile,
+.hud .side {
+  --sh: 0 0.2rem 0 var(--edge), 0 0.5rem 1rem rgba(10, 15, 23, 0.38);
 }
 
 * {
@@ -45,7 +70,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #ffd98a;
+  background: #1b2636;
   color: var(--ink);
   font-family: var(--body);
   font-weight: 700;
@@ -66,7 +91,7 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 900;
   margin: 0;
   line-height: 1.1;
 }
@@ -92,16 +117,18 @@ svg {
   display: block;
 }
 
+/* El foco es claro sobre la sala y oscuro dentro de los paneles. */
 :focus-visible {
-  outline: 0.25rem solid var(--ink);
+  outline: 0.1875rem solid var(--focus);
   outline-offset: 0.1875rem;
-  border-radius: 0.75rem;
+  border-radius: var(--r);
 }
 
-/* Sobre fondos oscuros (ventanas y el mar del faro) el foco es claro. */
-.overlay :focus-visible,
-.game.dark :focus-visible {
-  outline-color: #fff;
+.modal,
+.card,
+.info,
+.notice {
+  --focus: var(--ink);
 }
 
 .overlay:focus-visible {
@@ -132,7 +159,7 @@ svg {
   height: 100%;
 }
 
-/* ───────── Botones: uno principal (sol), secundarios de papel, terciarios solo icono ───────── */
+/* ───────── Botones: uno principal (dorado), secundarios de piedra clara, terciarios solo icono ───────── */
 
 .btn {
   position: relative;
@@ -142,17 +169,17 @@ svg {
   gap: 0.5rem;
   min-height: 3rem;
   padding: 0 1.125rem;
-  border: 0.1875rem solid var(--ink);
-  border-radius: 1.125rem;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 900;
   font-size: 1.05rem;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 0.3125rem 0 var(--ink);
+  box-shadow: var(--sh);
   transition: transform 0.09s ease-out;
   isolation: isolate;
 }
@@ -162,14 +189,10 @@ svg {
   height: 1.35em;
 }
 
-.btn span:not(.ic) {
-  padding-top: 0.12em;
-}
-
 /* Al pulsar, el botón se hunde en su canto. */
 .btn:active:not(:disabled) {
-  transform: translateY(0.25rem);
-  box-shadow: 0 0.0625rem 0 var(--ink);
+  transform: translateY(0.15rem);
+  box-shadow: 0 0.05rem 0 var(--edge);
 }
 
 .btn:disabled {
@@ -179,21 +202,18 @@ svg {
 .btn.primary {
   min-height: 3.625rem;
   padding: 0 1.625rem;
+  --edge: var(--sun2);
   background: var(--sun);
   font-size: 1.3rem;
-  border-radius: 1.375rem;
 }
 
+/* Filo de luz en el canto superior. */
 .btn.primary::before {
   content: '';
   position: absolute;
-  left: 0.625rem;
-  right: 0.625rem;
-  top: 0.3125rem;
-  height: 34%;
-  border-radius: 6.1875rem;
-  background: #fff;
-  opacity: 0.35;
+  inset: 0 0.15rem auto;
+  height: 0.1rem;
+  background: #ffe2a4;
   pointer-events: none;
   z-index: -1;
 }
@@ -202,32 +222,25 @@ svg {
   min-height: 4.75rem;
   min-width: min(16.25rem, 78vw);
   font-size: 1.9rem;
-  border-radius: 1.75rem;
-  border-width: 0.25rem;
-  box-shadow: 0 0.4375rem 0 var(--ink);
 }
 
-.btn.giant:active:not(:disabled) {
-  transform: translateY(0.375rem);
-}
-
-.btn.danger {
-  background: var(--p1);
+.btn.danger,
+.btn.danger-ic {
+  --edge: #5c120f;
+  background: var(--p1d);
+  color: #fff;
 }
 
 .btn.small {
   min-height: 2.75rem;
   padding: 0 0.875rem;
   font-size: 0.95rem;
-  border-radius: 0.9375rem;
-  box-shadow: 0 0.25rem 0 var(--ink);
 }
 
 .btn.icon {
   width: 3rem;
   min-width: 3rem;
   padding: 0;
-  border-radius: 1rem;
 }
 
 .btn.icon svg {
@@ -246,11 +259,8 @@ svg {
 }
 
 .btn.icon[aria-pressed='true'] {
-  background: var(--good);
-}
-
-.btn.danger-ic {
-  background: var(--p1);
+  background: var(--slate);
+  color: #fff;
 }
 
 /* «Toca aquí»: un halo que late alrededor. El botón no se mueve (un botón que se mueve es más difícil de tocar). */
@@ -259,9 +269,9 @@ svg {
   content: '';
   position: absolute;
   inset: -0.4375rem;
-  border: 0.3125rem solid #fff;
-  border-radius: inherit;
-  box-shadow: 0 0 0 0.1875rem var(--ink);
+  border: 0.1875rem solid #fff;
+  border-radius: calc(var(--r) * 1.8);
+  box-shadow: 0 0 0 var(--bw) var(--ink);
   pointer-events: none;
   animation: halo-out 1.05s ease-out infinite;
 }
@@ -295,7 +305,7 @@ svg {
   align-items: center;
   justify-content: center;
   padding: calc(0.875rem + var(--safe-top)) calc(0.875rem + var(--safe-right)) calc(0.875rem + var(--safe-bottom)) calc(0.875rem + var(--safe-left));
-  background: rgba(43, 26, 61, 0.72);
+  background: rgba(16, 23, 33, 0.78);
   animation: fade-in 0.18s ease-out;
 }
 
@@ -307,11 +317,11 @@ svg {
   width: min(100%, 23.75rem);
   max-height: 100%;
   overflow-y: auto;
-  padding: 1.375rem 1.25rem 1.5rem;
-  border: 0.25rem solid var(--ink);
-  border-radius: 1.75rem;
+  padding: 1.535rem 1.41rem 1.66rem;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: var(--paper);
-  box-shadow: 0 0.5rem 0 var(--ink);
+  box-shadow: 0 0.2rem 0 var(--edge), 0 1.25rem 3rem rgba(8, 12, 19, 0.6);
   text-align: center;
   animation: pop-in 0.32s var(--pop);
 }
@@ -333,9 +343,9 @@ svg {
   display: flex;
   justify-content: center;
   align-self: stretch;
-  margin: -0.25rem -1.25rem -1.5rem;
-  padding: 0.75rem 1.25rem 1.5rem;
-  background: linear-gradient(180deg, rgba(255, 244, 217, 0), var(--paper) 0.75rem);
+  margin: -0.25rem -1.41rem -1.66rem;
+  padding: 0.75rem 1.41rem 1.66rem;
+  background: linear-gradient(180deg, rgba(238, 240, 242, 0), var(--paper) 0.75rem);
 }
 
 /* En un móvil apaisado no sobra alto: el botón va a un lado y el contenido usa todo el ancho. */
@@ -401,8 +411,8 @@ svg {
 
 .ihead .tk.item,
 .ihead .tk.tileicon {
-  border: 0.1875rem solid var(--ink);
-  border-radius: 0.875rem;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r);
   background: #fff;
   padding: 0.25rem;
 }
@@ -424,7 +434,7 @@ svg {
   text-overflow: ellipsis;
 }
 
-/* Lo que lleva puesto la figura elegida: pegatinas bajo el nombre. */
+/* Lo que lleva puesto la figura elegida, bajo el nombre. */
 .ihead .kit {
   display: flex;
   gap: 0.25rem;
@@ -436,7 +446,7 @@ svg {
   width: 1.625rem;
   height: 1.625rem;
   padding: 0.1875rem;
-  border: 0.125rem solid var(--ink);
+  border: var(--bw) solid var(--ink);
   border-radius: 50%;
   background: #fff;
 }
@@ -463,9 +473,9 @@ svg {
   display: flex;
   flex-direction: column;
   padding: 0.375rem 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: calc(var(--r) * 0.7);
   background: var(--paper2);
-  color: var(--ink2);
+  color: var(--ink);
   font-size: 0.74rem;
   line-height: 1.2;
   text-align: left;
@@ -489,7 +499,7 @@ svg {
 
 .tags span {
   padding: 0.1875rem 0.625rem;
-  border-radius: 6.1875rem;
+  border-radius: calc(var(--r) * 0.5);
   background: var(--paper2);
   font-size: 0.8rem;
   line-height: 1.3;
@@ -504,7 +514,8 @@ svg {
 }
 
 .tags .epi {
-  background: var(--sun);
+  background: var(--slate);
+  color: #fff;
 }
 
 .ability {
