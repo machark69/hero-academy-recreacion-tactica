@@ -1,0 +1,98 @@
+// El tablero en perspectiva se juega bien: cada losa responde en su centro, la del fondo se puede tocar, y con los
+// trece de cada bando apretados ninguna cara queda tapada ni ninguna barra de vida cae sobre otra figura.
+//
+//   node scripts/audit/tablero.mjs [carpeta-construida=dist] [carpeta-de-capturas]
+import { mkdirSync, readFileSync } from 'node:fs';
+import { fixture, open, serve, settle, waitReady } from './lib.mjs';
+
+const [dist = 'dist', shots] = process.argv.slice(2);
+if (shots) mkdirSync(shots, { recursive: true });
+const SIZES = [[390, 844], [844, 390], [320, 568], [667, 375], [820, 1180], [1280, 800]];
+const UNITS = { alba: ['guardian', 'ballestera', 'clariga', 'heraldo', 'paladina'], marea: ['coloso', 'arponera', 'sirena', 'hechicera', 'leviatan'], forja: ['automata', 'mosquetera', 'mecanica', 'morterista', 'coloso'], espinas: ['bestia', 'cazadora', 'druida', 'micomante', 'fiera'], teatro: ['forzudo', 'cuchillera', 'titiritera', 'ilusionista', 'arlequin'] };
+const TEAMS = Object.keys(UNITS);
+/** Cara de cada figura: el centro de su recorte de retrato, en fracciones de su imagen. */
+const FACE = Object.fromEntries(
+  [...readFileSync(new URL('../../src/ui/puppets.ts', import.meta.url), 'utf8').matchAll(/^ {2}(\w+): fig\((\d+), \d+, \d+, \d+, \[(-?\d+), (-?\d+), (\d+)\]\)/gm)].map(([, id, w, x, y, side]) => [
+    id,
+    [(+x + side * 0.32) / w, (+y + side * 0.25) / 360, (+x + side * 0.68) / w, (+y + side * 0.62) / 360],
+  ]),
+);
+
+/** Partida con las trece unidades de cada bando ocupando sus tres columnas. */
+function full(blue, red) {
+  const save = JSON.parse(fixture('partida-media.json'));
+  const s = save.state ?? save;
+  const taken = new Set(s.crystals.map((c) => `${c.x},${c.y}`));
+  s.units = [];
+  [blue, red].forEach((team, owner) => {
+    s.players[owner] = { ...s.players[owner], faction: team, hand: [], bag: [] };
+    const roster = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 4].map((k) => `${team}_${UNITS[team][k]}`);
+    for (let y = 0; y < 5; y++) for (let c = 0; c < 3; c++) {
+      const x = owner ? 8 - c : c;
+      if (!taken.has(`${x},${y}`)) s.units.push({ id: 100 + s.units.length, def: roster.pop(), owner, x, y, hp: 600, maxHp: 1000, ko: false, koTurn: 0, items: [], scroll: 0, shell: false, weak: false, poison: 0, poisonDmg: 0 });
+    }
+  });
+  s.nextId = 500;
+  return save;
+}
+
+const srv = await serve(dist);
+let fail = 0;
+const jobs = SIZES.flatMap(([w, h], i) => (i < 2 ? TEAMS.map((t, k) => [w, h, t, TEAMS[(k + 1) % 5]]) : [[w, h, TEAMS[i % 5], 'teatro']]));
+const run = async ([w, h, blue, red]) => {
+  const { browser, page, press, errors } = await open(srv.url, { viewport: { width: w, height: h, touch: w < 1000 }, save: full(blue, red), scale: shots ? 2 : 1 });
+  await press('[data-act="continue"]');
+  await waitReady(page);
+  await settle(page);
+  const r = await page.evaluate((FACE) => {
+    const out = [];
+    const box = (e) => e.getBoundingClientRect();
+    const hit = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    const area = (a) => (a.right - a.left) * (a.bottom - a.top);
+    const part = (b, [x0, y0, x1, y1], flip) => {
+      const [l, r2] = flip ? [1 - x1, 1 - x0] : [x0, x1];
+      return { left: b.left + b.width * l, right: b.left + b.width * r2, top: b.top + b.height * y0, bottom: b.top + b.height * y1 };
+    };
+    let small = [999, 999];
+    const cells = [...document.querySelectorAll('.cell')];
+    for (const c of cells) {
+      const b = box(c);
+      small = [Math.min(small[0], b.width), Math.min(small[1], b.height)];
+      const at = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)?.closest('.cell');
+      if (at !== c) out.push(`tocar el centro de ${c.dataset.x},${c.dataset.y} da en ${at ? `${at.dataset.x},${at.dataset.y}` : 'otra cosa'}`);
+    }
+    if (cells.length !== 45) out.push(`hay ${cells.length} losas`);
+    const state = window.__cristalia.state();
+    const figs = [...document.querySelectorAll('.piece.unit')].map((el) => {
+      const u = state.units.find((v) => v.id === +el.dataset.uid);
+      const b = box(el.querySelector('image'));
+      const flip = el.classList.contains('left');
+      return { u, z: +getComputedStyle(el).zIndex || 0, face: part(b, FACE[u.def], flip), core: part(b, [0.3, 0.1, 0.7, 0.85], flip) };
+    });
+    const crystals = [...document.querySelectorAll('.piece.crystal')].map((el) => ({ z: +getComputedStyle(el).zIndex || 0, b: part(box(el.querySelector('svg')), [0.2, 0.22, 0.8, 0.9]) }));
+    const bars = [...document.querySelectorAll('.hp')].filter((e) => e.getClientRects().length).map(box);
+    const who = (f) => `${f.u.def} (${f.u.x},${f.u.y})`;
+    for (const f of figs) {
+      const cover = (o) => hit(f.face, o) / area(f.face);
+      for (const g of figs) if (g !== f && g.z >= f.z && cover(g.core) > 0.15) out.push(`${who(g)} tapa la cara de ${who(f)} (${Math.round(cover(g.core) * 100)} %)`);
+      for (const c of crystals) if (c.z >= f.z && cover(c.b) > 0.15) out.push(`un cristal tapa la cara de ${who(f)} (${Math.round(cover(c.b) * 100)} %)`);
+      for (const b of bars) if (cover(b) > 0.05) out.push(`una barra pisa la cara de ${who(f)}`);
+      for (const b of bars) if (hit(f.core, b) / area(b) > 0.25) out.push(`una barra cae sobre el cuerpo de ${who(f)}`);
+    }
+    return { out, small: small.map(Math.round), wide: box(document.querySelector('.board')).width / innerWidth, figs: figs.length };
+  }, FACE);
+  if (r.figs !== 26) r.out.push(`hay ${r.figs} figuras`);
+  // En el móvil tumbado manda la altura: cinco filas, la mano y la barra en 390 px.
+  if (w === 390 && Math.min(...r.small) < 44) r.out.push(`la losa más pequeña mide ${r.small.join('×')}`);
+  if (w === 844 && (r.wide < 0.8 || r.small[1] < 36 || r.small[0] < 44)) r.out.push(`tablero al ${Math.round(r.wide * 100)} % del ancho, losa ${r.small.join('×')}`);
+  r.out.push(...errors);
+  if (r.out.length) fail++;
+  console.log(`${r.out.length ? 'ERR' : 'ok '} ${w}×${h} ${blue}/${red} · losa menor ${r.small.join('×')} · tablero ${Math.round(r.wide * 100)} % del ancho`);
+  for (const p of r.out.slice(0, 8)) console.log(`      ✗ ${p}`);
+  if (shots) await page.screenshot({ path: `${shots}/${w}x${h}-${blue}.png` });
+  await browser.close();
+};
+await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(jobs.shift()); }));
+await srv.close();
+console.log(fail ? `${fail} tableros con problemas` : 'Tablero: todo bien');
+process.exit(fail ? 1 : 0);

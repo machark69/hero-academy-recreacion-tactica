@@ -41,7 +41,7 @@ const FIGS: Record<string, Fig> = {
   teatro_cuchillera: fig(226, 141, 2, 95, [86, -10, 126]),
   teatro_titiritera: fig(182, 82, 0, 95, [26, -6, 134]),
   teatro_ilusionista: fig(207, 122, 0, 97, [58, -6, 134]),
-  teatro_arlequin: fig(349, 225, 34, 100, [134, 20, 156]),
+  teatro_arlequin: fig(349, 213, 34, 100, [134, 20, 156]),
 };
 
 /** `<image>` con la figura a escala `k` y el punto (x, y) de la imagen en el origen del lienzo. */

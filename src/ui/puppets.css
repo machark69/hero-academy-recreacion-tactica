@@ -33,6 +33,11 @@
   transform: translate(41px, -13px) rotate(-86deg) scale(0.86);
 }
 
+/* La bestia va a cuatro patas: cae panza arriba. */
+.st-ko .pup[data-pup='espinas_bestia'] .p-fig {
+  transform: translateY(-52px) scale(0.92, -0.72);
+}
+
 .st-ko .pup {
   filter: saturate(0.35) brightness(0.8);
 }

@@ -697,6 +697,12 @@
   }
 }
 
+/* Más bajos que una figura: no tapan a quien está detrás. */
+.piece.crystal .cry {
+  transform: scale(0.94, 0.82);
+  transform-origin: 50% 90%;
+}
+
 .piece.crystal.dead .body {
   opacity: 0.85;
 }
