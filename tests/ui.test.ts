@@ -1,10 +1,11 @@
 // Datos de la interfaz que no dependen del navegador: el elenco y la primera batalla guiada.
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyAction, FACTIONS, isLegal, UNITS } from '../src/engine';
 import type { Action } from '../src/engine';
 import { planTurn } from '../src/ai/ai';
 import { abilityLines, CAST, GUIDE_RIVAL, itemFacts, itemTarget, leaderOf } from '../src/ui/cast';
-import { guideGame, GUIDE_MAP, hintSeed, rivalSeed } from '../src/ui/guide';
+import { guideGame, GUIDE_MAP, HANDS_OFF_TURNS, hintSeed, quietTurns, rivalSeed } from '../src/ui/guide';
 import { ITEMS } from '../src/engine';
 import { itemSVG } from '../src/ui/art';
 
@@ -95,5 +96,32 @@ describe('Primera batalla guiada', () => {
     }
     expect(s.winner).toBe(0);
     expect(s.turn).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('La mano de las pistas se retira', () => {
+  it('cuenta los turnos seguidos sin quedarse parado y vuelve a cero si saltó', () => {
+    expect(HANDS_OFF_TURNS).toBe(3);
+    expect(quietTurns(0, false)).toBe(1);
+    expect(quietTurns(2, false)).toBe(3);
+    expect(quietTurns(2, true)).toBe(0);
+  });
+});
+
+describe('Movimiento', () => {
+  it('ninguna curva se pasa de su sitio ni toma impulso hacia atrás', () => {
+    const dir = new URL('../src/ui/', import.meta.url);
+    let seen = 0;
+    for (const f of readdirSync(dir).filter((n) => /\.(css|ts)$/.test(n))) {
+      for (const [curve, args] of readFileSync(new URL(f, dir), 'utf8').matchAll(/cubic-bezier\(([^)]*)\)/g)) {
+        const [, y1, , y2] = args.split(',').map(Number);
+        seen++;
+        for (const y of [y1, y2]) {
+          expect(y, `${f}: ${curve}`).toBeGreaterThanOrEqual(0);
+          expect(y, `${f}: ${curve}`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

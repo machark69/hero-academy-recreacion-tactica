@@ -51,7 +51,7 @@ class AudioEngine {
     if (this.master) this.master.gain.value = v;
   }
 
-  private tone(freq: number, dur: number, type: OscillatorType, gain: number, at = 0, slideTo?: number): void {
+  private tone(freq: number, dur: number, type: OscillatorType, gain: number, at = 0, slideTo?: number, attack = 0.003): void {
     const c = this.ctx!;
     const t = c.currentTime + at;
     const o = c.createOscillator();
@@ -60,7 +60,7 @@ class AudioEngine {
     o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(this.master!);
     o.start(t);
@@ -79,63 +79,100 @@ class AudioEngine {
     if (freqTo) f.frequency.exponentialRampToValueAtTime(freqTo, t + dur);
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.003);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(this.master!);
     src.start(t, Math.random() * 0.5);
     src.stop(t + dur + 0.02);
   }
 
+  /** Golpe seco: cuerpo grave que cae y un chasquido corto (lo que se oye en el altavoz de un móvil). */
+  private thud(freq: number, gain: number, at = 0, dur = 0.13): void {
+    this.tone(freq, dur, 'triangle', gain, at, freq * 0.5);
+    this.noise(0.05, gain * 1.6, 'bandpass', freq * 4.5, at);
+  }
+
+  /** Metal golpeado: parciales que no forman nota y mueren enseguida. */
+  private metal(freq: number, gain: number, at = 0, dur = 0.12): void {
+    [1, 1.48, 2.12, 2.76].forEach((r, i) => this.tone(freq * r, dur * (1 - i * 0.18), 'triangle', gain / (1 + i * 0.6), at));
+  }
+
+  /** Metales graves: un solo acorde que se abre y se apaga. */
+  private brass(freqs: number[], dur: number, gain: number): void {
+    const c = this.ctx!;
+    const t = c.currentTime;
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(220, t);
+    f.frequency.exponentialRampToValueAtTime(760, t + 0.12);
+    f.frequency.exponentialRampToValueAtTime(180, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.06);
+    g.gain.setValueAtTime(gain, t + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    f.connect(g).connect(this.master!);
+    for (const freq of freqs) {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = freq;
+      o.connect(f);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+  }
+
   play(name: Sfx): void {
     if (!this.enabled || !this.ctx || !this.master || this.volume <= 0) return;
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
     switch (name) {
-      case 'click': this.tone(660, 0.05, 'triangle', 0.18); break;
-      case 'select': this.tone(520, 0.06, 'triangle', 0.18); this.tone(780, 0.08, 'triangle', 0.16, 0.05); break;
-      case 'deny': this.tone(160, 0.14, 'square', 0.08); break;
-      case 'undo': this.tone(700, 0.07, 'triangle', 0.14, 0, 420); break;
-      case 'discard': this.noise(0.18, 0.18, 'bandpass', 900, 0, 300); this.tone(300, 0.1, 'sine', 0.12, 0.05); break;
-      case 'deploy':
-        this.tone(220, 0.25, 'triangle', 0.22, 0, 660);
-        this.noise(0.25, 0.15, 'lowpass', 1800, 0.05, 300);
-        this.tone(880, 0.18, 'sine', 0.1, 0.18);
-        break;
-      case 'step': this.noise(0.06, 0.12, 'lowpass', 600); this.tone(110, 0.05, 'sine', 0.12); break;
-      case 'slash': this.noise(0.16, 0.35, 'bandpass', 3000, 0, 500, 2); this.tone(120, 0.14, 'sine', 0.35, 0.08, 60); break;
-      case 'arrow': this.noise(0.14, 0.2, 'highpass', 4000, 0, 1500); this.tone(180, 0.08, 'square', 0.12, 0.14); break;
-      case 'bolt': this.tone(1200, 0.25, 'sawtooth', 0.08, 0, 300); this.tone(1800, 0.2, 'sine', 0.08, 0.02, 600); break;
+      // Interfaz: piedra y madera, apenas un toque.
+      case 'click': this.tone(440, 0.045, 'triangle', 0.2, 0, 380); this.noise(0.02, 0.14, 'bandpass', 700, 0, undefined, 2); break;
+      case 'select': this.tone(330, 0.07, 'triangle', 0.26, 0, 262); this.noise(0.03, 0.3, 'bandpass', 620, 0, undefined, 2); break;
+      case 'deny': this.thud(98, 0.3, 0, 0.1); break;
+      case 'undo': this.tone(440, 0.06, 'triangle', 0.18, 0, 250); this.noise(0.05, 0.14, 'bandpass', 420, 0, 260); break;
+      case 'discard': this.noise(0.14, 1, 'bandpass', 340, 0, 150, 1.4); this.tone(180, 0.08, 'triangle', 0.14, 0.03, 120); break;
+      case 'turn': this.thud(82, 0.4); this.metal(262, 0.22, 0, 0.3); break;
+      case 'equip': this.thud(150, 0.16, 0, 0.08); this.metal(720, 0.07, 0.03, 0.1); break;
+      case 'refund': this.thud(196, 0.14, 0, 0.08); this.metal(494, 0.16, 0.02, 0.18); break;
+      case 'status': this.tone(294, 0.14, 'triangle', 0.26, 0, 220); this.noise(0.05, 0.24, 'bandpass', 520); break;
+      // Pisadas y caídas.
+      case 'step': this.thud(66, 0.17, 0, 0.05); break;
+      case 'deploy': this.thud(88, 0.5, 0, 0.16); this.noise(0.18, 0.5, 'bandpass', 520, 0.01, 200); this.metal(330, 0.07, 0.01, 0.12); break;
+      case 'stomp': this.thud(66, 0.52, 0, 0.15); this.noise(0.12, 0.24, 'lowpass', 320); break;
+      // La figura tarda unas dos décimas en llegar al suelo.
+      case 'ko': this.thud(66, 0.3, 0.15, 0.2); this.noise(0.16, 0.26, 'lowpass', 700, 0.16, 160); this.metal(262, 0.05, 0.17, 0.14); break;
+      // Armas: aire y filo; el cuerpo del impacto lo pone «hit».
+      case 'slash': this.noise(0.09, 0.3, 'bandpass', 1500, 0, 480, 2); this.tone(84, 0.13, 'triangle', 0.5, 0.06, 46); this.metal(560, 0.05, 0.06, 0.12); break;
+      case 'bite': this.noise(0.05, 0.36, 'bandpass', 760); this.noise(0.05, 0.36, 'bandpass', 520, 0.06); this.tone(98, 0.1, 'square', 0.16, 0.02, 60); break;
+      case 'arrow': this.tone(130, 0.08, 'triangle', 0.26, 0, 84); this.noise(0.1, 0.5, 'bandpass', 1300, 0, 520); break;
+      case 'bullet': this.noise(0.07, 1, 'lowpass', 2400, 0, 400); this.tone(82, 0.1, 'triangle', 0.45, 0, 40); break;
+      case 'harpoon': this.thud(110, 0.26, 0, 0.09); this.noise(0.13, 0.5, 'bandpass', 950, 0, 380); this.metal(420, 0.1, 0.04, 0.16); break;
+      case 'mortar': this.thud(74, 0.6, 0, 0.2); this.noise(0.16, 0.4, 'lowpass', 700, 0, 120); break;
+      case 'bolt': this.noise(0.17, 0.7, 'bandpass', 900, 0, 260, 2); this.tone(392, 0.17, 'sawtooth', 0.16, 0, 131); break;
       case 'chain':
-        for (let i = 0; i < 6; i++) this.tone(400 + Math.random() * 1400, 0.05, 'square', 0.06, i * 0.035);
-        this.noise(0.25, 0.12, 'highpass', 2500);
+        for (let i = 0; i < 4; i++) this.tone(180 + Math.random() * 420, 0.04, 'square', 0.08, i * 0.035);
+        this.noise(0.16, 0.24, 'bandpass', 1500, 0, 500);
         break;
-      case 'mortar': this.tone(1400, 0.35, 'sine', 0.06, 0, 500); this.noise(0.5, 0.4, 'lowpass', 900, 0.32, 80); this.tone(70, 0.4, 'sine', 0.4, 0.32, 35); break;
-      case 'bullet': this.noise(0.08, 0.45, 'highpass', 2000); this.tone(90, 0.12, 'sine', 0.3, 0, 45); break;
-      case 'harpoon': this.noise(0.18, 0.2, 'bandpass', 1500, 0, 600); this.tone(1500, 0.12, 'triangle', 0.1, 0.16); this.tone(2200, 0.1, 'triangle', 0.06, 0.18); break;
-      case 'quake': this.tone(55, 0.6, 'sine', 0.5, 0, 30); this.noise(0.6, 0.35, 'lowpass', 300, 0, 60); break;
-      case 'bite': this.noise(0.07, 0.35, 'bandpass', 1200, 0); this.noise(0.07, 0.35, 'bandpass', 900, 0.08); this.tone(140, 0.12, 'square', 0.12, 0.02); break;
-      case 'spore': this.noise(0.4, 0.2, 'lowpass', 700, 0, 200); for (let i = 0; i < 4; i++) this.tone(500 + i * 120, 0.06, 'sine', 0.06, 0.05 + i * 0.06); break;
-      case 'wave': this.noise(0.5, 0.18, 'bandpass', 500, 0, 1800, 3); this.tone(300, 0.4, 'sine', 0.08, 0, 520); break;
-      case 'hit': this.tone(140, 0.12, 'sine', 0.35, 0, 70); this.noise(0.08, 0.2, 'lowpass', 1500); break;
-      case 'crystalHit': this.tone(1600, 0.25, 'sine', 0.12); this.tone(2400, 0.2, 'sine', 0.08, 0.02); this.noise(0.1, 0.15, 'highpass', 3000); break;
-      case 'heal': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.25, 'sine', 0.12, i * 0.06)); break;
-      case 'revive': [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.35, 'triangle', 0.13, i * 0.07)); this.noise(0.5, 0.08, 'highpass', 4000, 0.1); break;
-      case 'ko': this.tone(400, 0.45, 'sawtooth', 0.12, 0, 80); this.tone(80, 0.25, 'sine', 0.35, 0.3, 40); break;
+      case 'spore': this.noise(0.28, 0.8, 'lowpass', 460, 0, 150); this.tone(165, 0.14, 'triangle', 0.14, 0, 110); break;
+      case 'wave': this.noise(0.34, 1.3, 'bandpass', 180, 0, 330, 1.6); this.tone(147, 0.24, 'triangle', 0.1, 0, 196, 0.03); break;
+      case 'quake': this.tone(47, 0.42, 'sine', 0.7, 0, 26); this.thud(88, 0.36, 0, 0.16); this.noise(0.36, 0.4, 'lowpass', 380, 0, 70); break;
+      case 'aoe': this.noise(0.42, 0.9, 'lowpass', 1500, 0, 120); this.tone(74, 0.36, 'triangle', 0.5, 0, 32); break;
+      case 'hit': this.thud(100, 0.58, 0, 0.11); this.noise(0.04, 0.2, 'bandpass', 380); break;
+      // Cristal: piedra que se astilla.
+      case 'crystalHit': this.thud(140, 0.3, 0, 0.1); this.metal(830, 0.13, 0, 0.15); this.noise(0.04, 0.3, 'bandpass', 1500); break;
       case 'crystalBreak':
-        for (let i = 0; i < 10; i++) this.tone(1800 + Math.random() * 2600, 0.3 + Math.random() * 0.3, 'sine', 0.08, Math.random() * 0.25);
-        this.noise(0.9, 0.45, 'highpass', 2500, 0, 600);
-        this.tone(60, 0.9, 'sine', 0.5, 0, 30);
+        for (let i = 0; i < 7; i++) this.metal(520 + Math.random() * 1100, 0.1, i * 0.022, 0.1 + Math.random() * 0.1);
+        this.noise(0.55, 1.4, 'bandpass', 1900, 0, 320, 0.7);
+        this.tone(54, 0.55, 'sine', 0.6, 0, 27);
+        this.thud(120, 0.24, 0.18);
+        this.thud(88, 0.2, 0.29);
         break;
-      case 'equip': this.tone(1300, 0.08, 'square', 0.07); this.tone(1950, 0.15, 'triangle', 0.08, 0.05); break;
-      case 'aoe': this.noise(0.7, 0.5, 'lowpass', 2500, 0, 120); this.tone(90, 0.6, 'sawtooth', 0.15, 0, 40); break;
-      case 'stomp': this.tone(90, 0.2, 'sine', 0.4, 0, 45); this.noise(0.15, 0.3, 'lowpass', 500); break;
-      case 'status': this.tone(880, 0.1, 'sine', 0.1); this.tone(660, 0.12, 'sine', 0.1, 0.06); break;
-      case 'refund': [784, 988, 1175].forEach((f, i) => this.tone(f, 0.15, 'triangle', 0.12, i * 0.05)); break;
-      case 'turn': this.tone(587, 0.18, 'triangle', 0.15); this.tone(880, 0.3, 'triangle', 0.15, 0.12); break;
-      case 'victory':
-        [523, 659, 784, 1046, 784, 1046].forEach((f, i) => this.tone(f, i === 5 ? 0.8 : 0.2, 'sawtooth', 0.09, i * 0.14));
-        [262, 330, 392].forEach((f) => this.tone(f, 1.2, 'triangle', 0.1, 0.7));
-        break;
-      case 'defeat': [392, 349, 311, 262].forEach((f, i) => this.tone(f, 0.45, 'triangle', 0.13, i * 0.22)); break;
+      // Apoyo: un soplo grave, sin escalas.
+      case 'heal': for (const f of [196, 294]) this.tone(f, 0.32, 'triangle', 0.16, 0, undefined, 0.05); this.noise(0.18, 0.1, 'lowpass', 700); break;
+      case 'revive': this.thud(74, 0.35); for (const f of [147, 220, 294]) this.tone(f, 0.48, 'triangle', 0.14, 0, undefined, 0.07); break;
+      case 'victory': this.thud(62, 0.55, 0, 0.3); this.brass([98, 147, 196, 247], 1.3, 0.14); break;
+      case 'defeat': this.thud(52, 0.55, 0, 0.3); this.brass([73, 110, 175], 0.85, 0.14); break;
     }
   }
 }

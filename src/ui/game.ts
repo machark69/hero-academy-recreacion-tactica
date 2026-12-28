@@ -12,7 +12,7 @@ import { IC, STATUS_ICONS, TILE_INFO, crystalPhase, crystalSVG, figureHTML, item
 import { CAST, itemShort, leaderOf } from './cast';
 import { clear, h, sleep, tk } from './dom';
 import { Fx, type Pose, type Stage } from './fx';
-import { hintSeed, rivalSeed } from './guide';
+import { HANDS_OFF_TURNS, hintSeed, quietTurns, rivalSeed } from './guide';
 import { enliven } from './life';
 import { puppetSVG } from './puppets';
 import { clearGame, saveGame, type SavedGame, type Settings } from './storage';
@@ -91,6 +91,9 @@ export class GameView implements Stage {
   private guideQueued = false;
   /** La mano está a la vista. En la batalla guiada lo está siempre; con pistas, tras un rato sin tocar. */
   private hintOn = false;
+  /** Racha de turnos de cada jugador sin que salte la mano, y si ha saltado en este. No se guarda. */
+  private quiet: [number, number] = [0, 0];
+  private hinted = false;
   private pointerEl: HTMLElement | null = null;
   private nextEl: HTMLElement | null = null;
 
@@ -799,6 +802,10 @@ export class GameView implements Stage {
       this.hintFor = this.s;
     } else this.hintPlan = null;
     this.hintOn = false;
+    if (a.type === 'end') {
+      this.quiet[before.current] = quietTurns(this.quiet[before.current], this.hinted);
+      this.hinted = false;
+    }
     this.clearNext();
     const keepUnit = (a.type === 'move' || a.type === 'attack' || a.type === 'heal') && this.sel.kind === 'unit' ? this.sel.id : null;
     this.sel = { kind: 'none' };
@@ -916,13 +923,12 @@ export class GameView implements Stage {
     const frames: Keyframe[] = calm
       ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
       : [
-          { transform: 'translateX(-70%) scale(0.7)', opacity: 0 },
-          { transform: 'translateX(4%) scale(1.06)', opacity: 1, offset: 0.2 },
-          { transform: 'translateX(0) scale(1)', opacity: 1, offset: 0.3 },
-          { transform: 'translateX(0) scale(1)', opacity: 1, offset: 0.78 },
-          { transform: 'translateX(70%) scale(0.7)', opacity: 0 },
+          { transform: 'translateX(-30%)', opacity: 0, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+          { transform: 'translateX(0)', opacity: 1, offset: 0.22 },
+          { transform: 'translateX(0)', opacity: 1, offset: 0.82, easing: 'cubic-bezier(0.6, 0, 1, 0.8)' },
+          { transform: 'translateX(20%)', opacity: 0 },
         ];
-    const anim = inner.animate(frames, { duration: 1000 * this.speed, easing: 'cubic-bezier(.3,.9,.4,1)' });
+    const anim = inner.animate(frames, { duration: 1000 * this.speed });
     await anim.finished.catch(() => undefined);
     b.remove();
   }
@@ -1637,8 +1643,11 @@ export class GameView implements Stage {
   private armHintTimer(): void {
     clearTimeout(this.hintTimer);
     if (this.guided || this.hintOn || !this.app.settings.hints || !this.isInteractive() || this.overlayEl) return;
+    // Quien ya hizo la batalla guiada y encadena turnos sin pararse no necesita más la mano en esta partida.
+    if (this.app.settings.guideDone && this.quiet[this.s.current] >= HANDS_OFF_TURNS) return;
     this.hintTimer = window.setTimeout(() => {
       this.hintOn = true;
+      this.hinted = true;
       this.refreshGuide();
     }, HINT_AFTER_MS);
   }
@@ -1861,7 +1870,7 @@ export class GameView implements Stage {
     const f = factionDef(s.players[shown].faction);
     const stage = h('div', { class: `rstage ${win ? 'st-cheer' : 'st-hurt'}`, 'aria-hidden': 'true' });
     for (const id of win ? [f.units[0], f.units[4], f.units[2]] : [f.units[4]]) stage.append(h('span', { class: 'rfig', html: figureHTML(id, shown, { lod: 1 }) }));
-    if (win) for (let i = 0; i < 18; i++) stage.append(h('i', { class: 'confetti', style: { '--i': String(i) } }));
+    if (win) for (let i = 0; i < 12; i++) stage.append(h('i', { class: 'ember', style: { '--i': String(i) } }));
     const st = s.stats;
     const row = (label: string, v: [number, number]) => [h('div', null, label), h('div', { class: 'v p0' }, String(v[0])), h('div', { class: 'v p1' }, String(v[1]))];
     const table = h(

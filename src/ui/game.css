@@ -652,17 +652,17 @@
   0%,
   100% {
     opacity: 0.25;
-    transform: scale(0.7);
+    transform: scale(0.85);
   }
   50% {
     opacity: 1;
-    transform: scale(1.15);
+    transform: scale(1);
   }
 }
 
 @keyframes halo {
   50% {
-    transform: scale(1.14);
+    transform: scale(1.06);
     opacity: 0.55;
   }
 }
@@ -700,7 +700,7 @@
 .hlc.move::after {
   background: rgba(255, 255, 255, 0.72);
   border: 0.125rem solid var(--p0d);
-  animation: hl-pulse 1.3s ease-in-out infinite;
+  animation: hl-pulse 1.8s ease-in-out infinite;
 }
 
 .hlc.move svg {
@@ -715,7 +715,7 @@
 .hlc.deploy::after {
   background: rgba(242, 179, 61, 0.78);
   border: var(--bw) solid var(--ink);
-  animation: hl-pulse 1.3s ease-in-out infinite;
+  animation: hl-pulse 1.8s ease-in-out infinite;
 }
 
 .hlc.deploy svg {
@@ -772,7 +772,7 @@
 
 @keyframes hl-pulse {
   50% {
-    transform: scale(0.88);
+    transform: scale(0.95);
   }
 }
 
@@ -788,7 +788,7 @@
   border-radius: 50%;
   color: #fff;
   background: var(--p1);
-  animation: tag-bob 0.9s ease-in-out infinite;
+  animation: tag-bob 1.6s ease-in-out infinite;
 }
 
 .htag.heal svg {
@@ -809,7 +809,7 @@
 
 @keyframes tag-bob {
   50% {
-    transform: translateY(-14%) scale(1.08);
+    transform: translateY(-8%);
   }
 }
 
@@ -821,12 +821,12 @@
   box-shadow:
     0 0 0 var(--bw) var(--ink),
     inset 0 0 0 var(--bw) var(--ink);
-  animation: ring 0.8s ease-in-out infinite;
+  animation: ring 1.2s ease-in-out infinite;
 }
 
 @keyframes ring {
   50% {
-    transform: scale(0.9);
+    transform: scale(0.95);
   }
 }
 
@@ -884,7 +884,7 @@
 @keyframes mark-in {
   from {
     opacity: 0;
-    transform: scale(0.5);
+    transform: translateY(0.25rem);
   }
 }
 
@@ -945,9 +945,9 @@
 
 .sparkfx {
   position: absolute;
-  width: calc(var(--cell) * 0.9);
-  height: calc(var(--cell) * 0.9);
-  border-radius: 50%;
+  width: calc(var(--cell) * 0.75);
+  height: calc(var(--cell) * 0.75);
+  clip-path: polygon(47% 0, 53% 43%, 72% 22%, 56% 47%, 100% 56%, 56% 54%, 66% 88%, 50% 57%, 36% 76%, 45% 54%, 0 42%, 45% 46%);
 }
 
 .proj {
@@ -1023,9 +1023,17 @@
 
 .shard {
   position: absolute;
-  width: calc(var(--cell) * 0.16);
-  height: calc(var(--cell) * 0.24);
-  clip-path: polygon(50% 0, 100% 40%, 60% 100%, 0 55%);
+  width: calc(var(--cell) * 0.13);
+  height: calc(var(--cell) * 0.26);
+  background-image: linear-gradient(104deg, rgba(255, 255, 255, 0.45) 46%, rgba(20, 26, 38, 0.25) 46%);
+  clip-path: polygon(62% 0, 100% 62%, 38% 100%, 0 38%);
+}
+
+.dust {
+  position: absolute;
+  width: var(--cell);
+  height: calc(var(--cell) * 0.42);
+  background: radial-gradient(closest-side, rgba(94, 90, 88, 0.6), rgba(110, 106, 104, 0.35) 55%, rgba(110, 106, 104, 0));
 }
 
 .areafx {
@@ -1118,22 +1126,22 @@
   height: 0.625rem;
   border-radius: 50%;
   background: var(--ink);
-  animation: dots 0.9s ease-in-out infinite;
+  animation: dots 1.2s ease-in-out infinite;
 }
 
 .thinking i:nth-child(2),
 .idle .dots i:nth-child(2) {
-  animation-delay: 0.15s;
+  animation-delay: 0.2s;
 }
 
 .thinking i:nth-child(3),
 .idle .dots i:nth-child(3) {
-  animation-delay: 0.3s;
+  animation-delay: 0.4s;
 }
 
 @keyframes dots {
   40% {
-    transform: translateY(-0.4375rem);
+    opacity: 0.25;
   }
 }
 
@@ -1376,7 +1384,7 @@
 .idle .cue.go {
   width: 2.125rem;
   height: 2.125rem;
-  animation: nudge 0.9s ease-in-out infinite;
+  animation: nudge 1.3s ease-in-out infinite;
 }
 
 .idle .cue svg {
@@ -1386,13 +1394,13 @@
 
 @keyframes tap {
   50% {
-    transform: translate(0.1875rem, -0.3125rem) scale(0.92);
+    transform: translate(0.125rem, -0.25rem);
   }
 }
 
 @keyframes nudge {
   50% {
-    transform: translateX(0.4375rem);
+    transform: translateX(0.25rem);
   }
 }
 
@@ -1610,7 +1618,7 @@
 @keyframes gem-out {
   from {
     opacity: 1;
-    transform: scale(1.5) rotate(20deg);
+    transform: translateY(-0.25rem);
   }
 }
 
@@ -1973,39 +1981,34 @@
   width: min(38vw, 9.375rem);
 }
 
-.confetti {
+.ember {
   position: absolute;
-  left: calc(8% + var(--i) * 4.9%);
-  top: -0.75rem;
-  width: 0.5625rem;
-  height: 0.875rem;
-  border-radius: 0.1875rem;
-  background: var(--p0);
-  opacity: 0;
-  animation: confetti 2.6s linear infinite;
-  animation-delay: calc(var(--i) * -0.37s);
-}
-
-.confetti:nth-child(3n) {
+  left: calc(6% + var(--i) * 7.8%);
+  bottom: 0.25rem;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
   background: var(--sun);
+  box-shadow: 0 0 0.375rem 0.0625rem rgba(242, 179, 61, 0.7);
+  opacity: 0;
+  animation: ember 3.6s ease-out infinite;
+  animation-delay: calc(var(--i) * -1.3s);
 }
 
-.confetti:nth-child(3n + 1) {
-  background: var(--p1);
+.ember:nth-child(3n) {
+  width: 0.1875rem;
+  height: 0.1875rem;
+  background: var(--sun2);
 }
 
-.confetti:nth-child(4n) {
-  background: var(--good);
-}
-
-@keyframes confetti {
-  0% {
+/* Ascuas: suben despacio detrás de las figuras y se apagan. */
+@keyframes ember {
+  15% {
     opacity: 1;
-    transform: translateY(0) rotate(0deg);
   }
   100% {
-    opacity: 0.9;
-    transform: translateY(9.375rem) rotate(540deg);
+    opacity: 0;
+    transform: translate(0.5rem, -7.5rem);
   }
 }
 
@@ -2332,7 +2335,7 @@
   .htag svg,
   .target-ring,
   .piece.ko .dz svg,
-  .confetti,
+  .ember,
   .idle .cue,
   .thinking i,
   .idle .dots i,
@@ -2341,9 +2344,6 @@
   .piece .hp b.on,
   .bar .ap i.gone {
     animation: none !important;
-  }
-  .confetti {
-    display: none;
   }
   .piece .hp b.on {
     opacity: 0.8;
@@ -2367,7 +2367,7 @@
   pointer-events: none;
   opacity: 0;
   transition:
-    transform 0.32s cubic-bezier(0.3, 1.2, 0.5, 1),
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.2s;
 }
 

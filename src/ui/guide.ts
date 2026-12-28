@@ -14,6 +14,12 @@ export const hintSeed = (s: GameState): number => (s.turn * 131 + s.ap * 17 + 5)
 /** Semilla con la que el rival automático planifica su turno. */
 export const rivalSeed = (s: GameState): number => (s.rng ^ (s.turn * 2654435761)) >>> 0;
 
+/** Turnos propios seguidos sin que salte la mano de las pistas para que se retire el resto de la partida. */
+export const HANDS_OFF_TURNS = 3;
+
+/** Racha de turnos sin mano al terminar un turno: si saltó, vuelta a empezar. */
+export const quietTurns = (prev: number, hinted: boolean): number => (hinted ? 0 : prev + 1);
+
 /** Estado inicial de la primera batalla: tú empiezas, con el equipo elegido, contra su rival fijo. */
 export function guideGame(faction: string): GameState {
   return newGame({ factions: [faction, GUIDE_RIVAL[faction] ?? 'espinas'], mapId: GUIDE_MAP, seed: GUIDE_SEED, first: 0, firstTurnAp: 3 });

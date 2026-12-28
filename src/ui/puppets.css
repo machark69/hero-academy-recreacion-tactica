@@ -118,18 +118,28 @@
   filter: saturate(0.4) brightness(0.8);
 }
 
+/* El cuerpo del que recibe aguanta la pausa del impacto (la cara cambia ya); al caer, acelera como un peso. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-hurt .pup :is(.p-fig, .p-head, .p-arm) {
+    transition-delay: 0.07s;
+  }
+  .st-ko .pup .p-fig {
+    transition: transform 0.2s cubic-bezier(0.5, 0, 0.9, 0.7);
+  }
+}
+
 /* Celebra: el arma en alto, sin saltos. */
 .st-cheer .pup .p-arm {
   transform: translate(1px, -7px) rotate(-5deg);
 }
 
 .st-cheer .pup .p-fig {
-  animation: pup-hail 1.1s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+  animation: pup-hail 2.6s ease-in-out infinite;
 }
 
 @keyframes pup-hail {
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
   }
 }
 

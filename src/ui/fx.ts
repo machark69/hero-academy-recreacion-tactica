@@ -30,12 +30,24 @@ export interface Stage {
   cheer(owner: 0 | 1): void;
 }
 
+type P = { x: number; y: number };
+
 const MELEE: AttackStyle[] = ['slash', 'bite', 'quake'];
+
+/** Del primer gesto al contacto, y la pausa del impacto: quien pega y quien recibe se quedan clavados. */
+const REACH = 190;
+const HOLD = 70;
+
+/** Polvo y esquirlas de losa. */
+const STONE = ['#8a94a3', '#5a6677', '#d9dee5'];
 
 /** Preferencia del sistema «reducir movimiento»: sin sacudidas ni lluvias de partículas. */
 const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 
 export class Fx {
+  /** El golpe en curso: de qué casilla viene y cuántos píxeles sacude el tablero al llegar. */
+  private blow: { from: P; px: number } | null = null;
+
   constructor(private st: Stage) {}
 
   private get calm(): boolean {
@@ -86,6 +98,14 @@ export class Fx {
     return `translate(${c.x - half}px, ${c.y - half}px)`;
   }
 
+  /** Dirección en pantalla de una casilla a otra (vector unidad). */
+  private dir(from: P, to: P): P {
+    const a = this.st.center(from.x, from.y);
+    const b = this.st.center(to.x, to.y);
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
+  }
+
   /** Texto flotante (daño, curación, estados). */
   float(x: number, y: number, text: string, cls: string, delay = 0, dy = 0, icon = ''): void {
     const c = this.st.center(x, y);
@@ -93,14 +113,14 @@ export class Fx {
     el.style.left = `${c.x}px`;
     el.style.top = `${c.y - this.st.cell * 0.15 + dy}px`;
     this.st.fxLayer.append(el);
-    const rise = this.st.cell * 0.55;
+    const rise = this.st.cell * 0.4;
     const anim = this.anim(
       el,
       [
-        { transform: 'translate(-50%, -50%) scale(0.5)', opacity: 0 },
-        { transform: 'translate(-50%, -80%) scale(1.15)', opacity: 1, offset: 0.18 },
-        { transform: 'translate(-50%, -90%) scale(1)', opacity: 1, offset: 0.6 },
-        { transform: `translate(-50%, calc(-90% - ${rise}px)) scale(0.95)`, opacity: 0 },
+        { transform: 'translate(-50%, -80%)', opacity: 0 },
+        { transform: 'translate(-50%, -90%)', opacity: 1, offset: 0.07 },
+        { transform: 'translate(-50%, -90%)', opacity: 1, offset: 0.6 },
+        { transform: `translate(-50%, calc(-90% - ${rise}px))`, opacity: 0 },
       ],
       { duration: this.ms(1100), delay: this.ms(delay), easing: 'ease-out', fill: 'backwards' },
       'fx',
@@ -114,7 +134,7 @@ export class Fx {
     const el = h('div', { class: 'burst' });
     el.style.left = `${c.x}px`;
     el.style.top = `${c.y}px`;
-    el.style.boxShadow = `0 0 0 4px ${color}, 0 0 24px 6px ${color}`;
+    el.style.boxShadow = `0 0 0 2px ${color}, 0 0 14px 3px ${color}`;
     this.st.fxLayer.append(el);
     el.animate(
       [
@@ -125,59 +145,53 @@ export class Fx {
     ).onfinish = () => el.remove();
   }
 
-  private flash(el: HTMLElement | undefined, color: string): void {
+  /** Quien recibe aguanta la pausa clavado, sale despedido en la dirección del golpe y vuelve a su sitio. */
+  private recoil(el: HTMLElement | undefined, d: P, reach: number): void {
     const body = el?.querySelector<HTMLElement>('.body');
     if (!body) return;
-    void color;
     if (this.calm) {
       body.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: this.ms(260) });
       return;
     }
-    // Aplastar y volver: primero el golpe, luego el rebote.
+    const rest = 'translate(0, 0)';
+    const k = this.st.cell * reach;
+    const dur = HOLD + 210;
     body.animate(
       [
-        { transform: 'translateX(0) scale(1)' },
-        { transform: 'translateX(-7%) scale(1.12, 0.86)', offset: 0.2 },
-        { transform: 'translateX(5%) scale(0.94, 1.06)', offset: 0.5 },
-        { transform: 'translateX(-2%) scale(1.02, 0.98)', offset: 0.75 },
-        { transform: 'translateX(0) scale(1)' },
+        { transform: rest },
+        { transform: rest, offset: HOLD / dur, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' },
+        { transform: `translate(${d.x * k}px, ${d.y * k}px)`, offset: (HOLD + 50) / dur, easing: 'ease-in-out' },
+        { transform: rest },
       ],
-      { duration: this.ms(340), easing: 'ease-out' },
+      { duration: this.ms(dur) },
     );
   }
 
-  /** Destello sobre la casilla: sustituye al brillo por filtro (solo se anima la opacidad). */
-  private spark(x: number, y: number, color: string): void {
+  /** Destello en el punto de contacto: entero mientras dura la pausa y fuera. */
+  private spark(x: number, y: number, d: P, color: string, size = 1): void {
     const c = this.st.center(x, y);
     const el = h('div', { class: 'sparkfx' });
-    el.style.left = `${c.x}px`;
-    el.style.top = `${c.y}px`;
+    el.style.left = `${c.x - d.x * this.st.cell * 0.3}px`;
+    el.style.top = `${c.y - d.y * this.st.cell * 0.3}px`;
     el.style.background = color;
     this.st.fxLayer.append(el);
-    this.anim(el, [{ opacity: 0.85, transform: 'translate(-50%, -50%) scale(0.5)' }, { opacity: 0.85, transform: 'translate(-50%, -50%) scale(1)', offset: 0.5 }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)' }], { duration: this.ms(320), easing: 'ease-out' }, 'fx').onfinish = () => el.remove();
+    const at = `translate(-50%, -50%) rotate(${Math.atan2(d.y, d.x) + 0.3}rad) scale(${size})`;
+    const dur = HOLD + 110;
+    this.anim(el, [{ opacity: 1, transform: at }, { opacity: 1, transform: at, offset: HOLD / dur }, { opacity: 0, transform: at }], { duration: this.ms(dur), easing: 'ease-out' }, 'fx').onfinish = () => el.remove();
   }
 
-  private glow(el: HTMLElement | undefined, color: string): void {
+  /** Cura, equipo o vuelta a la vida: la figura se yergue apenas. */
+  private glow(el: HTMLElement | undefined): void {
     const body = el?.querySelector<HTMLElement>('.body');
-    void color;
     if (this.calm) return;
-    body?.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.94, 1.1)', offset: 0.4 }, { transform: 'scale(1.04, 0.97)', offset: 0.75 }, { transform: 'scale(1)' }], { duration: this.ms(420), easing: 'ease-out' });
+    body?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: this.ms(360), easing: 'ease-in-out' });
   }
 
-  shakeBoard(strength = 1): void {
+  /** Sacudida corta y amortiguada del tablero, en la dirección del golpe. */
+  private shake(px: number, d: P = { x: 0, y: 1 }, dur = 150, delay = 0): void {
     if (this.calm) return;
-    const k = strength;
-    this.st.boardEl.animate(
-      [
-        { transform: 'translate(0,0)' },
-        { transform: `translate(${-6 * k}px, ${3 * k}px)` },
-        { transform: `translate(${6 * k}px, ${-3 * k}px)` },
-        { transform: `translate(${-4 * k}px, ${2 * k}px)` },
-        { transform: `translate(${3 * k}px, 0)` },
-        { transform: 'translate(0,0)' },
-      ],
-      { duration: this.ms(380), easing: 'ease-out' },
-    );
+    const at = (k: number) => ({ transform: `translate(${d.x * px * k}px, ${d.y * px * k}px)` });
+    this.st.boardEl.animate([at(0), at(1), at(-0.6), at(0.3), at(0)], { duration: this.ms(dur), delay: this.ms(delay) });
   }
 
   /** Recorre el camino casilla a casilla; un tramo de más de una casilla es un salto por encima de lo que haya. */
@@ -197,26 +211,21 @@ export class Fx {
         const lift = this.st.cell * (0.45 + span * 0.12);
         frames = [
           { transform: from },
-          { transform: `translate(${(ca.x + cb.x) / 2 - half}px, ${(ca.y + cb.y) / 2 - half - lift}px) scale(1.08)`, offset: 0.5 },
+          { transform: `translate(${(ca.x + cb.x) / 2 - half}px, ${(ca.y + cb.y) / 2 - half - lift}px)`, offset: 0.5 },
           { transform: to },
         ];
       } else {
         frames = [
           { transform: from },
-          { transform: `${from} translateY(-${this.st.cell * 0.12}px)`, offset: 0.4 },
+          { transform: `${from} translateY(-${this.st.cell * 0.05}px)`, offset: 0.4 },
           { transform: to },
         ];
       }
       const dur = this.ms(span > 1 ? 170 + span * 70 : 150);
       const a = this.anim(el, frames, { duration: dur, easing: 'ease-in-out' }, 'move');
       this.st.setPos(el, b0.x, b0.y);
-      if (!this.calm) {
-        el.querySelector<HTMLElement>('.body')?.animate(
-          [{ transform: 'scale(0.94, 1.08)' }, { transform: 'scale(0.96, 1.06)', offset: 0.7 }, { transform: 'scale(1.14, 0.84)', offset: 0.86 }, { transform: 'scale(1)' }],
-          { duration: dur * 1.25, easing: 'ease-out' },
-        );
-      }
       await a.finished.catch(() => undefined);
+      if (span > 1) this.dust(b0.x, b0.y);
       from = to;
     }
   }
@@ -230,15 +239,15 @@ export class Fx {
     const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
     const el = h('div', { class: `proj ${style}` });
     this.st.fxLayer.append(el);
-    const dur = this.ms(110 + d * 70);
+    const dur = this.ms(100 + d * 60);
     const rot = ['arrow', 'harpoon', 'bullet'].includes(style) ? ` rotate(${ang}deg)` : '';
     let frames: Keyframe[];
     if (style === 'mortar') {
       const lift = this.st.cell * (0.8 + d * 0.25);
       frames = [
-        { transform: `translate(${a.x}px, ${a.y}px) scale(0.8)` },
-        { transform: `translate(${a.x + dx / 2}px, ${a.y + dy / 2 - lift}px) scale(1.3)`, offset: 0.5 },
-        { transform: `translate(${b.x}px, ${b.y}px) scale(0.9)` },
+        { transform: `translate(${a.x}px, ${a.y}px) scale(0.85)` },
+        { transform: `translate(${a.x + dx / 2}px, ${a.y + dy / 2 - lift}px)`, offset: 0.5 },
+        { transform: `translate(${b.x}px, ${b.y}px) scale(0.85)` },
       ];
     } else {
       frames = [{ transform: `translate(${a.x}px, ${a.y}px)${rot}` }, { transform: `translate(${b.x}px, ${b.y}px)${rot}` }];
@@ -247,56 +256,38 @@ export class Fx {
     await anim.finished.catch(() => undefined);
     el.remove();
     if (style === 'mortar') {
-      this.burst(to.x, to.y, '#ffb347', 2.2, 380);
-      this.shakeBoard(0.5);
+      this.sfx('aoe');
+      this.burst(to.x, to.y, '#ffb347', 1.8, 300);
+      this.dust(to.x, to.y, 1.8);
+      this.chips(to.x, to.y, 8, STONE, 0.7);
     }
   }
 
-  /** Golpe cuerpo a cuerpo: se encoge hacia atrás (anticipación), embiste, se queda un instante en el impacto y vuelve. */
-  private async lunge(el: HTMLElement | undefined, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+  /**
+   * El gesto de quien ataca, en píxeles: se carga hacia `back`, llega de golpe a `hit` y se queda clavado
+   * mientras dura la pausa. Se resuelve en el contacto. La animación arranca un fotograma después que el
+   * reloj: llega un fotograma antes y suelta uno después para que las dos figuras paren a la vez.
+   */
+  private async strike(el: HTMLElement | undefined, back: P, hit: P): Promise<void> {
     const body = el?.querySelector<HTMLElement>('.body');
-    if (!body) return;
-    if (this.calm) {
-      await this.wait(160);
-      return;
+    if (body && !this.calm) {
+      const at = (p: P) => `translate(${p.x}px, ${p.y}px)`;
+      const frame = 17;
+      const land = this.ms(REACH) - frame;
+      const free = this.ms(REACH + HOLD) + frame;
+      const dur = free + this.ms(150);
+      body.animate(
+        [
+          { transform: 'translate(0, 0)', easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+          { transform: at(back), offset: (land - this.ms(55)) / dur, easing: 'cubic-bezier(0.6, 0, 1, 0.8)' },
+          { transform: at(hit), offset: land / dur },
+          { transform: at(hit), offset: free / dur, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+          { transform: 'translate(0, 0)' },
+        ],
+        { duration: dur },
+      );
     }
-    const a = this.st.center(from.x, from.y);
-    const b = this.st.center(to.x, to.y);
-    const k = 0.46;
-    const tx = (b.x - a.x) * k;
-    const ty = (b.y - a.y) * k;
-    body.animate(
-      [
-        { transform: 'translate(0,0) scale(1)' },
-        { transform: `translate(${-tx * 0.28}px, ${-ty * 0.28}px) scale(1.08, 0.9)`, offset: 0.3 },
-        { transform: `translate(${tx}px, ${ty}px) scale(0.94, 1.08)`, offset: 0.48 },
-        { transform: `translate(${tx}px, ${ty}px) scale(1.06, 0.95)`, offset: 0.66 },
-        { transform: 'translate(0,0) scale(1)' },
-      ],
-      { duration: this.ms(460), easing: 'ease-in-out' },
-    );
-    await sleep(this.ms(230));
-  }
-
-  /** Disparo: toma aire y da el culatazo al soltar. */
-  private async recoil(el: HTMLElement | undefined, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
-    const body = el?.querySelector<HTMLElement>('.body');
-    if (!body || this.calm) return;
-    const a = this.st.center(from.x, from.y);
-    const b = this.st.center(to.x, to.y);
-    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const ux = ((b.x - a.x) / d) * this.st.cell * 0.12;
-    const uy = ((b.y - a.y) / d) * this.st.cell * 0.12;
-    body.animate(
-      [
-        { transform: 'translate(0,0) scale(1)' },
-        { transform: `translate(${-ux * 0.6}px, ${-uy * 0.6}px) scale(1.06, 0.92)`, offset: 0.45 },
-        { transform: `translate(${ux}px, ${uy}px) scale(0.95, 1.06)`, offset: 0.6 },
-        { transform: 'translate(0,0) scale(1)' },
-      ],
-      { duration: this.ms(360), easing: 'ease-out' },
-    );
-    await sleep(this.ms(190));
+    await this.wait(REACH);
   }
 
   private lightning(from: { x: number; y: number }, to: { x: number; y: number }, color = '#9fd8ff'): void {
@@ -319,25 +310,51 @@ export class Fx {
     wrap.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: this.ms(380) }).onfinish = () => wrap.remove();
   }
 
-  private shards(x: number, y: number, color: string): void {
+  /** Esquirlas que caen por su peso: con dirección saltan del cuerpo; sin ella, en corro y a ras de losa. */
+  private chips(x: number, y: number, n: number, colors: string[], size: number, d?: P): void {
     if (this.calm) return;
     const c = this.st.center(x, y);
-    for (let i = 0; i < 16; i++) {
+    const cell = this.st.cell;
+    for (let i = 0; i < n; i++) {
       const s = h('div', { class: 'shard' });
-      s.style.background = i % 3 === 0 ? '#ffffff' : color;
+      s.style.backgroundColor = colors[i % colors.length];
       s.style.left = `${c.x}px`;
-      s.style.top = `${c.y}px`;
+      s.style.top = `${c.y + (d ? 0 : cell * 0.28)}px`;
       this.st.fxLayer.append(s);
-      const ang = (i / 16) * Math.PI * 2 + Math.random() * 0.4;
-      const dist = this.st.cell * (0.8 + Math.random() * 1.1);
+      const ang = ((i + Math.random()) / n) * Math.PI * 2;
+      const dist = cell * size * (0.4 + Math.random() * 0.6);
+      const dx = (Math.cos(ang) * (d ? 1 : 1.5) + (d?.x ?? 0)) * dist;
+      const dy = (Math.sin(ang) * (d ? 0.6 : 0.3) + (d?.y ?? 0)) * dist;
+      const from = d ? 0 : 0.5;
+      const turn = Math.random() * 240 - 120;
+      const k = size * (0.6 + Math.random() * 0.5);
       s.animate(
         [
-          { transform: 'translate(-50%, -50%) rotate(0deg) scale(1)', opacity: 1 },
-          { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist + this.st.cell * 0.4}px)) rotate(${Math.random() * 540 - 270}deg) scale(0.6)`, opacity: 0 },
+          { transform: `translate(calc(-50% + ${dx * from}px), -50%) scale(${k})`, opacity: 1, easing: 'cubic-bezier(0.1, 0.6, 0.5, 1)' },
+          { transform: `translate(calc(-50% + ${dx * 0.75}px), calc(-50% + ${dy * 0.75 - cell * 0.15}px)) rotate(${turn * 0.6}deg) scale(${k})`, opacity: 1, offset: 0.35, easing: 'cubic-bezier(0.5, 0, 0.9, 0.7)' },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + (d ? cell * 0.35 : 0)}px)) rotate(${turn}deg) scale(${k})`, opacity: 0 },
         ],
-        { duration: this.ms(800 + Math.random() * 300), easing: 'cubic-bezier(.2,.7,.4,1)' },
+        { duration: this.ms(340 + Math.random() * 160) },
       ).onfinish = () => s.remove();
     }
+  }
+
+  /** Polvo a ras de losa: se abre desde los pies y se posa. */
+  private dust(x: number, y: number, size = 1): void {
+    if (this.calm) return;
+    const c = this.st.center(x, y);
+    const el = h('div', { class: 'dust' });
+    el.style.left = `${c.x}px`;
+    el.style.top = `${c.y + this.st.cell * 0.34}px`;
+    this.st.fxLayer.append(el);
+    el.animate(
+      [
+        { transform: `translate(-50%, -50%) scale(${size * 0.7})`, opacity: 1 },
+        { transform: `translate(-50%, -58%) scale(${size * 1.05})`, opacity: 0.75, offset: 0.4 },
+        { transform: `translate(-50%, -65%) scale(${size * 1.25})`, opacity: 0 },
+      ],
+      { duration: this.ms(460), easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
+    ).onfinish = () => el.remove();
   }
 
   private area(x: number, y: number, color: string): void {
@@ -353,16 +370,17 @@ export class Fx {
     this.anim(
       el,
       [
-        { transform: 'scale(0.2) rotate(-20deg)', opacity: 0.2 },
-        { transform: 'scale(1.05) rotate(0deg)', opacity: 1, offset: 0.4 },
-        { transform: 'scale(1.15)', opacity: 0 },
+        { transform: 'scale(0.5)', opacity: 0.2 },
+        { transform: 'scale(1)', opacity: 1, offset: 0.35 },
+        { transform: 'scale(1)', opacity: 0 },
       ],
-      { duration: this.ms(650), easing: 'ease-out' },
+      { duration: this.ms(560), easing: 'ease-out' },
       'fx',
     ).onfinish = () => el.remove();
   }
 
   async play(events: GameEvent[]): Promise<void> {
+    this.blow = null;
     for (let i = 0; i < events.length; i++) {
       await this.one(events[i], events[i + 1]);
     }
@@ -373,23 +391,27 @@ export class Fx {
     switch (e.t) {
       case 'deploy': {
         const el = st.placeUnit(e.unit, e.x, e.y);
-        this.sfx('deploy');
-        // Cae estirada, se aplasta al tocar el suelo y rebota.
+        // Cae a plomo, pisa y se asienta: el polvo y el golpe suenan al tocar la losa.
         el?.querySelector<HTMLElement>('.body')?.animate(
           this.calm
             ? [{ opacity: 0 }, { opacity: 1 }]
             : [
-                { transform: 'translateY(-85%) scale(0.82, 1.24)', opacity: 0 },
-                { transform: 'translateY(-30%) scale(0.86, 1.2)', opacity: 1, offset: 0.35 },
-                { transform: 'translateY(0) scale(1.26, 0.72)', offset: 0.58 },
-                { transform: 'translateY(-9%) scale(0.94, 1.08)', offset: 0.78 },
+                { transform: 'translateY(-60%)', opacity: 0 },
+                { transform: 'translateY(-46%)', opacity: 1, offset: 0.24, easing: 'cubic-bezier(0.5, 0, 0.9, 0.7)' },
+                { transform: 'translateY(0) scale(1.03, 0.95)', offset: 0.5 },
+                { transform: 'translateY(0) scale(1.03, 0.95)', offset: 0.66, easing: 'ease-out' },
                 { transform: 'translateY(0) scale(1)', opacity: 1 },
               ],
-          { duration: this.ms(480), easing: 'ease-out' },
+          { duration: this.ms(340) },
         );
-        el?.querySelector<HTMLElement>('.ped')?.animate(this.calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)', opacity: 1 }], { duration: this.ms(300), easing: 'ease-out' });
-        window.setTimeout(() => this.burst(e.x, e.y, TEAM_COLORS[e.owner], 1.3), this.ms(260));
-        await this.wait(440);
+        el?.querySelector<HTMLElement>('.ped')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: this.ms(150), easing: 'ease-out' });
+        window.setTimeout(() => {
+          this.sfx('deploy');
+          this.dust(e.x, e.y, 1.6);
+          this.chips(e.x, e.y, 6, STONE, 0.45);
+          this.shake(2);
+        }, this.ms(170));
+        await this.wait(380);
         break;
       }
       case 'move': {
@@ -401,8 +423,10 @@ export class Fx {
         const v = st.unitEl(e.victim);
         this.sfx('stomp');
         const flat = v?.querySelector<HTMLElement>('.body');
-        if (flat) this.anim(flat, [{ transform: 'scale(1,1)' }, { transform: 'scale(1.3,0.2)', opacity: 0 }], { duration: this.ms(260), fill: 'forwards' });
-        this.burst(e.x, e.y, '#ffb347', 1.6);
+        if (flat) this.anim(flat, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(6%)', opacity: 0 }], { duration: this.ms(200), fill: 'forwards' });
+        this.dust(e.x, e.y, 1.5);
+        this.chips(e.x, e.y, 6, STONE, 0.5);
+        this.shake(2);
         this.float(e.x, e.y, '', 'info', 0, 0, IC.spark);
         await this.wait(260);
         st.removeUnitEl(e.victim);
@@ -417,18 +441,24 @@ export class Fx {
           st.pose(e.unit, null);
           st.aim(e.unit);
         }, this.ms(620));
+        const heavy = e.style === 'quake' || e.style === 'mortar';
+        const melee = MELEE.includes(e.style);
+        const k = st.cell;
+        const d = this.dir(e.from, e.to);
+        this.blow = { from: e.from, px: heavy ? 4 : melee ? 3 : 2 };
         if (e.style === 'quake') {
-          await this.wait(140);
+          // Se alza y descarga contra el suelo.
+          await this.strike(el, { x: 0, y: -k * 0.1 }, { x: 0, y: k * 0.05 });
           this.sfx(e.style);
-          this.burst(e.from.x, e.from.y, '#ffb347', 3.2, 520);
-          this.shakeBoard(1);
-          this.glow(el, '#ffb347');
-          await this.wait(180);
-        } else if (MELEE.includes(e.style)) {
-          window.setTimeout(() => this.sfx(e.style), this.ms(190));
-          await this.lunge(el, e.from, e.to);
+          this.dust(e.from.x, e.from.y, 2.6);
+          this.chips(e.from.x, e.from.y, 10, STONE, 0.8);
+        } else if (melee) {
+          // El filo se oye al salir; el cuerpo del golpe, en el contacto.
+          window.setTimeout(() => this.sfx(e.style), this.ms(REACH - 60));
+          await this.strike(el, { x: -d.x * k * 0.13, y: -d.y * k * 0.13 }, { x: d.x * k * 0.46, y: d.y * k * 0.46 });
         } else {
-          await this.recoil(el, e.from, e.to);
+          // Afianza, suelta y encaja el culatazo.
+          await this.strike(el, { x: d.x * k * 0.04, y: d.y * k * 0.04 }, { x: -d.x * k * 0.1, y: -d.y * k * 0.1 });
           this.sfx(e.style);
           await this.projectile(e.style, e.from, e.to);
         }
@@ -438,8 +468,15 @@ export class Fx {
         const isUnit = e.target.kind === 'unit';
         const el = isUnit ? st.unitEl(e.target.id) : st.crystalEl(e.target.id);
         const cls = e.kind === 'mag' ? 'dmg mag' : e.kind === 'poison' ? 'dmg mag' : 'dmg';
-        this.flash(el, e.kind === 'mag' ? '#c58cff' : '#ff4040');
-        this.spark(e.x, e.y, e.kind === 'mag' || e.kind === 'poison' ? '#d7b3ff' : '#ffffff');
+        // Sin golpe de por medio (veneno, erosión) solo acusa el peso.
+        const d = this.blow ? this.dir(this.blow.from, e) : { x: 0, y: 0.3 };
+        this.recoil(el, d, isUnit ? 0.16 : 0.05);
+        this.spark(e.x, e.y, d, e.kind === 'mag' || e.kind === 'poison' ? '#d7b3ff' : '#ffffff');
+        if (this.blow?.px) {
+          this.shake(isUnit ? this.blow.px : 4, d, 150, HOLD);
+          this.chips(e.x, e.y, 5, STONE, 0.45, d);
+          this.blow.px = 0;
+        }
         this.float(e.x, e.y, `−${e.amount}`, cls);
         this.sfx(isUnit ? 'hit' : 'crystalHit');
         if (isUnit) {
@@ -447,14 +484,14 @@ export class Fx {
           st.pose(id, 'hurt');
           window.setTimeout(() => st.pose(id, null), this.ms(420));
           st.updateUnit(id, { hp: e.hp, maxHp: e.maxHp });
-        } else st.updateCrystal(e.target.id, e.hp, e.maxHp);
-        // Pausa breve en el impacto: el golpe pesa.
-        await this.wait(next && (next.t === 'damage' || next.t === 'chain') ? 110 : 260);
+        } else if (next?.t !== 'crystalBreak') st.updateCrystal(e.target.id, e.hp, e.maxHp);
+        // Tras la pausa, lo que provoca el golpe (caer, salir empujado, romperse) no espera a que termine el retroceso.
+        await this.wait(HOLD + (next && ['damage', 'chain', 'ko', 'push', 'crystalBreak'].includes(next.t) ? 40 : 210));
         break;
       }
       case 'heal': {
         const el = e.target.kind === 'unit' ? st.unitEl(e.target.id) : st.crystalEl(e.target.id);
-        this.glow(el, '#7dffa8');
+        this.glow(el);
         this.burst(e.x, e.y, '#7dffa8', 1.1, 380);
         this.float(e.x, e.y, `+${e.amount}`, 'heal');
         this.sfx('heal');
@@ -465,8 +502,8 @@ export class Fx {
       }
       case 'revive': {
         st.updateUnit(e.unit, { ko: false, hp: e.hp, maxHp: e.maxHp });
-        this.glow(st.unitEl(e.unit), '#ffe066');
-        this.burst(e.x, e.y, '#ffe066', 1.7, 560);
+        this.glow(st.unitEl(e.unit));
+        this.burst(e.x, e.y, '#ffe066', 1.3, 420);
         this.float(e.x, e.y, '', 'heal', 0, 0, IC.heart);
         this.sfx('revive');
         st.pose(e.unit, 'cheer');
@@ -475,7 +512,13 @@ export class Fx {
         break;
       }
       case 'ko': {
+        st.pose(e.unit, null);
         st.updateUnit(e.unit, { ko: true, hp: 0 });
+        // El polvo salta cuando el cuerpo llega al suelo (la caída es de puppets.css: dura igual en «Rápido»).
+        window.setTimeout(() => {
+          this.dust(e.x, e.y, 1.6);
+          this.chips(e.x, e.y, 5, STONE, 0.4);
+        }, 180);
         this.float(e.x, e.y, '', 'ko', 120, -this.st.cell * 0.2, IC.skull);
         this.sfx('ko');
         await this.wait(300);
@@ -486,7 +529,7 @@ export class Fx {
         if (el) {
           const to = this.translateFor(e.to.x, e.to.y);
           const from = el.style.transform;
-          this.anim(el, [{ transform: from }, { transform: to }], { duration: this.ms(170), easing: 'cubic-bezier(.2,.9,.3,1.2)' }, 'move');
+          this.anim(el, [{ transform: from }, { transform: to }], { duration: this.ms(170), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }, 'move');
           st.setPos(el, e.to.x, e.to.y);
           await this.wait(170);
         }
@@ -499,12 +542,13 @@ export class Fx {
         break;
       case 'crystalBreak': {
         st.updateCrystal(e.crystal, 0, 1);
-        this.shards(e.x, e.y, TEAM_COLORS[e.owner]);
-        this.burst(e.x, e.y, TEAM_COLORS[e.owner], 3, 700);
-        this.shakeBoard(1.6);
+        const d = this.blow ? this.dir(this.blow.from, e) : { x: 0, y: 1 };
+        this.spark(e.x, e.y, { x: 0, y: 0 }, '#ffffff', 1.7);
+        this.chips(e.x, e.y, 16, [TEAM_COLORS[e.owner], TEAM_COLORS[e.owner], STONE[0]], 1.2, { x: d.x * 0.5, y: d.y * 0.5 });
+        this.dust(e.x, e.y, 2);
+        this.shake(7, d, 240);
         this.sfx('crystalBreak');
-        this.float(e.x, e.y, '', 'ko', 150, 0, IC.spark);
-        await this.wait(750);
+        await this.wait(650);
         break;
       }
       case 'equip': {
@@ -518,15 +562,15 @@ export class Fx {
         await this.anim(
           icon,
           [
-            { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.9}px) scale(1.4)`, opacity: 0 },
-            { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.6}px) scale(1.3)`, opacity: 1, offset: 0.4 },
-            { transform: `translate(${c.x}px, ${c.y}px) scale(0.4)`, opacity: 0.2 },
+            { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.9}px)`, opacity: 0 },
+            { transform: `translate(${c.x}px, ${c.y - this.st.cell * 0.6}px)`, opacity: 1, offset: 0.4 },
+            { transform: `translate(${c.x}px, ${c.y}px) scale(0.6)`, opacity: 0.2 },
           ],
           { duration: this.ms(420), easing: 'ease-in' },
           'fx',
         ).finished.catch(() => undefined);
         icon.remove();
-        this.glow(st.unitEl(e.unit), '#ffe066');
+        this.glow(st.unitEl(e.unit));
         st.refreshDecor(e.unit);
         await this.wait(160);
         break;
@@ -536,7 +580,8 @@ export class Fx {
         const color = def.faction === 'alba' ? '#ff7b2e' : def.faction === 'marea' ? '#4fd1e8' : def.faction === 'forja' ? '#ffb347' : '#c58cff';
         this.area(e.x, e.y, color);
         this.sfx('aoe');
-        if (def.aoe?.dmgType === 'phys' || def.faction === 'alba') this.shakeBoard(0.7);
+        this.blow = { from: e, px: 0 };
+        if (def.aoe?.dmgType === 'phys' || def.faction === 'alba') this.shake(4);
         await this.wait(330);
         break;
       }
@@ -544,11 +589,12 @@ export class Fx {
         const el = st.unitEl(e.unit);
         if (e.reason === 'smash' || e.reason === 'stomp') {
           this.sfx('stomp');
-          this.burst(e.x, e.y, '#ffb347', 1.4);
+          this.dust(e.x, e.y, 1.5);
+          this.chips(e.x, e.y, 6, STONE, 0.5);
           this.float(e.x, e.y, '', 'info', 0, 0, IC.spark);
         }
         const gone = el?.querySelector<HTMLElement>('.body');
-        if (gone) this.anim(gone, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.4) rotate(30deg)' }], { duration: this.ms(320), fill: 'forwards' });
+        if (gone) this.anim(gone, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.95)' }], { duration: this.ms(320), fill: 'forwards' });
         await this.wait(e.reason === 'expired' ? 200 : 260);
         st.removeUnitEl(e.unit);
         break;

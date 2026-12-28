@@ -301,27 +301,16 @@
 }
 
 @keyframes hero-in {
-  0% {
+  from {
     opacity: var(--from, 0);
-    transform: translateY(-40%) scale(0.8, 1.25);
-  }
-  55% {
-    opacity: 1;
-    transform: translateY(0) scale(1.2, 0.76);
-  }
-  78% {
-    transform: translateY(-5%) scale(0.95, 1.07);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
+    transform: translateY(-8%);
   }
 }
 
 @keyframes drop-in {
   from {
     opacity: var(--from, 0);
-    transform: translateY(-1.875rem) scale(0.9);
+    transform: translateY(-1rem);
   }
 }
 
@@ -340,7 +329,7 @@
 @keyframes cta-in {
   from {
     opacity: var(--from, 0);
-    transform: scale(0.6);
+    transform: translateY(0.75rem);
   }
 }
 

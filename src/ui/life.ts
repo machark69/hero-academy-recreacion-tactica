@@ -10,7 +10,7 @@ export function blink(root: Element): void {
   root.querySelector('.p-eyes')?.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0.08)', offset: 0.5 }, { transform: 'scaleY(1)' }], { duration: 170, easing: 'ease-in-out' });
 }
 
-/** Gesto propio: la parte señalada gira, sube, late o suelta burbujas; plumas y penachos se mecen. */
+/** Gesto propio, una sola vez y sin rebote: la parte señalada gira, sube, se enciende o suelta humo; plumas y penachos se mecen. */
 export function gesture(root: Element): void {
   const pup = root.querySelector<SVGElement>('[data-pup]');
   if (!pup) return;
@@ -18,10 +18,10 @@ export function gesture(root: Element): void {
   const a = g.amount;
   const frames: Keyframe[] =
     g.kind === 'rot'
-      ? [{ transform: 'rotate(0deg)' }, { transform: `rotate(${a}deg)` }, { transform: `rotate(${-a * 0.3}deg)` }, { transform: `rotate(${a * 0.6}deg)` }, { transform: 'rotate(0deg)' }]
+      ? [{ transform: 'rotate(0deg)' }, { transform: `rotate(${a}deg)`, offset: 0.35 }, { transform: `rotate(${a}deg)`, offset: 0.6 }, { transform: 'rotate(0deg)' }]
       : g.kind === 'bob'
-        ? [{ transform: 'translateY(0)' }, { transform: `translateY(${a}px)` }, { transform: 'translateY(0)' }, { transform: `translateY(${a * 0.5}px)` }, { transform: 'translateY(0)' }]
-        : [{ transform: 'scale(1)' }, { transform: `scale(${a})` }, { transform: 'scale(1)' }, { transform: `scale(${1 + (a - 1) * 0.6})` }, { transform: 'scale(1)' }];
+        ? [{ transform: 'translateY(0)' }, { transform: `translateY(${a}px)` }, { transform: 'translateY(0)' }]
+        : [{ transform: 'scale(1)' }, { transform: `scale(${a})`, offset: 0.4 }, { transform: 'scale(1)' }];
   const main = g.kind === 'puff' ? null : (pup.querySelector(g.part === 'head' ? '.p-head' : '.p-ge.g1') ?? pup.querySelector('.p-arm'));
   main?.animate(frames, { duration: g.ms * 1.7, easing: 'ease-in-out' });
   for (const puff of pup.querySelectorAll('.p-puff')) {
@@ -36,7 +36,7 @@ export function gesture(root: Element): void {
     );
   }
   for (const sway of pup.querySelectorAll('.p-ge.g2')) {
-    sway.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0deg)' }], { duration: 900, easing: 'ease-in-out' });
+    sway.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0deg)' }], { duration: 900, easing: 'ease-in-out' });
   }
 }
 
