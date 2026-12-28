@@ -13,7 +13,7 @@ import { CAST, itemShort, leaderOf } from './cast';
 import { clear, h, sleep, tk, tooSoon } from './dom';
 import { Fx, type Pose, type Stage } from './fx';
 import { HANDS_OFF_TURNS, hintSeed, quietTurns, rivalSeed } from './guide';
-import { enliven } from './life';
+import { enliven, reducedMotion } from './life';
 import { puppetSVG } from './puppets';
 import { clearGame, saveGame, type SavedGame, type Settings } from './storage';
 import { abilityBlock, crystalHeader, itemBlock, itemHeader, tileBlock, unitHeader, unitStatsGrid, unitTags } from './text';
@@ -93,8 +93,8 @@ export class GameView implements Stage {
   /** La mano está a la vista. En la batalla guiada lo está siempre; con pistas, tras un rato sin tocar. */
   private hintOn = false;
   /** Racha de turnos de cada jugador sin que salte la mano, y si ha saltado en este. No se guarda. */
-  private quiet: [number, number] = [0, 0];
-  private hinted = false;
+  quiet: [number, number] = [0, 0];
+  hinted = false;
   private pointerEl: HTMLElement | null = null;
   private nextEl: HTMLElement | null = null;
 
@@ -614,7 +614,7 @@ export class GameView implements Stage {
         this.piecesEl.append(el);
       } else this.decorate(el, u);
       this.setPos(el, u.x, u.y);
-      el.querySelector<HTMLElement>('.body')!.getAnimations().forEach((a) => a.cancel());
+      for (const part of el.querySelectorAll('.body, .ped')) part.getAnimations().forEach((a) => a.cancel());
       el.classList.remove('st-attack', 'st-hurt');
       this.face(el, u.owner);
     }
@@ -940,8 +940,7 @@ export class GameView implements Stage {
     b.style.setProperty('--team', TEAM_COLORS[p]);
     this.root.append(b);
     const inner = b.firstElementChild as HTMLElement;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const frames: Keyframe[] = calm
+    const frames: Keyframe[] = reducedMotion()
       ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
       : [
           { transform: 'translateX(-30%)', opacity: 0, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
@@ -1052,6 +1051,7 @@ export class GameView implements Stage {
   private async showAiIntent(a: Action): Promise<void> {
     if (a.type === 'end' || a.type === 'discard') return;
     clear(this.hlEl);
+    this.boardEl.classList.add('intent');
     const add = (x: number, y: number, cls: string) => this.addHl(x, y, cls);
     if (a.type === 'move' || a.type === 'attack' || a.type === 'heal') {
       const u = unitById(this.s, a.unit);
@@ -1066,6 +1066,7 @@ export class GameView implements Stage {
       if (pv) this.drawMarks(pv);
     }
     await sleep(520 * this.speed);
+    this.boardEl.classList.remove('intent');
     clear(this.hlEl);
   }
 

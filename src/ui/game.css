@@ -710,13 +710,13 @@
   z-index: 1;
 }
 
-/* Huellas e insignias esperan a que se apague la cifra del golpe; la casilla ya responde al toque. */
+/* Huellas e insignias esperan a que se apague la cifra del golpe; la casilla ya responde al toque. El aviso del rival no espera. */
 .hlc.move,
 .htag {
   transition: opacity 0.15s;
 }
 
-.board:has(.float.dmg) :is(.hlc.move, .htag) {
+.board:not(.intent):has(.float.dmg) :is(.hlc.move, .htag) {
   opacity: 0;
 }
 

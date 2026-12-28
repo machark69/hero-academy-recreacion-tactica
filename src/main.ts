@@ -19,6 +19,9 @@ import {
   clearGame, getItem, loadGame, loadSettings, saveGame, saveSettings, setAsideGame, setItem, SAVE_VERSION, takeUnreadableNotice, type Mode, type SavedGame, type Settings,
 } from './ui/storage';
 
+/** Registro y racha sin pistas de una partida abierta. */
+type Paused = Pick<GameView, 'log' | 'quiet' | 'hinted'>;
+
 type ScreenName = 'menu' | 'pick' | 'setup' | 'rules' | 'settings' | 'game';
 
 /** Las primeras partidas contra el rival son siempre en Aprendiz. */
@@ -29,8 +32,8 @@ class App implements AppApi {
   private root = document.getElementById('app')!;
   private game: GameView | null = null;
   private lastSetup: Partial<SetupChoice> = {};
-  /** Registro de la partida que espera mientras se leen las reglas; `null` si no hay ninguna a la que volver. */
-  private pausedLog: GameView['log'] | null = null;
+  /** Lo que la partida no guarda y espera mientras se leen las reglas; `null` si no hay ninguna a la que volver. */
+  private paused: Paused | null = null;
   private screen: ScreenName = 'menu';
   /** El «atrás» en camino lo ha pedido `trap`, no el jugador. */
   private untrapping = false;
@@ -138,7 +141,7 @@ class App implements AppApi {
   }
 
   goMenu = (): void => {
-    this.pausedLog = null;
+    this.paused = null;
     const save = loadGame();
     if (takeUnreadableNotice()) this.unreadable = true;
     this.show(
@@ -246,14 +249,14 @@ class App implements AppApi {
     this.play(g, false);
   }
 
-  private play(g: SavedGame, resumed: boolean, log: GameView['log'] = []): void {
+  private play(g: SavedGame, resumed: boolean, paused?: Paused): void {
     this.show(document.createElement('div'), 'game');
     this.root.replaceChildren();
     try {
       // Hasta terminar la primera batalla, la mano señala qué tocar.
       const view = new GameView(this, g, g.mode === 'ai' && !this.settings.guideDone);
       this.game = view;
-      view.log = log;
+      Object.assign(view, paused);
       view.mount(this.root);
     } catch (e) {
       // Una partida guardada que no se puede abrir no debe dejar la pantalla en blanco.
@@ -271,15 +274,15 @@ class App implements AppApi {
    * Reanuda la partida guardada. Desde el menú, en pasar-y-jugar, vuelve a mostrar la cortina: quien abre el juego
    * puede no ser el jugador del turno. Al volver de las reglas a mitad de turno no hace falta.
    */
-  private continueGame(fromMenu: boolean, log?: GameView['log']): void {
+  private continueGame(fromMenu: boolean, paused?: Paused): void {
     const g = loadGame();
     if (!g) return this.goMenu();
     if (fromMenu && g.mode === 'local') g.revealed = false;
-    this.play(g, true, log);
+    this.play(g, true, paused);
   }
 
   private leaveRules(): void {
-    if (this.pausedLog) this.continueGame(false, this.pausedLog);
+    if (this.paused) this.continueGame(false, this.paused);
     else this.goMenu();
   }
 
@@ -289,7 +292,7 @@ class App implements AppApi {
   };
 
   openRules = (): void => {
-    this.pausedLog = this.game?.log ?? null;
+    this.paused = this.game && { log: this.game.log, quiet: this.game.quiet, hinted: this.game.hinted };
     this.show(rulesScreen(() => this.leaveRules()), 'rules');
   };
 

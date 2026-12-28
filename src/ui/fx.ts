@@ -4,6 +4,7 @@ import { itemDef } from '../engine';
 import { audio, type Sfx } from './audio';
 import { IC, itemSVG, STATUS_ICONS, TEAM_COLORS } from './art';
 import { h, sleep } from './dom';
+import { reducedMotion } from './life';
 
 export type Pose = 'attack' | 'hurt' | 'cheer';
 
@@ -41,9 +42,6 @@ const HOLD = 70;
 /** Polvo y esquirlas de losa. */
 const STONE = ['#8a94a3', '#5a6677', '#d9dee5'];
 
-/** Preferencia del sistema «reducir movimiento»: sin sacudidas ni lluvias de partículas. */
-const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
-
 export class Fx {
   /** El golpe en curso: de qué casilla a cuál va y cuántos píxeles sacude el tablero al llegar. */
   private blow: { from: P; to: P; px: number } | null = null;
@@ -56,8 +54,9 @@ export class Fx {
 
   constructor(private st: Stage) {}
 
+  /** Sin sacudidas ni lluvias de partículas. */
   private get calm(): boolean {
-    return !!reducedMotion?.matches;
+    return reducedMotion();
   }
 
   private ms(v: number): number {

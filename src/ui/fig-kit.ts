@@ -162,3 +162,8 @@ export function render(f: Fig, isSlim: boolean, isBust = false): string {
   const defs = [...used].map(([[a, b, c], id]) => `<radialGradient id="${id}" cx=".2" cy=".15" r="1.05">${a === b ? '' : stop(0.2, a) + stop(0.22, b)}${stop(0.62, b)}${stop(0.64, c)}</radialGradient>`).join('');
   return `<defs>${defs}</defs><g transform="translate(50 104) scale(${f.size ?? 1}) translate(-50 -104)"><g class="p-fig">${inner}</g></g>`;
 }
+
+/** Calzas y botas altas. */
+export const boots = (breeches: Mat, m: Mat) =>
+  P(fine('M40 78L39.5 90H48.5L49 78ZM51 78L51.5 90H60.5L60 78Z', 'M37.5 77V91H47V77ZM53 77V91H62.5V77Z'), breeches) +
+  P(fine('M40 85H48.5L48 97L49 100V104H35.5L36.5 100.5L40.5 97ZM51.5 85H60L59.5 97L63.5 100.5L64.5 104H51V100L52 97Z', 'M36.5 88H47.5L46.6 97.5L48 100V104H32.5L33.5 100.4L37.6 97.5ZM52.5 88H63.5L62.4 97.5L66.5 100.4L67.5 104H52V100L53.4 97.5Z'), m);

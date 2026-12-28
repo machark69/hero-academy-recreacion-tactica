@@ -1,5 +1,5 @@
 // Orden del Alba: acero, oro y carmesí. Una silueta, un color y un objeto por figura.
-import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD, visage } from './fig-kit';
+import { boots, C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD, visage } from './fig-kit';
 
 const WOOD = '#5b4630';
 const WOOD_HI = '#86694a';
@@ -8,10 +8,7 @@ const LIP = '#a4584c';
 const TAN: Mat = ['#b9804f', '#b9804f', '#875530'];
 
 /** Calzas y botas altas con vuelta. */
-const boots = () =>
-  P(fine('M40 78L39.5 90H48.5L49 78ZM51 78L51.5 90H60.5L60 78Z', 'M37.5 77V91H47V77ZM53 77V91H62.5V77Z'), M.dark) +
-  P(fine('M40 84H48.5L48 97L49 100V104H35.5L36.5 100.5L40.5 97ZM51.5 84H60L59.5 97L63.5 100.5L64.5 104H51V100L52 97Z', 'M36.5 87.5H47.5L46.6 97.5L48 100V104H32.5L33.5 100.4L37.6 97.5ZM52.5 87.5H63.5L62.4 97.5L66.5 100.4L67.5 104H52V100L53.4 97.5Z'), M.leather) +
-  fine(P('M38 83.5H49L48.5 89H39ZM51 83.5H62L61 89H51.5Z', M.leather));
+const cuffed = () => boots(M.dark, M.leather) + fine(P('M38 83.5H49L48.5 89H39ZM51 83.5H62L61 89H51.5Z', M.leather));
 /** Piernas de armadura: quijote, rodillera, greba y escarpe. En la compacta, quijote y greba. */
 const greaves = (foot = M.steel) =>
   P(fine('M39 78H49L48.5 90H39.5ZM51 78H61L60.5 90H51.5Z', 'M36 77H47.5V92H37ZM52.5 77H64L63 92H52.5Z'), M.steel) +
@@ -60,10 +57,10 @@ export const ALBA: Record<string, Fig> = {
         : P('M35 56Q28 69 28 83L38 80H62L71 83Q71 69 65 56Z', M.crimson),
     body: (s) =>
       s
-        ? boots() +
+        ? cuffed() +
           P('M38 52Q50 47 62 52L60.5 78H39.5Z', M.leather) + L('M50 60V77M45 64L55 68M55 64L45 68', M.leather[1], 1.1) +
           P('M39.5 76H60.5L64 87L56 83L50 89L44 83L36 87Z', M.crimson) + P('M39 73.5H61V78H39Z', M.dark)
-        : boots() + P('M35.5 57Q50 51 64.5 57L62.5 77H37.5Z', M.leather) + P('M37.5 74H62.5L66.5 84L57 81L50 86L43 81L33.5 84Z', M.crimson) + P('M37 72H63V77H37Z', M.dark),
+        : cuffed() + P('M35.5 57Q50 51 64.5 57L62.5 77H37.5Z', M.leather) + P('M37.5 74H62.5L66.5 84L57 81L50 86L43 81L33.5 84Z', M.crimson) + P('M37 72H63V77H37Z', M.dark),
     head: () =>
       P('M35 49Q38 43 50 43Q62 43 65 49L68 58L59 57L50 64L41 57L32 58Z', M.crimson) +
       P('M54 11Q42 11 27 2Q32 12 37 20Q33 32 38 45L50 51L62 45Q67 32 63 21Q60 13 54 11Z', M.crimson) +
@@ -91,7 +88,7 @@ export const ALBA: Record<string, Fig> = {
           P('M37.8 73Q50 77 62.2 73V77.5Q50 81.5 37.8 77.5Z', M.leather) +
           P('M42 65L55 63.5L57 78L44 79.5Z', M.crimson) + L('M45.5 66L47 78.4', M.gold[1], 1.6) +
           P('M37 53Q29 60 28 74L35 85L46 80L44 73L39 71L44 60Z', M.white) + P('M46 80L35 85L33.5 81.5L43 77.5L42.4 72.4L44 73Z', M.gold) + FIST(48, 74.5, M.skin)
-        : boots() + P('M35.5 57Q50 51 64.5 57L64 74L67.5 87Q50 91 32.5 87L36 74Z', M.white) + P('M43 57H57L59 88.8Q50 90 41 88.8Z', M.gold) + P('M35.6 72Q50 77 64.4 72V77Q50 82 35.6 77Z', M.leather) +
+        : cuffed() + P('M35.5 57Q50 51 64.5 57L64 74L67.5 87Q50 91 32.5 87L36 74Z', M.white) + P('M43 57H57L59 88.8Q50 90 41 88.8Z', M.gold) + P('M35.6 72Q50 77 64.4 72V77Q50 82 35.6 77Z', M.leather) +
           P('M34 57Q25 63 24 75L33.5 83L44 77.5L38 70Z', M.white) + P('M44 77.5L33.5 83L31 79.8L41.6 74.4Z', M.gold) + FIST(44, 76.5, M.skin),
     head: () =>
       P('M40 20Q35 34 33.5 52L41.5 57L50 55L58.5 57L66.5 52Q65 34 60 20Z', M.white) + F('M42 22L40.4 40L43 53H58L60.4 40L60 22Z', '#5c3524') + P('M46 40H56V53H46Z', M.skin) + visage(M.skin, LIP) +
@@ -112,11 +109,11 @@ export const ALBA: Record<string, Fig> = {
     back: (s) => (s ? P('M38 51Q24 70 27 92L46 88V54Z', M.plum) : P('M35 57Q25 73 27 88L45 84V58Z', M.plum)),
     body: (s) =>
       s
-        ? boots() +
+        ? cuffed() +
           P('M37 52Q50 47 63 52L64 89L56 85L50 91L44 85L36 89Z', M.plum) + L('M38.5 84.4L44 81.4L50 87L56 81.4L61.5 84.4', M.brass[1], 1.6) + P('M53 57L45 67.5H50L47.5 75L56 65H51L55 57Z', M.brass) + P('M41 43L50 52L60 43L62 53L50 57L38 53Z', M.plum) +
           P('M37 76H63V80.5H37Z', M.leather) + P('M46.5 75H53.5V82H46.5Z', M.brass) +
           P('M38 52Q28 54 25 67L33 78L40 74L35 67L41 60Z', M.dark) + FIST(38.5, 76.5, M.leather) + P('M29 59Q28 50 38 49Q45 51 43 59Q36 63 29 59Z', M.plum)
-        : boots() + P('M34 57Q50 51 66 57L66.5 84L58 80.5L50 86.5L42 80.5L33.5 84Z', M.plum) + P('M54 57L46 66H50.5L48 72.5L57 63H52.5L56 57Z', M.brass) + P('M34 73H66V78.5H34Z', M.leather) + P('M46.5 72H53.5V80H46.5Z', M.brass) +
+        : cuffed() + P('M34 57Q50 51 66 57L66.5 84L58 80.5L50 86.5L42 80.5L33.5 84Z', M.plum) + P('M54 57L46 66H50.5L48 72.5L57 63H52.5L56 57Z', M.brass) + P('M34 73H66V78.5H34Z', M.leather) + P('M46.5 72H53.5V80H46.5Z', M.brass) +
           P('M32 58Q22.5 61 21 71L29.5 82L37 77L31.5 71L36.5 66Z', M.dark) + FIST(36.5, 76.5, M.leather) + P('M24.5 63.5Q23.5 54 33 53Q40.5 55.5 39 64.5Q31 69 24.5 63.5Z', M.plum),
     head: () =>
       visage(TAN) + F('M42.3 24H44.6L44.4 34L46.6 40L42.8 34.4ZM59.2 24V33L57 37L57.4 30Z', HAIR) + P('M46 38.6L51 37.2L57 38.4L56.5 43L52 50L46.5 43.5Z', HAIR) + F('M48.6 40.4H54.6L53.2 42.2H49.8Z', TAN[2]) +

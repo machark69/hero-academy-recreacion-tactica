@@ -291,6 +291,15 @@ async function checkScreens({ name, viewport, touch }) {
   const plan = await page.evaluate(() => window.__cristalia.plan());
   await pl.perform(plan[0]);
   await pl.waitTurn();
+  // Leer las reglas y volver no borra el registro.
+  await pl.press('[data-act="menu"]');
+  const log = () => page.textContent('#plog');
+  const logged = await log();
+  await pl.press('[data-act="rules"]');
+  await page.goBack();
+  await pl.press('[data-act="menu"]');
+  if (/no hay jugadas/.test(logged) || (await log()) !== logged) errors.push('El registro no sobrevivió a las reglas');
+  await pl.press('[data-act="resume"]');
   const before = await page.evaluate(() => JSON.stringify(window.__cristalia.state()));
   await page.reload();
   await pl.press('[data-act="continue"]');
