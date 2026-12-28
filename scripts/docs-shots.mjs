@@ -105,7 +105,7 @@ for (const size of ['movil', 'escritorio']) {
   await press('[data-act="rules"]');
   await page.waitForSelector('[data-screen="rules"]');
   if (size === 'movil') await shot(page, 'movil-como-se-juega');
-  await press('[data-tab="espinas"]');
+  await press('[data-tab="teatro"]');
   await shot(page, `${size}-personajes`);
   await browser.close();
 }

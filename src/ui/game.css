@@ -1622,7 +1622,9 @@
 /* En apaisado las fichas van juntas, del tamaño de su alto, y la bolsa a continuación. */
 .game.landscape .hand {
   justify-self: start;
-  grid-template-columns: repeat(6, 5.25rem) auto;
+  /* La barra comparte la fila: lo que no es ficha mide --rest. */
+  --rest: 33rem;
+  grid-template-columns: repeat(6, min(5.25rem, (100vw - var(--rest)) / 6)) auto;
   gap: 0.5rem;
 }
 
@@ -2066,7 +2068,8 @@
 }
 
 .game.short .hand {
-  grid-template-columns: repeat(6, 3.25rem) auto;
+  --rest: 26.5rem;
+  grid-template-columns: repeat(6, min(3.25rem, (100vw - var(--rest)) / 6)) auto;
   gap: 0.3125rem;
 }
 
@@ -2219,6 +2222,32 @@
 .game.landscape:not(.short) .hand .bag b {
   min-width: 2.25rem;
   font-size: 1rem;
+}
+
+/* Tumbado y estrecho no caben la palabra y las seis fichas: «Terminar» se queda en su flecha (al confirmar vuelve la palabra). */
+@media (max-width: 740px) {
+  .game.short .hand {
+    --rest: 21.5rem;
+  }
+  .game.short .bar .end:not(.confirming) {
+    width: 3.25rem;
+  }
+  .game.short .bar .end:not(.confirming) span:not(.ic) {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .game.short .hand {
+    --rest: 18.75rem;
+    gap: 0.1875rem;
+  }
+  .game.short .bar .ap {
+    padding: 0.3475rem;
+  }
+  .game.short .bar .ap i {
+    flex-basis: 0.875rem;
+  }
 }
 
 @media (max-width: 380px) {

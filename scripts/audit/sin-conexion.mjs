@@ -56,7 +56,7 @@ if (done) {
   await press('[data-act="to-menu"]');
   await page.waitForSelector('[data-screen="menu"]');
   await press('[data-act="rules"]');
-  await press('[data-tab="espinas"]');
+  await press('[data-tab="teatro"]');
   await press('[data-unit]');
   await press('.overlay [data-act="dlg-ok"]');
   await press('[data-act="done"]');

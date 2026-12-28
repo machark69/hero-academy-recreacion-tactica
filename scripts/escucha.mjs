@@ -10,6 +10,7 @@ const MUSIC = [
   ['Vado en combate', 'Ya hay heridos: entra el tambor.', { heat: 1 }],
   ['Faro de noche', 'Marea Abisal, combate.', { map: 'faro', team: 'marea', heat: 1 }],
   ['Jardín', 'Círculo de Espinas, combate.', { map: 'jardin', team: 'espinas', heat: 1 }],
+  ['Teatro de Máscaras', 'El organillo, en combate.', { map: 'faro', team: 'teatro', heat: 1 }],
   ['Cristal caído', 'Forja de Bronce. Entra la figura rítmica.', { team: 'forja', heat: 2 }],
   ['Tu cristal, casi roto', 'Latido grave. Tiene que inquietar sin agobiar.', { heat: 2, threat: true }],
   ['El suyo, casi roto', 'La figura sube: estás a punto.', { heat: 2, edge: true }],
@@ -19,10 +20,10 @@ const MUSIC = [
 ];
 const SOUNDS = {
   'Botones y ventanas': { click: 'Tocar un botón', select: 'Elegir figura o ficha', deny: 'No se puede', undo: 'Deshacer', open: 'Abrir', close: 'Cerrar', page: 'Pasar página', on: 'Encender', off: 'Apagar', sure: '¿Seguro?', hint: 'La mano te sugiere' },
-  Equipos: { 'sign-alba': 'Orden del Alba', 'sign-marea': 'Marea Abisal', 'sign-forja': 'Forja de Bronce', 'sign-espinas': 'Círculo de Espinas' },
+  Equipos: { 'sign-alba': 'Orden del Alba', 'sign-marea': 'Marea Abisal', 'sign-forja': 'Forja de Bronce', 'sign-espinas': 'Círculo de Espinas', 'sign-teatro': 'Teatro de Máscaras' },
   Turno: { start: 'Empieza la partida', turn: 'Te toca', rival: 'Le toca al rival', intent: 'El rival elige', spent: 'Sin acciones', danger: 'Tu cristal peligra', draw: 'Robar fichas', discard: 'Descartar', refund: 'Acción devuelta' },
   Figuras: { deploy: 'Desplegar', step: 'Paso', push: 'Empujón', rune: 'Casilla especial', equip: 'Equipar', stomp: 'Pisotear', ko: 'Caer', expire: 'Desvanecerse', heal: 'Curar', revive: 'Revivir' },
-  Golpes: { slash: 'Tajo', bite: 'Mordisco', arrow: 'Flecha', bullet: 'Disparo', harpoon: 'Arpón', mortar: 'Mortero', bolt: 'Rayo', chain: 'Rayo en cadena', spore: 'Esporas', wave: 'Ola', quake: 'Terremoto', aoe: 'Explosión', hit: 'Impacto', sting: 'Veneno que duele' },
+  Golpes: { slash: 'Tajo', bite: 'Mordisco', knife: 'Cuchillos', arrow: 'Flecha', bullet: 'Disparo', harpoon: 'Arpón', mortar: 'Mortero', bolt: 'Rayo', chain: 'Rayo en cadena', spore: 'Esporas', wave: 'Ola', quake: 'Terremoto', aoe: 'Explosión', hit: 'Impacto', sting: 'Veneno que duele' },
   Estados: { 'status-weak': 'Debilitado', 'status-poison': 'Envenenado', 'status-shell': 'Coraza', 'status-scroll': 'Pergamino' },
   Cristales: { crystalHit: 'Golpe al cristal', crystalBreak: 'Cristal roto', erosion: 'Desgaste' },
   'Final sin música': { victory: 'Victoria', defeat: 'Derrota' },

@@ -93,7 +93,7 @@ for (const [label, viewport] of [['móvil', VIEWPORTS.movil], ['escritorio', VIE
     await page.waitForSelector('.overlay');
     await scan(page, at('todas las reglas'));
     await press('.overlay [data-act="dlg-ok"]');
-    for (const f of ['alba', 'marea', 'forja', 'espinas']) {
+    for (const f of ['alba', 'marea', 'forja', 'espinas', 'teatro']) {
       await press(`[data-tab="${f}"]`);
       await scan(page, at(`álbum ${f}`));
     }

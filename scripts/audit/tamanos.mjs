@@ -70,7 +70,7 @@ function probe({ inside = [], apart = [], text = [], scrolls = false }) {
   const doc = document.scrollingElement;
   if (doc.scrollWidth > vw + 1 || doc.scrollHeight > vh + 1) out.push(`la página entera se desplaza (${doc.scrollWidth}×${doc.scrollHeight})`);
   const screen = document.querySelector('.screen');
-  if (screen && getComputedStyle(screen).overflowX !== 'hidden' && screen.scrollWidth > screen.clientWidth + 1) out.push('la pantalla se desplaza en horizontal');
+  if (screen && !/hidden|clip/.test(getComputedStyle(screen).overflowX) && screen.scrollWidth > screen.clientWidth + 1) out.push('la pantalla se desplaza en horizontal');
   return out;
 }
 
@@ -83,8 +83,13 @@ const report = (size, name, problems) => {
 };
 
 const GAME = {
-  inside: ['.hud', '.board', '.info', '.bar', '.hand', '[data-act="end"]', '[data-act="undo"]', '[data-act="menu"]', '.hand .htile'],
-  apart: [['.hud', '.board'], ['.board', '.bar'], ['.board', '.hand'], ['.info', '.bar'], ['.info', '.hand'], ['.bar', '.hand'], ['.board', '.info'], ['.hud .side', '.hud .side'], ['.hand .htile', '.hand .htile']],
+  inside: ['.hud', '.ground', '.piece image', '.info', '.bar', '.hand', '[data-act="end"]', '[data-act="undo"]', '[data-act="menu"]', '.hand .htile'],
+  // `.ground` es la bandeja ya inclinada y `.piece image`, las figuras de pie; `.bar` y `.hand` se miden por lo que contienen.
+  apart: [
+    ['.hud', '.ground'], ['.hud .side', '.piece image'], ['.info', '.ground'], ['.info', '.piece image'], ['.info', '.bar > *'], ['.info', '.hand > *'],
+    ['.ground', '.bar > *'], ['.ground', '.hand > *'], ['.piece image', '.hand > *'], ['.bar > :not(.spacer)', '.hand > *'],
+    ['.hud .side', '.hud .side'], ['.hand .htile', '.hand .htile'],
+  ],
   text: ['.bar .btn', '.info .ihead'],
 };
 

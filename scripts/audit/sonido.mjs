@@ -29,7 +29,7 @@ const site = await serve(dist);
 /** Cada ambiente: nombre, qué pasa y cuántos segundos se escucha. */
 const SCENES = [
   ['menú', { scene: 'menu' }, 50], ['vado, tranquilo', {}, 60], ['vado, combate', { heat: 1 }, 60], ['faro, combate', { map: 'faro', team: 'marea', heat: 1 }, 60],
-  ['jardín, combate', { map: 'jardin', team: 'espinas', heat: 1 }, 60], ['forja, cristal caído', { team: 'forja', heat: 2 }, 60], ['mi cristal casi roto', { heat: 2, threat: true }, 60],
+  ['jardín, combate', { map: 'jardin', team: 'espinas', heat: 1 }, 60], ['faro, teatro', { map: 'faro', team: 'teatro', heat: 1 }, 60], ['forja, cristal caído', { team: 'forja', heat: 2 }, 60], ['mi cristal casi roto', { heat: 2, threat: true }, 60],
   ['el suyo casi roto', { heat: 2, edge: true }, 60], ['turno del rival', { heat: 1, hush: true }, 60], ['victoria', { scene: 'win' }, 12], ['derrota', { scene: 'lose', team: 'marea' }, 16],
 ];
 
@@ -184,7 +184,7 @@ async function listen(o) {
 async function screens() {
   const { browser, page, errors, press, tap, mood, mute } = await listen(PLAYER);
   await tap('[data-act="rules"]');
-  for (const t of ['alba', 'rules', 'espinas']) await tap(`[data-tab="${t}"]`);
+  for (const t of ['alba', 'rules', 'teatro']) await tap(`[data-tab="${t}"]`);
   await tap('[data-unit]');
   await tap('[data-act="dlg-ok"]');
   await tap('[data-act="done"]');
@@ -196,8 +196,8 @@ async function screens() {
   check((await mood()).scene === 'menu', 'fuera de la partida suena el tema');
   await tap('[data-act="play"]');
   const signs = [];
-  for (const f of ['marea', 'forja', 'espinas', 'alba']) signs.push(...(await tap(`[data-faction="${f}"]`)));
-  check(new Set(signs.filter((s) => s.startsWith('sign-'))).size === 4, 'cada equipo tiene su firma al elegirlo');
+  for (const f of ['marea', 'forja', 'espinas', 'teatro', 'alba']) signs.push(...(await tap(`[data-faction="${f}"]`)));
+  check(new Set(signs.filter((s) => s.startsWith('sign-'))).size === 5, 'cada equipo tiene su firma al elegirlo');
   const start = await tap('[data-act="go"]');
   await waitReady(page);
   check(start.includes('start') && (await mood()).scene === 'battle', 'al empezar suena la llamada y entra la música de la partida');

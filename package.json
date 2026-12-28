@@ -20,6 +20,7 @@
     "audit:guia": "node scripts/audit/solo-late.mjs",
     "audit:movimiento": "node scripts/audit/movimiento.mjs",
     "audit:tamanos": "node scripts/audit/tamanos.mjs",
+    "audit:tablero": "node scripts/audit/tablero.mjs",
     "audit:accesibilidad": "node scripts/audit/accesibilidad.mjs",
     "audit:sin-conexion": "node scripts/audit/sin-conexion.mjs",
     "audit:sonido": "node scripts/audit/sonido.mjs",

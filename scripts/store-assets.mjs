@@ -153,7 +153,7 @@ async function shots(dir, viewport, dpr) {
   await tap(b.page, '[data-act="rules"]');
   await b.page.waitForSelector('[data-screen="rules"]');
   await settle(b.page);
-  await tap(b.page, '[data-tab="espinas"]');
+  await tap(b.page, '[data-tab="teatro"]');
   await settle(b.page, 400);
   await b.page.screenshot({ path: `${dir}/04-personajes.png` });
   await b.browser.close();
