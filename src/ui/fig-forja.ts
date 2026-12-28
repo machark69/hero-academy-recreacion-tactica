@@ -1,5 +1,5 @@
 // Forja de Bronce: latón, cobre, hierro y cuero. Cada figura tiene su metal: ninguna repite color dominante.
-import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD, visage } from './fig-kit';
+import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, PUFF, ROD, visage } from './fig-kit';
 
 const DARK = '#12161f';
 const COPPER: Mat = ['#cd6b3a', '#cd6b3a', '#883b1f'];
@@ -12,7 +12,6 @@ const WOOL: Mat = ['#5f7086', '#5f7086', '#414e60'];
 const APRON: Mat = ['#594a42', '#594a42', '#3a302c'];
 const ASH: Mat = ['#d9d3c7', '#d9d3c7', '#a49b8b'];
 const PATINA: Mat = ['#4f9c86', '#4f9c86', '#2f6759'];
-const STEAM: Mat = ['#eef1f3', '#eef1f3', '#bcc6d0'];
 const FAIR: Mat = ['#d79b72', '#d79b72', '#a2664a'];
 const TAN: Mat = ['#b97c50', '#b97c50', '#855233'];
 
@@ -22,8 +21,7 @@ const boots = (breeches: Mat, m: Mat) =>
   P(fine('M40 78L39.5 90H48.5L49 78ZM51 78L51.5 90H60.5L60 78Z', 'M37.5 77V91H47V77ZM53 77V91H62.5V77Z'), breeches) +
   P(fine('M40 85H48.5L48 97L49 100V104H35.5L36.5 100.5L40.5 97ZM51.5 85H60L59.5 97L63.5 100.5L64.5 104H51V100L52 97Z', 'M36.5 88H47.5L46.6 97.5L48 100V104H32.5L33.5 100.4L37.6 97.5ZM52.5 88H63.5L62.4 97.5L66.5 100.4L67.5 104H52V100L53.4 97.5Z'), m);
 /** Nube de humo o vapor con la base en `x`, `y`. */
-const smoke = (x: number, y: number, s = 1) =>
-  P(`M${x - 4 * s} ${y}L${x - 8 * s} ${y - 4}L${x - 5 * s} ${y - 8}L${x - 7 * s} ${y - 12}L${x} ${y - 16}L${x + 5 * s} ${y - 12}L${x + 3.6 * s} ${y - 8}L${x + 6.4 * s} ${y - 4}L${x + 2 * s} ${y}Z`, STEAM);
+const smoke = (x: number, y: number, s = 1) => PUFF([[x, y - 4, 4], [x - 5 * s, y - 9, 4.6], [x + 4 * s, y - 10, 5.4], [x - 2 * s, y - 16, 5]], '#dfe6ec');
 /** Llave de cuerda: dos aletas caladas, centradas en `x`, `y`. */
 const winder = (x: number, y: number) =>
   G(P(`M${x - 3} ${y}L${x - 7} ${y - 9}L${x - 4} ${y - 16}H${x + 4}L${x + 7} ${y - 9}L${x + 3} ${y}L${x + 7} ${y + 9}L${x + 4} ${y + 16}H${x - 4}L${x - 7} ${y + 9}ZM${x} ${y - 5.5}L${x + 3} ${y - 9.5}L${x + 1.6} ${y - 12.5}H${x - 1.6}L${x - 3} ${y - 9.5}ZM${x} ${y + 5.5}L${x - 3} ${y + 9.5}L${x - 1.6} ${y + 12.5}H${x + 1.6}L${x + 3} ${y + 9.5}Z`, M.iron), x, y, 'g1');

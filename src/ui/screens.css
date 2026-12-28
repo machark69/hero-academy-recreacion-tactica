@@ -59,6 +59,25 @@
   background: none;
 }
 
+/* La lista sigue: se funde a oscuro al llegar al pie. */
+.screen.rules .startbar::after {
+  content: '';
+  position: absolute;
+  left: -50vw;
+  right: -50vw;
+  top: -4.5rem;
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(20, 28, 40, 0), rgba(20, 28, 40, 0.92) 5.5rem);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  z-index: -2;
+}
+
+.screen.rules .startbar.more::after {
+  opacity: 1;
+}
+
 /* La grada: media elipse que ocupa justo la barra, así no añade nada que desplazar. */
 .screen.rules .startbar::before,
 .screen.settings .startbar::before,
@@ -346,7 +365,7 @@
 
 .pstage {
   /* Lo que queda de alto tras la barra, el bocadillo, el nombre, los cuatro retratos y el botón. */
-  --pw: min(62vw, calc((100vh - 21.5rem) / 1.27), 21.25rem);
+  --pw: min(62vw, calc((100vh - 22.125rem) / 1.27), 21.25rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -354,8 +373,9 @@
   min-height: 0;
 }
 
-/* La frase de la capitana: una placa oscura con filo de metal, apartada del estandarte o del arma. */
+/* La frase de la capitana: una placa oscura con filo de metal, centrada sobre ella y por encima del estandarte. */
 .bubble {
+  position: relative;
   max-width: 86vw;
   padding: 0.6875rem 1.2225rem 0.67rem;
   border: var(--bw) solid #7f90a6;
@@ -371,19 +391,24 @@
   animation: pop-in 0.34s var(--pop) 0.12s both;
 }
 
-.pstage .bubble {
-  margin-right: calc(var(--pw) * 0.3);
-}
-
-.pick.p1 .pstage .bubble {
-  margin-right: 0;
-  margin-left: calc(var(--pw) * 0.3);
+/* El pico, hacia quien habla. */
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.4375rem);
+  bottom: -0.5rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: solid #7f90a6;
+  border-width: 0 var(--bw) var(--bw) 0;
+  background: #1c2736;
+  transform: rotate(45deg);
 }
 
 .pfig {
   position: relative;
   width: var(--pw);
-  margin-top: 0.375rem;
+  margin-top: 1rem;
 }
 
 /* El mismo suelo del menú: la peana se apoya en él y llega hasta el botón. */
@@ -904,7 +929,7 @@
   padding: 0.375rem;
   border: var(--bw) solid var(--ink);
   border-radius: var(--r);
-  background: #fff;
+  background: var(--paper);
   box-shadow: var(--sh);
 }
 
@@ -1188,7 +1213,7 @@
 /* En vertical, foto de grupo en dos filas: caben más grandes. */
 @media (max-aspect-ratio: 3 / 4) {
   .hill {
-    --hw: min(44vw, 23vh, 14.375rem);
+    --hw: min(44vw, 21.5vh, calc((100vh - 23.5rem) / 2.3), 14.375rem);
     display: grid;
     grid-template-columns: repeat(2, auto);
     justify-content: center;
@@ -1213,13 +1238,13 @@
   }
   .hill .h1 {
     grid-area: 2 / 1;
-    margin-top: calc(var(--hw) * -0.2);
+    margin-top: calc(var(--hw) * -0.05);
     left: calc(var(--hw) * -0.08);
     z-index: 2;
   }
   .hill .h3 {
     grid-area: 2 / 2;
-    margin-top: calc(var(--hw) * -0.2);
+    margin-top: calc(var(--hw) * -0.05);
     left: calc(var(--hw) * 0.08);
     z-index: 2;
   }
@@ -1488,6 +1513,7 @@
     animation: none;
   }
   .pick .pick,
+  .screen.rules .startbar::after,
   .toggle::after {
     transition: none;
   }

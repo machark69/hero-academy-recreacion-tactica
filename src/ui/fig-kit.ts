@@ -46,6 +46,8 @@ const pen = (c: string, w: number) => `stroke="${c}" stroke-width="${n(w)}" stro
 export const P = (d: string, m: Mat | string) => `<path d="${d}" fill="${fill(m)}" ${pen(LINE, W)}`;
 /** Mancha sin línea. */
 export const F = (d: string, c: string, op = 1) => `<path d="${d}" fill="${c}"${op < 1 ? ` opacity="${op}"` : ''}/>`;
+/** Humo o esporas: bolas redondas sin línea, [x, y, radio], que funden en una sola mancha translúcida. */
+export const PUFF = (balls: [number, number, number][], c: string) => F(balls.map(([x, y, r]) => `M${n(x - r)} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`).join(''), c, 0.8);
 /** Línea suelta (costuras, pliegues). */
 export const L = (d: string, c = LINE, w = W) => `<path d="${d}" fill="none" ${pen(c, w)}`;
 export const C = (x: number, y: number, r: number, m: Mat | string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill(m)}" ${pen(LINE, W)}`;
@@ -73,7 +75,7 @@ export interface Face {
   dx?: number;
   /** Tamaño (1 = visera de yelmo). */
   k?: number;
-  /** Color de la luz; sin él, los ojos son rendijas oscuras con ceja. */
+  /** Color de la luz; sin él, son ojos humanos: rendija clara con el iris pegado al párpado, y ceja. */
   glow?: string;
   /** Altura de la boca, si se ve. */
   mouth?: number;
@@ -82,17 +84,22 @@ export interface Face {
 /** Cara con todos sus estados: la hoja de estilos enseña el que toca. */
 function face({ y, x = 50, dx = 5, k = 1, glow, mouth: m }: Face): string {
   const both = (fn: (cx: number, s: 1 | -1) => string) => fn(x - dx, 1) + fn(x + dx, -1);
+  // Ojo humano abierto y firme: blanco mínimo, iris oscuro que cuelga del párpado y ceja casi recta.
+  const human = (h: number) =>
+    F(both((cx, s) => `M${n(cx - s * 3.7 * k)} ${n(y - 1.9 * k)}L${n(cx + s * 3.3 * k)} ${n(y - 1 * k)}L${n(cx + s * 2 * k)} ${n(y + h * k)}H${n(cx - s * 2.4 * k)}Z`), '#f4f1ea') +
+    F(both((cx) => `M${n(cx - 1.5 * k)} ${n(y - 1.6 * k)}h${n(3.2 * k)}l${n(-0.4 * k)} ${n((h + 1.5) * k)}h${n(-2.4 * k)}Z`), LINE) +
+    L(both((cx, s) => `M${n(cx - s * 4 * k)} ${n(y - 2.1 * k)}L${n(cx + s * 3.5 * k)} ${n(y - 1 * k)}`), LINE, 1);
   const eye = (h: number, w = 3.4, op = 1) =>
     F(both((cx, s) => `M${n(cx - s * w * k)} ${n(y - h * k)}L${n(cx + s * w * k)} ${n(y + h * 0.35 * k)}L${n(cx + s * w * 0.7 * k)} ${n(y + h * 1.1 * k)}L${n(cx - s * w * 0.8 * k)} ${n(y + h * 0.7 * k)}Z`), glow ?? LINE, op);
-  const brow = glow ? '' : L(both((cx, s) => `M${n(cx - s * 4 * k)} ${n(y - 4.4 * k)}L${n(cx + s * 3 * k)} ${n(y - 2.7 * k)}`), LINE, 1.5);
+  const brow = glow ? '' : L(both((cx, s) => `M${n(cx - s * 4.4 * k)} ${n(y - 4.7 * k)}L${n(cx + s * 3.4 * k)} ${n(y - 3.3 * k)}`), LINE, 1.5);
   const shut = L(both((cx) => `M${n(cx - 2.8 * k)} ${y}h${n(5.6 * k)}`), glow ? '#6b7686' : LINE, 1.3);
   const mouth = m
     ? `<g class="p-mouth"><g class="m-idle">${L(`M${x - 2.6} ${m}L${x + 2.8} ${m - 0.4}`, LINE, 1.2)}</g><g class="m-open">${F(`M${x - 2.6} ${m - 1.4}L${x + 2.8} ${m - 1.7}L${x + 1.9} ${m + 1.6}H${x - 1.7}Z`, '#3a1c22')}</g>` +
       `<g class="m-ouch">${L(`M${x - 2} ${m + 0.4}L${x + 2.2} ${m + 0.1}`, LINE, 1.8)}</g></g>`
     : '';
   return (
-    `<g class="p-face">${brow}<g class="p-eyes" style="transform-origin:${x}px ${y}px"><g class="e-open"><g class="p-pp">${glow ? eye(2.7, 4.4, 0.3) : ''}${eye(1.7)}</g></g>` +
-    `<g class="e-joy">${glow ? eye(3.4, 4.8, 0.45) : ''}${eye(2.3, 3.8)}</g><g class="e-hurt">${eye(0.8, 2.8, 0.75)}</g><g class="e-ko">${shut}</g></g>${mouth}</g>`
+    `<g class="p-face">${brow}<g class="p-eyes" style="transform-origin:${x}px ${y}px"><g class="e-open"><g class="p-pp">${glow ? eye(2.7, 4.4, 0.3) + eye(1.7) : human(1.9)}</g></g>` +
+    `<g class="e-joy">${glow ? eye(3.4, 4.8, 0.45) + eye(2.3, 3.8) : human(2.4)}</g><g class="e-hurt">${eye(0.8, 2.8, 0.75)}</g><g class="e-ko">${shut}</g></g>${mouth}</g>`
   );
 }
 

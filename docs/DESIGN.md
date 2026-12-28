@@ -244,13 +244,14 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar»
    figura, objeto, vista previa o nada, así que el tablero no se mueve al tocar. Con una vista
    previa abierta el botón principal es el verbo («Usar», «Atacar»…) y se ve a quién le toca y la
    cifra; «Terminar» solo pasa a principal cuando quedan 0 acciones. El equipo de una figura son
-   insignias enteras en el borde de su losa: tres, dos o una según el tamaño de la casilla. Sin
-   nada elegido, el panel es una píldora con tres dibujos (mano, figura, losa) que se apaga
+   insignias enteras en el borde de su losa: tres, dos o una según el tamaño de la casilla; si
+   lleva más, la última dice cuántas faltan («+2»). Las barras de vida van en una capa propia, encima
+   de todas las figuras. Sin nada elegido, el panel es una píldora con tres dibujos (mano, figura, losa) que se apaga
    mientras la mano guía señala: una sola pista a la vez.
 5. **Transición**: banner de turno; en dos jugadores, cortina que oculta la mano y gira el
    tablero hacia el jugador activo.
-6. **Pausa**: seguir, sonido, velocidad y pistas (interruptores verdes si están encendidos,
-   pálidos si no), cómo se juega (libro), registro (reloj), salir y rendirse. Lo destructivo solo
+6. **Pausa**: seguir, sonido, velocidad y pistas (sobre pizarra si están encendidos,
+   sobre papel y cruzados por una barra si no), cómo se juega (libro), registro (lista), salir y rendirse. Lo destructivo solo
    vive aquí y es lo menos vistoso de la bandeja: una bandera roja sobre papel.
 7. **Resultado**: «Victoria» con tres figuras y ascuas doradas, o «Derrota» con la capitana propia;
    «Revancha», salir y los números de la partida detrás de un icono.

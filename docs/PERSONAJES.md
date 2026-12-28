@@ -14,7 +14,7 @@ forma con el estado. Miran hacia el rival y, al apuntar, hacia su objetivo.
 | Unidad | Epíteto | Carácter | Frase | Silueta | Gesto en reposo |
 |---|---|---|---|---|---|
 | Guardián | Muro del Alba | terco, protector, veterano | «Por aquí no se pasa.» | Escudo alto con un sol, lanza y yelmo con penacho granate. | Asienta el escudo. |
-| Ballestera | Ojo de halcón | precisa, fría, impaciente | «Un virote, una baja.» | Capucha en punta y ballesta ancha, en forma de T. | Ajusta la puntería. |
+| Ballestera | Ojo de halcón | precisa, fría, impaciente | «Un disparo, una baja.» | Capucha en punta y ballesta ancha, en forma de T. | Ajusta la puntería. |
 | Clériga | Luz de guardia | sobria, valiente, tenaz | «Arriba. Queda batalla.» | Toca alta y báculo con un sol. | El sol del báculo late. |
 | Heraldo | Trompeta del trueno | altivo, estricto, leal | «El trueno me obedece.» | Cuerno grande hacia el cielo y gorra con pluma. | Alza el cuerno. |
 | Paladina | Estandarte del Alba | noble, serena, incansable | «Juntos no caemos.» | Yelmo con alas, capa y estandarte: la más alta del equipo. | Mece el estandarte. |

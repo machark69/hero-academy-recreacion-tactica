@@ -422,10 +422,6 @@ svg {
   padding: 0.25rem;
 }
 
-.ihead .tk.item {
-  background: #fff;
-}
-
 .ihead .t {
   flex: 1;
   min-width: 0;

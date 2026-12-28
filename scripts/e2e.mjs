@@ -86,6 +86,21 @@ class Player {
     const p = this.page;
     const state = await p.evaluate(() => window.__cristalia.state());
     const sel = await p.evaluate(() => window.__cristalia.sel());
+    // Cada figura tiene su barra de vida en el sitio y dice todo el equipo que lleva (medallones + «+N»).
+    const wrong = await p.evaluate(() => {
+      const units = window.__cristalia.state().units;
+      const bars = [...document.querySelectorAll('.bars .hp')].map((b) => b.style.transform);
+      if (bars.length !== units.length) return `${bars.length} barras para ${units.length} figuras`;
+      return units
+        .filter((u) => {
+          const el = document.querySelector(`.piece[data-uid="${u.id}"]`);
+          const more = parseInt(el.querySelector('.gear .more')?.textContent ?? '0', 10);
+          return !bars.includes(el.style.transform) || el.querySelectorAll('.gear i:not(.more)').length + more !== u.items.length;
+        })
+        .map((u) => u.def)
+        .join(', ');
+    });
+    if (wrong) throw new Error(`${this.name}: barra de vida o equipo mal dibujados: ${wrong}`);
     const ensureUnit = async (id) => {
       if (sel.kind === 'unit' && sel.id === id) return;
       const u = state.units.find((k) => k.id === id);

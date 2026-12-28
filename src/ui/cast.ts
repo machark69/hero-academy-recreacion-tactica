@@ -15,7 +15,7 @@ export interface Persona {
 
 export const CAST: Record<string, Persona> = {
   alba_guardian: { epithet: 'Muro del Alba', traits: ['terco', 'protector', 'veterano'], phrase: 'Por aquí no se pasa.', does: 'Empuja al enemigo una casilla.' },
-  alba_ballestera: { epithet: 'Ojo de halcón', traits: ['precisa', 'fría', 'impaciente'], phrase: 'Un virote, una baja.', does: 'De lejos pega fuerte; de cerca, la mitad.' },
+  alba_ballestera: { epithet: 'Ojo de halcón', traits: ['precisa', 'fría', 'impaciente'], phrase: 'Un disparo, una baja.', does: 'De lejos pega fuerte; de cerca, la mitad.' },
   alba_clariga: { epithet: 'Luz de guardia', traits: ['sobria', 'valiente', 'tenaz'], phrase: 'Arriba. Queda batalla.', does: 'Cura mucho y levanta a los caídos.' },
   alba_heraldo: { epithet: 'Trompeta del trueno', traits: ['altivo', 'estricto', 'leal'], phrase: 'El trueno me obedece.', does: 'Su rayo salta a dos enemigos más.' },
   alba_paladina: { epithet: 'Estandarte del Alba', traits: ['noble', 'serena', 'incansable'], phrase: 'Juntos no caemos.', does: 'Cada turno cura a los aliados de al lado.' },

@@ -221,13 +221,18 @@
 
 .layer.hl,
 .layer.pieces,
+.layer.bars,
 .layer.tags,
 .layer.fx,
 .layer.marks {
   pointer-events: none;
 }
 
-/* Las figuras se ordenan por fila (z-index 10 + fila); insignias, efectos y cifras van siempre por encima. */
+/* Las figuras se ordenan por fila (z-index 10 + fila); barras de vida, insignias, efectos y cifras van siempre por encima. */
+.layer.bars {
+  z-index: 30;
+}
+
 .layer.tags {
   z-index: 40;
 }
@@ -379,45 +384,46 @@
   opacity: 0.45;
 }
 
-/* La vida es una barra: verde, amarilla, roja. */
-.piece .hp {
+/* La vida es una barra: verde, amarilla, roja. Va en su capa y se coloca con el mismo `transform` que la ficha. */
+.hp {
+  --bh: max(0.4375rem, calc(var(--cell) * 0.12));
   position: absolute;
-  left: 15%;
-  width: 70%;
-  bottom: 1%;
-  height: max(0.4375rem, calc(var(--cell) * 0.12));
+  left: calc(var(--cell) * 0.15);
+  top: calc(var(--cell) * 0.99 - var(--bh));
+  width: calc(var(--cell) * 0.7);
+  height: var(--bh);
   border: var(--bw) solid var(--ink);
   border-radius: 6.1875rem;
   background: var(--ink);
   overflow: hidden;
 }
 
-.piece .hp i,
-.piece .hp b {
+.hp i,
+.hp b {
   position: absolute;
   inset: 0;
   transform-origin: 0 50%;
 }
 
-.piece .hp i {
+.hp i {
   background: var(--good);
   transition: transform 0.35s ease-out;
 }
 
-.piece .hp i.mid {
+.hp i.mid {
   background: var(--sun);
 }
 
-.piece .hp i.low {
+.hp i.low {
   background: var(--p1);
 }
 
-.piece .hp b {
+.hp b {
   background: #fff;
   opacity: 0;
 }
 
-.piece .hp b.on {
+.hp b.on {
   animation: hp-ghost 0.5s ease-in-out infinite alternate;
 }
 
@@ -430,8 +436,10 @@
   }
 }
 
-.piece.ko .hp {
+/* Caída: se vacía del todo y se va. */
+.hp.out {
   opacity: 0;
+  transition: opacity 0.12s 0.14s;
 }
 
 .piece .gear,
@@ -440,9 +448,9 @@
 }
 
 /*
- * El equipo: medallones a la espalda de la figura, de abajo arriba; delante lleva el arma. Caben tres en
- * losas grandes, dos en las medianas y uno en las pequeñas (siempre los últimos); cuáles son todos, al
- * tocar la figura. Los estados van encima, en el mismo lado, y si los hay quitan sitio al equipo.
+ * El equipo: medallones a la espalda de la figura, de abajo arriba; delante lleva el arma. Cuántos caben lo
+ * decide `renderGear` (tres en losas grandes, dos en las medianas y uno en las pequeñas): los últimos y, si
+ * faltan, «+N». Los estados van encima, en el mismo lado, y si los hay quitan sitio al equipo.
  */
 .piece .gear {
   left: -1%;
@@ -464,19 +472,8 @@
   bottom: auto;
 }
 
-.piece .gear i:nth-last-child(n + 4),
-.piece:has(.status i) .gear i:nth-last-child(n + 3),
-.piece.ko .gear i:nth-last-child(n + 3),
-.piece:has(.status i + i) .gear i:nth-last-child(n + 2) {
-  display: none;
-}
-
 .game[data-cells='m'] .piece .gear {
   width: 28%;
-}
-
-.game[data-cells='m'] .piece .gear i:nth-last-child(n + 3) {
-  display: none;
 }
 
 .game[data-cells='s'] .piece .gear {
@@ -491,10 +488,6 @@
   bottom: 20%;
   width: 32%;
   padding: 0.0625rem;
-}
-
-.game[data-cells='s'] .piece .gear i:nth-last-child(n + 2) {
-  display: none;
 }
 
 .piece .status {
@@ -518,10 +511,19 @@
   right: auto;
 }
 
-/* Cuando la columna se llena, mandan los estados. */
-.piece:has(.status i + i + i) .gear,
-.game[data-cells='s'] .piece:has(.status i + i) .gear {
-  display: none;
+/* Cuando los estados llenan la columna, el equipo pasa a la esquina de enfrente. */
+.piece:not(.ko):has(.status i + i + i) .gear,
+.game[data-cells='s'] .piece:not(.ko):has(.status i + i) .gear {
+  top: -2%;
+  bottom: auto;
+  left: auto;
+  right: -1%;
+}
+
+.piece.left:not(.ko):has(.status i + i + i) .gear,
+.game[data-cells='s'] .piece.left:not(.ko):has(.status i + i) .gear {
+  left: -1%;
+  right: auto;
 }
 
 .piece .status:has(i + i + i + i) {
@@ -540,6 +542,17 @@
 
 .piece .status i {
   background: var(--slate);
+}
+
+/* Lleva más de lo que se enseña. */
+.piece .gear .more {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--slate);
+  color: #fff;
+  font: 900 max(0.625rem, calc(var(--cell) * 0.155)) / 1 var(--display);
+  letter-spacing: -0.04em;
 }
 
 .piece .gear svg,
@@ -707,14 +720,33 @@
   opacity: 0;
 }
 
+/* Mover: la losa se tiñe de azul claro, sin tapar lo que tenga dibujado. */
 .hlc.move::after {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(150, 208, 255, 0.5);
   border: 0.125rem solid var(--p0d);
+  box-shadow: inset 0 0 0 var(--bw) rgba(255, 255, 255, 0.75);
   animation: hl-pulse 1.8s ease-in-out infinite;
 }
 
+/* Las huellas llevan filo claro: se leen igual sobre piedra que sobre el dibujo de una casilla especial. */
 .hlc.move svg {
   color: var(--p0d);
+  overflow: visible;
+  stroke: #f4f9ff;
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.hlc.aside::after {
+  background: rgba(150, 208, 255, 0.2);
+}
+
+.hlc.aside svg {
+  left: 56%;
+  top: 55%;
+  width: 34%;
+  height: 34%;
 }
 
 .hlc.move.stomp::after {
@@ -789,11 +821,12 @@
 /* Insignia sobre la ficha a la que se puede atacar, curar o dar un objeto. */
 .htag svg {
   position: absolute;
-  right: 0;
-  top: -6%;
-  width: 40%;
-  height: 40%;
-  padding: 6%;
+  /* En la esquina: ni el arma ni la barra de vida de la fila de arriba. */
+  right: -3%;
+  top: 1%;
+  width: 30%;
+  height: 30%;
+  padding: 4.5%;
   border: var(--bw) solid var(--ink);
   border-radius: 50%;
   color: #fff;
@@ -811,8 +844,6 @@
 
 /* Al alcance, pero sin visión: informa, no invita a tocar. */
 .htag.nolos svg {
-  width: 34%;
-  height: 34%;
   background: var(--slate);
   animation: none;
 }
@@ -1722,7 +1753,6 @@
 }
 
 .htile.item {
-  background: #fff;
   padding: 12%;
 }
 
@@ -1744,8 +1774,14 @@
   transform: translateY(-0.625rem);
 }
 
+/* Ahora no se puede usar: ficha opaca y apagada, como los botones de la barra. */
 .htile.noplay {
-  opacity: 0.5;
+  --edge: #566274;
+  background: #8d98a7;
+}
+
+.htile.noplay .ic {
+  opacity: 0.55;
 }
 
 /* Hueco de la bandeja: opaco, para que el paisaje no se cuele por detrás. */
@@ -1859,11 +1895,23 @@
   box-shadow: var(--sh);
 }
 
-/* Encendido, pizarra como en Ajustes; apagado, pálido. */
+/* Encendido, pizarra como en Ajustes; apagado, el mismo icono con una barra que lo cruza. */
 .pause .togs .btn.icon[aria-pressed='false'] {
   background: var(--paper);
-  color: #7b8696;
-  border-color: #7b8696;
+  color: var(--ink);
+}
+
+.pause .togs .btn.icon[aria-pressed='false']::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.125rem);
+  top: 14%;
+  width: 0.25rem;
+  height: 72%;
+  border-radius: 0.125rem;
+  background: var(--ink);
+  box-shadow: 0 0 0 0.125rem var(--paper);
+  transform: rotate(-45deg);
 }
 
 /* «Rendirse» no es el botón más vistoso de la pausa: solo su bandera es roja hasta que se pide confirmar. */
@@ -1973,7 +2021,8 @@
   align-items: flex-end;
   justify-content: center;
   width: 100%;
-  min-height: 6rem;
+  /* Alto fijo: sobre la capitana queda aire para lo que levanta al celebrar. */
+  min-height: min(42.16vw, 10.54rem);
 }
 
 .rfig {
@@ -1983,7 +2032,7 @@
 }
 
 .rfig:nth-child(2) {
-  width: min(34vw, 8.5rem);
+  width: min(31vw, 7.75rem);
   z-index: 1;
 }
 
@@ -1995,25 +2044,26 @@
   position: absolute;
   left: calc(6% + var(--i) * 7.8%);
   bottom: 0.25rem;
-  width: 0.3125rem;
-  height: 0.3125rem;
+  width: 0.375rem;
+  height: 0.375rem;
   border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 0 0.375rem 0.0625rem rgba(242, 179, 61, 0.7);
+  background: #d9730d;
+  box-shadow: 0 0 0.3125rem 0.0625rem rgba(217, 115, 13, 0.55);
   opacity: 0;
   animation: ember 3.6s ease-out infinite;
   animation-delay: calc(var(--i) * -1.3s);
 }
 
 .ember:nth-child(3n) {
-  width: 0.1875rem;
-  height: 0.1875rem;
+  width: 0.25rem;
+  height: 0.25rem;
   background: var(--sun2);
 }
 
 /* Ascuas: suben despacio detrás de las figuras y se apagan. */
 @keyframes ember {
-  15% {
+  15%,
+  60% {
     opacity: 1;
   }
   100% {
@@ -2351,16 +2401,17 @@
   .idle .dots i,
   .imore,
   .mark .num,
-  .piece .hp b.on,
+  .hp b.on,
   .bar .ap i.gone {
     animation: none !important;
   }
-  .piece .hp b.on {
+  .hp b.on {
     opacity: 0.8;
   }
   .htile,
   .hud .side,
-  .piece .hp i {
+  .hp,
+  .hp i {
     transition: none;
   }
 }
@@ -2385,7 +2436,7 @@
   opacity: 1;
 }
 
-/* La yema del índice queda sobre el centro de lo que hay que tocar. */
+/* La yema del índice queda en el borde de lo que hay que tocar. */
 .pointer i {
   --pw: clamp(2.75rem, 12vmin, 4rem);
   position: absolute;
@@ -2412,32 +2463,18 @@
   }
 }
 
-/* Abajo del todo entra tumbada: la muñeca queda sobre la fila de la mano, no sobre lo que hay encima. */
-.pointer.side i {
-  animation-name: point-side;
+/* En la barra y la mano entra desde arriba. */
+.pointer.down i {
+  animation-name: point-down;
 }
 
-@keyframes point-side {
+@keyframes point-down {
   0%,
   100% {
-    transform: translate(0.875rem, 0.125rem) rotate(-76deg);
+    transform: translate(-0.625rem, -0.875rem) rotate(172deg);
   }
   50% {
-    transform: translate(0, 0) rotate(-76deg) scale(0.92);
-  }
-}
-
-.pointer.side.flip i {
-  animation-name: point-side-flip;
-}
-
-@keyframes point-side-flip {
-  0%,
-  100% {
-    transform: translate(-0.875rem, 0.125rem) rotate(76deg);
-  }
-  50% {
-    transform: translate(0, 0) rotate(76deg) scale(0.92);
+    transform: translate(0, 0) rotate(172deg) scale(0.92);
   }
 }
 
@@ -2457,10 +2494,7 @@
   .pointer i {
     animation: none;
   }
-  .pointer.side i {
-    transform: rotate(-76deg);
-  }
-  .pointer.side.flip i {
-    transform: rotate(76deg);
+  .pointer.down i {
+    transform: rotate(172deg);
   }
 }

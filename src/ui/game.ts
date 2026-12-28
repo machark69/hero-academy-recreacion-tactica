@@ -110,6 +110,7 @@ export class GameView implements Stage {
   private cellsEl!: HTMLElement;
   private hlEl!: HTMLElement;
   private piecesEl!: HTMLElement;
+  private barsEl!: HTMLElement;
   fxLayer!: HTMLElement;
   private marksEl!: HTMLElement;
   /** Insignias sobre las fichas (a quién se puede atacar o curar). */
@@ -119,6 +120,8 @@ export class GameView implements Stage {
   private handEl!: HTMLElement;
   private cellEls = new Map<string, HTMLElement>();
   private unitEls = new Map<number, HTMLElement>();
+  /** Barra de vida de cada unidad: en su propia capa, por encima de todas las figuras. */
+  private bars = new Map<number, HTMLElement>();
   private crystalEls = new Map<number, HTMLElement>();
   private overlayEl: HTMLElement | null = null;
 
@@ -164,10 +167,11 @@ export class GameView implements Stage {
     this.cellsEl = h('div', { class: 'layer cells' });
     this.hlEl = h('div', { class: 'layer hl' });
     this.piecesEl = h('div', { class: 'layer pieces' });
+    this.barsEl = h('div', { class: 'layer bars' });
     this.fxLayer = h('div', { class: 'layer fx' });
     this.marksEl = h('div', { class: 'layer marks' });
     this.tagsEl = h('div', { class: 'layer tags' });
-    this.boardEl = h('div', { class: 'board', 'data-map': this.s.mapId }, this.cellsEl, this.hlEl, this.piecesEl, this.tagsEl, this.fxLayer, this.marksEl);
+    this.boardEl = h('div', { class: 'board', 'data-map': this.s.mapId }, this.cellsEl, this.hlEl, this.piecesEl, this.barsEl, this.tagsEl, this.fxLayer, this.marksEl);
     this.wrapEl = h('div', { class: 'board-wrap' }, this.boardEl);
     this.infoEl = h('div', { class: 'info' });
     this.barEl = h('div', { class: 'bar' });
@@ -348,6 +352,14 @@ export class GameView implements Stage {
   setPos(el: HTMLElement, x: number, y: number): void {
     el.style.transform = this.tl(x, y);
     el.style.zIndex = String(10 + this.toScreen(x, y).r);
+    const bar = this.bars.get(Number(el.dataset.uid));
+    if (!bar) return;
+    bar.style.transform = el.style.transform;
+    // Si la ficha va de camino (Fx la mueve y luego la coloca), su barra hace el mismo viaje.
+    for (const a of el.getAnimations()) {
+      const e = a.effect as KeyframeEffect;
+      bar.animate(e.getKeyframes(), e.getTiming()).currentTime = a.currentTime;
+    }
   }
 
   /** Hacia dónde queda el rival en pantalla para un jugador: un paso de columna o de fila. */
@@ -427,6 +439,7 @@ export class GameView implements Stage {
       if (el) {
         this.setPos(el, u.x, u.y);
         this.face(el, u.owner);
+        this.renderGear(el, u);
       }
     }
     for (const c of this.s.crystals) {
@@ -467,14 +480,13 @@ export class GameView implements Stage {
       el.classList.toggle('ko', patch.ko);
       el.classList.toggle('st-ko', patch.ko);
     }
-    if (patch.hp !== undefined) this.setHp(el, patch.hp, patch.maxHp ?? Number(el.dataset.max));
+    if (patch.hp !== undefined) this.setHp(id, patch.hp, patch.maxHp);
   }
 
   updateCrystal(id: number, hp: number, maxHp: number): void {
     const el = this.crystalEls.get(id);
     const c = this.s.crystals.find((k) => k.id === id);
     if (!el || !c) return;
-    this.setHp(el, hp, maxHp);
     this.setCrystalArt(el, c.owner, hp / maxHp);
   }
 
@@ -503,6 +515,8 @@ export class GameView implements Stage {
   removeUnitEl(id: number): void {
     this.unitEls.get(id)?.remove();
     this.unitEls.delete(id);
+    this.bars.get(id)?.remove();
+    this.bars.delete(id);
   }
 
   // ───────────── Fichas ─────────────
@@ -515,40 +529,49 @@ export class GameView implements Stage {
       { class: `piece unit p${u.owner}`, 'data-uid': u.id, 'data-owner': u.owner },
       h('div', { class: 'ped', html: pedestalSVG(u.owner) }),
       h('div', { class: 'body' }, h('div', { class: 'dir' }, breath)),
-      h('div', { class: 'hp' }, h('i'), h('b')),
       h('div', { class: 'gear' }),
       h('div', { class: 'status' }),
       h('div', { class: 'fn' }),
       h('div', { class: 'dz', html: IC.sand }),
     );
     el.style.setProperty('--team', TEAM_COLORS[u.owner]);
+    const bar = h('div', { class: 'hp' }, h('i'), h('b'));
+    this.bars.set(u.id, bar);
+    this.barsEl.append(bar);
     this.decorate(el, u);
     this.face(el, u.owner);
     return el;
   }
 
   /** La vida es una barra: las cifras quedan para la vista previa y la hoja de detalles. */
-  private setHp(el: HTMLElement, hp: number, maxHp: number): void {
-    el.dataset.max = String(maxHp);
-    el.dataset.hp = String(hp);
-    const bar = el.querySelector<HTMLElement>('.hp i');
-    if (!bar) return;
+  private setHp(id: number, hp: number, maxHp = 1): void {
+    const bar = this.bars.get(id)!;
+    const fill = bar.querySelector('i')!;
     const f = Math.max(0, Math.min(1, hp / maxHp));
-    bar.style.transform = `scaleX(${f.toFixed(3)})`;
-    bar.className = f > 0.6 ? '' : f > 0.3 ? 'mid' : 'low';
+    fill.style.transform = `scaleX(${f.toFixed(3)})`;
+    fill.className = f > 0.6 ? '' : f > 0.3 ? 'mid' : 'low';
+    bar.classList.toggle('out', f === 0);
+  }
+
+  /** El equipo que lleva: caben tantos medallones como diga la losa (y dejen los estados); si faltan, el último dice cuántos. */
+  private renderGear(el: HTMLElement, u: UnitState): void {
+    const size = { l: 3, m: 2, s: 1 }[this.root.dataset.cells!]!;
+    const status = el.querySelector('.status')!.childElementCount;
+    const cap = Math.min(size, u.ko ? 2 : Math.max(1, 3 - status));
+    const rest = u.items.length > cap ? u.items.length - cap + 1 : 0;
+    const gear = el.querySelector<HTMLElement>('.gear')!;
+    const k = `${rest}:${u.items}`;
+    if (gear.dataset.k === k) return;
+    gear.dataset.k = k;
+    clear(gear);
+    for (const it of u.items.slice(rest)) gear.append(h('i', { html: itemSVG(it) }));
+    if (rest) gear.append(h('i', { class: 'more' }, `+${rest}`));
   }
 
   private decorate(el: HTMLElement, u: UnitState): void {
-    this.setHp(el, u.hp, u.maxHp);
+    this.setHp(u.id, u.hp, u.maxHp);
     el.classList.toggle('ko', u.ko);
     el.classList.toggle('st-ko', u.ko);
-    const gear = el.querySelector<HTMLElement>('.gear')!;
-    const gk = u.items.join(',');
-    if (gear.dataset.k !== gk) {
-      gear.dataset.k = gk;
-      clear(gear);
-      for (const it of u.items) gear.append(h('i', { html: itemSVG(it) }));
-    }
     const st = el.querySelector<HTMLElement>('.status')!;
     const flags = [u.poison > 0 && 'poison', u.weak && 'weak', u.shell && 'shell', u.scroll > 0 && 'scroll'].filter(Boolean) as (keyof typeof STATUS_ICONS)[];
     const sk = flags.join(',');
@@ -557,6 +580,7 @@ export class GameView implements Stage {
       clear(st);
       for (const f of flags) st.append(h('i', { html: STATUS_ICONS[f] }));
     }
+    this.renderGear(el, u);
     // La figura tapa el emblema de su casilla: su función se repite en pequeño a sus pies.
     const { kind } = cellAt(this.s.mapId, u.x, u.y);
     const fn = el.querySelector<HTMLElement>('.fn')!;
@@ -594,12 +618,7 @@ export class GameView implements Stage {
       el.classList.remove('st-attack', 'st-hurt');
       this.face(el, u.owner);
     }
-    for (const [id, el] of this.unitEls) {
-      if (!seen.has(id)) {
-        el.remove();
-        this.unitEls.delete(id);
-      }
-    }
+    for (const id of this.unitEls.keys()) if (!seen.has(id)) this.removeUnitEl(id);
     for (const c of this.s.crystals) {
       let el = this.crystalEls.get(c.id);
       if (!el) {
@@ -609,7 +628,6 @@ export class GameView implements Stage {
         this.piecesEl.append(el);
       }
       this.setPos(el, c.x, c.y);
-      this.setHp(el, c.hp, c.maxHp);
       this.setCrystalArt(el, c.owner, c.hp / c.maxHp);
     }
   }
@@ -1055,7 +1073,7 @@ export class GameView implements Stage {
 
   private clearMarks(): void {
     clear(this.marksEl);
-    for (const g of this.piecesEl.querySelectorAll<HTMLElement>('.hp b.on')) g.classList.remove('on');
+    for (const g of this.barsEl.querySelectorAll('b.on')) g.classList.remove('on');
   }
 
   /** Vista previa: la cifra exacta sobre el objetivo y, en su barra, el trozo de vida que perdería. */
@@ -1080,7 +1098,7 @@ export class GameView implements Stage {
       if (a.heal > 0) m.append(h('div', { class: 'num heal' }, `+${a.heal}`));
       this.marksEl.append(m);
       const u = a.crystal ? undefined : unitAt(this.s, a.x, a.y);
-      const ghost = u && a.dmg > 0 ? this.unitEls.get(u.id)?.querySelector<HTMLElement>('.hp b') : null;
+      const ghost = u && a.dmg > 0 ? this.bars.get(u.id)?.querySelector('b') : null;
       if (u && ghost) {
         const lost = Math.min(u.hp, a.dmg);
         ghost.style.transform = `translateX(${(((u.hp - lost) / u.maxHp) * 100).toFixed(1)}%) scaleX(${(lost / u.maxHp).toFixed(3)})`;
@@ -1129,7 +1147,8 @@ export class GameView implements Stage {
     } else if (this.sel.kind === 'cell') add(this.sel.x, this.sel.y, 'selected');
     for (const [k, t] of this.targets) {
       const [x, y] = k.split(',').map(Number);
-      add(x, y, `${t.kind}${t.stomp ? ' stomp' : ''}`);
+      // Sobre una casilla especial las huellas se apartan a la esquina: su dibujo se sigue viendo.
+      add(x, y, `${t.kind}${t.stomp ? ' stomp' : t.kind === 'move' && cellAt(this.s.mapId, x, y).kind !== 'plain' ? ' aside' : ''}`);
     }
     for (const c of this.noSight) add(c.x, c.y, 'nolos');
     this.labelCells();
@@ -1622,12 +1641,10 @@ export class GameView implements Stage {
     }
     const r = el.getBoundingClientRect();
     const g = this.root.getBoundingClientRect();
-    // Abajo del todo la mano no cabe por debajo: entra tumbada, por el lado con sitio, sin tapar lo de arriba.
-    const low = r.bottom > g.bottom - 70;
-    const cx = r.left - g.left + r.width / 2;
-    this.pointerEl.classList.toggle('side', low);
-    this.pointerEl.classList.toggle('flip', low && cx > g.width * 0.7);
-    this.pointerEl.style.transform = `translate(${Math.round(cx)}px, ${Math.round(r.top - g.top + r.height * (low ? 0.5 : 0.56))}px)`;
+    // La punta toca el borde y no tapa lo que señala: desde abajo en el tablero y el panel; desde arriba en la barra y la mano.
+    const down = this.barEl.contains(el) || this.handEl.contains(el);
+    this.pointerEl.classList.toggle('down', down);
+    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round((down ? r.top : r.bottom) - g.top)}px)`;
     this.pointerEl.classList.add('on');
     // Una sola pista a la vez: mientras la mano señala, la píldora de dibujos calla.
     this.root.classList.add('pointing');
@@ -1738,12 +1755,9 @@ export class GameView implements Stage {
     audio.unlock();
     audio.play('click');
     const st = this.app.settings;
-    const toggle = (act: string, label: string, on: () => boolean, flip: () => void, iconOn: string, iconOff = iconOn) => {
-      const b = h('button', { class: 'btn icon tog', 'data-act': act, 'aria-label': label });
-      const paint = () => {
-        b.innerHTML = on() ? iconOn : iconOff;
-        b.setAttribute('aria-pressed', String(on()));
-      };
+    const toggle = (act: string, label: string, on: () => boolean, flip: () => void, icon: string) => {
+      const b = h('button', { class: 'btn icon tog', 'data-act': act, 'aria-label': label, html: icon });
+      const paint = () => b.setAttribute('aria-pressed', String(on()));
       b.onclick = () => {
         flip();
         this.app.saveSettings();
@@ -1752,7 +1766,7 @@ export class GameView implements Stage {
       paint();
       return b;
     };
-    const sound = toggle('sound', 'Sonido', () => st.sound, () => { st.sound = !st.sound; audio.setEnabled(st.sound); }, IC.sound, IC.mute);
+    const sound = toggle('sound', 'Sonido', () => st.sound, () => { st.sound = !st.sound; audio.setEnabled(st.sound); }, IC.sound);
     const fast = toggle('fast', 'Animaciones rápidas', () => st.fast, () => { st.fast = !st.fast; }, IC.fast);
     const hints = toggle('hints', 'Pistas', () => st.hints, () => { st.hints = !st.hints; this.quiet = [0, 0]; }, IC.bulb);
     const surrender = h('button', { class: 'btn danger', 'data-act': 'surrender' }, tk(IC.flag, 'ic'), h('span', null, 'Rendirse'));
@@ -1769,7 +1783,7 @@ export class GameView implements Stage {
     const logBox = this.logBlock();
     logBox.id = 'plog';
     logBox.hidden = true;
-    const logBtn = h('button', { class: 'btn icon', 'data-act': 'log', 'aria-label': 'Registro de jugadas', 'aria-expanded': 'false', 'aria-controls': 'plog', html: IC.clock });
+    const logBtn = h('button', { class: 'btn icon', 'data-act': 'log', 'aria-label': 'Registro de jugadas', 'aria-expanded': 'false', 'aria-controls': 'plog', html: IC.log });
     logBtn.onclick = () => {
       logBox.hidden = !logBox.hidden;
       logBtn.setAttribute('aria-expanded', String(!logBox.hidden));
@@ -1856,13 +1870,17 @@ export class GameView implements Stage {
     const title = local ? `Gana ${TEAM_NAMES[w]}` : humanWon ? 'Victoria' : 'Derrota';
     const reason =
       s.winReason === 'crystals'
-        ? local || humanWon
-          ? 'Dos cristales rotos.'
-          : 'Te rompieron los dos cristales.'
+        ? local
+          ? `${TEAM_NAMES[w]} ha roto los dos cristales.`
+          : humanWon
+            ? 'Has roto los dos cristales.'
+            : 'Te han roto los dos cristales.'
         : s.winReason === 'units'
-          ? local || humanWon
-            ? 'El rival se quedó sin figuras.'
-            : 'Te quedaste sin figuras.'
+          ? local
+            ? `${TEAM_NAMES[other(w)]} se quedó sin figuras.`
+            : humanWon
+              ? 'El rival se quedó sin figuras.'
+              : 'Te quedaste sin figuras.'
           : local
             ? `${TEAM_NAMES[other(w)]} se rindió.`
             : humanWon

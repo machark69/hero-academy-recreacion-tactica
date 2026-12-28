@@ -121,7 +121,8 @@ type SideProp = [svg: string, cls: 'big' | 'low', css: string];
 const SCENES: Record<string, { props: Prop[]; land: SideProp[]; amb: string }> = {
   vado: {
     props: [[bridge(4), 'left:-6vmin;bottom:46%;width:112vmin']],
-    land: [[bridge(2), 'low', 'left:0;width:100%']],
+    // Dos arcos ocupan la columna; el resto sigue por detrás del tablero hasta el otro lado de la pantalla.
+    land: [[bridge(14), 'low', 'right:-32%;width:638%']],
     // El reflejo del agua.
     amb: [58, 64, 71, 78, 86, 94].map((y, i) => `<i class="amb a-glint" style="top:${y}%;left:${[4, 82, 12, 70, 2, 86][i]}%;animation-delay:${-i * 1.3}s"></i>`).join(''),
   },

@@ -39,7 +39,8 @@ dorado por pantalla. Títulos y botones en Nunito 900; el resto, en Nunito.
 - **Línea** de 1,4 en la esbelta y 2,0 en la compacta, sobre un lienzo de 100. El diseño pedía unas 2,3 en la casilla; la primera
   prueba de edad la señaló como trazo grueso infantil y se afinó.
 - **Volumen** en dos tonos por pieza con un degradado radial de corte duro; un brillo en el metal.
-- **Ojos** como rendijas o luces. Sin pupilas redondas, mofletes ni flores.
+- **Ojos** como rendijas o luces. Los humanos, abiertos y firmes: un filo de blanco, el iris oscuro pegado al párpado
+  y la ceja casi recta. Sin pupilas redondas, mofletes ni flores.
 - **Un color dominante, una silueta y un objeto** por personaje. Lo que solo se ve en grande (remaches, costuras) no sale en la casilla.
 - **El bando va en la peana**, por color y por forma, nunca en la figura. Azul mira a la derecha y Rojo a la izquierda.
 

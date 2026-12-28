@@ -1,5 +1,5 @@
 // Círculo de Espinas: zarza, piel, corteza y seta. Cada figura tiene su verde (o su violeta) y un objeto.
-import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, ROD } from './fig-kit';
+import { C, F, fine, FIST, type Fig, G, gear, L, LINE, M, type Mat, P, PUFF, ROD } from './fig-kit';
 
 const BARK: Mat = ['#8a6a3f', '#6b4c2c', '#46301b'];
 const WOOD = '#5e4226';
@@ -126,7 +126,7 @@ export const ESPINAS: Record<string, Fig> = {
     arm: () =>
       gear(
         G(L('M82 58L82 74M82 62L76 78M82 62L88 78', LINE, 1.5) + P('M74.6 79L82 70L89.4 79Z', M.brass) + P('M73 78H91L89.6 88L82 93L74.4 88Z', M.brass) + L('M77.6 81.4V86M82 81.4V88M86.4 81.4V86', '#b9ec7c', 1.8), 82, 58, 'g1') +
-          `<g class="p-puff" style="transform-origin:90px 58px">${P('M84 66L88 62L92 65L91 69L86 70ZM90 55L93 52L96 55L93 58Z', PALE)}</g>`,
+          `<g class="p-puff" style="transform-origin:90px 58px">${PUFF([[88, 66, 4], [94, 59, 3.4], [88, 53, 2.6]], PALE[1])}</g>`,
       ) + P('M57 53L66 52L80 52L82 60L78 72L70 66L58 64Z', CAP) + FIST(82, 56, PALE),
     pivot: [61, 57],
     fall: 82,

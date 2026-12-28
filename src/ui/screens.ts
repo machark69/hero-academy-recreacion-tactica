@@ -358,7 +358,7 @@ function howCards(): HTMLElement {
     card(1, [tk(crystalSVG(1, 1), 'tk cry'), arrow.cloneNode(true), tk(crystalSVG(1, 0.4), 'tk cry'), arrow.cloneNode(true), tk(crystalSVG(1, 0), 'tk cry')], 'Rompe los dos cristales rivales.'),
     card(2, [gems], 'Tienes cinco acciones por turno.'),
     card(3, [fig('alba_guardian', 0), arrow.cloneNode(true), h('i', { class: 't-deploy', html: tileIcon('deploy', 0) })], 'Saca figuras de tu mano.'),
-    card(4, [fig('alba_ballestera', 0), h('span', { class: 'arr hit', html: IC.sword }), fig('espinas_bestia', 1)], 'Toca una figura: mueve o ataca.'),
+    card(4, [fig('alba_ballestera', 0), h('span', { class: 'arr hit', html: IC.sword }), fig('espinas_bestia', 1)], 'Toca una figura para mover o atacar.'),
     card(5, [tiles], 'Las casillas con dibujo ayudan.'),
   );
 }
@@ -508,7 +508,14 @@ export function rulesScreen(onBack: Click): HTMLElement {
   const title = bar.querySelector('h2')!;
   render();
   root.insertAdjacentHTML('afterbegin', skyHTML());
-  inner.append(bar, tabs, body, h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack))));
+  const foot = h('div', { class: 'startbar' }, button('primary', 'done', IC.check, 'Listo', tap(onBack)));
+  // Mientras quede lista por debajo, se funde a oscuro sobre el pie.
+  const more = () => foot.classList.toggle('more', root.scrollTop + root.clientHeight < root.scrollHeight - 8);
+  root.addEventListener('scroll', more, { passive: true });
+  const ro = new ResizeObserver(more);
+  ro.observe(root);
+  ro.observe(body);
+  inner.append(bar, tabs, body, foot);
   root.append(inner);
   return root;
 }
