@@ -1,48 +1,44 @@
 # Equilibrio de Cristalia
 
 Simulaciones IA contra IA con `scripts/simulate.ts` (en paralelo con *worker threads*). Cada lote
-recorre las 16 combinaciones ordenadas de facciones (incluidos espejos), rota los 3 mapas y alterna
+recorre las 25 combinaciones ordenadas de facciones (incluidos espejos), rota los 3 mapas y alterna
 quién empieza (con la regla de 3 acciones en el primer turno). Todas las acciones de la IA se
 validan con el motor: una acción ilegal contaría como error.
 
-Reproducir: `npm run simulate -- --games 1024 --diff medium --maxTurns 240 --seed 3000`
+Reproducir: `npm run simulate -- --games 3200 --diff medium --maxTurns 240 --seed 9000`
 
-## Resultado final (Veterano contra Veterano, 1024 partidas, reglas v2)
+## Resultado final (Veterano contra Veterano, 3200 partidas, cinco equipos)
 
-Partidas: 1024 · IA: medium vs medium · límite 240 turnos · 93.2 s
+Partidas: 3200 · IA: medium vs medium · límite 240 turnos · 381,5 s
 Errores: 0 · Sin terminar (límite de turnos): 0
-Turnos por partida: media 34.9 · mediana 33 · máx 92
-Victorias por cristales: 1023 · por eliminación: 1
-Gana quien empieza: 55.3 %
-Máxima racha de turnos sin acciones: 1
+Turnos por partida: media 33,5 · mediana 32 · máx 95
+Victorias por cristales: 3191 · por eliminación: 9
+Gana quien empieza: 51,9 %
 
-| Facción | Partidas (sin espejo) | Victorias | % victorias |
-|---|---|---|---|
-| Orden del Alba | 384 | 194 | 50.5 % |
-| Marea Abisal | 384 | 200 | 52.1 % |
-| Forja de Bronce | 384 | 183 | 47.7 % |
-| Círculo de Espinas | 384 | 191 | 49.7 % |
+| Facción | % victorias (sin espejo) |
+|---|---|
+| Orden del Alba | 52,8 % |
+| Marea Abisal | 46,1 % |
+| Forja de Bronce | 49,6 % |
+| Círculo de Espinas | 53,0 % |
+| Teatro de Máscaras | 48,4 % |
 
 Enfrentamientos (fila contra columna, % de victorias de la fila):
 
-| | Orden del Alba | Marea Abisal | Forja de Bronce | Círculo de Espinas |
-|---|---|---|---|---|
-| Orden del Alba | — | 50 % | 50 % | 52 % |
-| Marea Abisal | 50 % | — | 56 % | 50 % |
-| Forja de Bronce | 50 % | 44 % | — | 49 % |
-| Círculo de Espinas | 48 % | 50 % | 51 % | — |
+| | Alba | Marea | Forja | Espinas | Teatro |
+|---|---|---|---|---|---|
+| Orden del Alba | — | 52 % | 54 % | 50 % | 55 % |
+| Marea Abisal | 48 % | — | 44 % | 48 % | 45 % |
+| Forja de Bronce | 46 % | 56 % | — | 44 % | 52 % |
+| Círculo de Espinas | 50 % | 52 % | 56 % | — | 54 % |
+| Teatro de Máscaras | 45 % | 55 % | 48 % | 46 % | — |
 
-Criterio pedido: ninguna facción por encima del 60 % ni por debajo del 40 % → **cumplido**
-(47,7 %–52,1 %; todos los enfrentamientos entre 44 % y 56 %).
+Criterio pedido: cada facción entre el 45 y el 55 % y ningún enfrentamiento fuera del 40–60 % → **cumplido** (46,1–53,0 %; de 44 a 56 %).
+La Marea es la más floja y las Espinas la más fuerte, a siete puntos.
 
-**Partidas atascadas: ninguna.** Las 1024 terminaron (máximo 92 turnos globales, unos 46 por
-jugador) y nunca hubo más de un turno seguido sin acciones. La regla de Erosión (turno 80) solo
-llegó a actuar en las partidas más largas.
+**Partidas atascadas: ninguna.** Las 3200 terminaron, con un máximo de 95 turnos globales, unos 48 por jugador.
 
-Segunda muestra independiente (1024 partidas, semilla 1000): Alba 53,9 %, Marea 48,4 %,
-Forja 48,2 %, Espinas 49,5 %; enfrentamientos entre 45 % y 55 %; gana quien empieza el 48,7 %.
-Con las dos muestras, la ventaja de empezar queda en torno al 52 %: la regla de 3 acciones en
-el primer turno la compensa casi por completo.
+Antes del Teatro, con cuatro facciones (1024 partidas, semilla 3000): Alba 50,5 %, Marea 52,1 %, Forja 47,7 %, Espinas 49,7 %.
 
 ## Escalera de dificultad (128 partidas por enfrentamiento)
 

@@ -154,8 +154,8 @@ Total: 13 unidades + 15 objetos = **28 fichas**.
 
 ## 9. Lo que es propio de Cristalia
 
-- **Facciones, unidades, objetos, mapas, arte, sonido y textos**: todo original. Las cuatro
-  facciones (Orden del Alba, Marea Abisal, Forja de Bronce y Círculo de Espinas) cubren los
+- **Facciones, unidades, objetos, mapas, arte, sonido y textos**: todo original. Las cinco
+  facciones (Orden del Alba, Marea Abisal, Forja de Bronce, Círculo de Espinas y Teatro de Máscaras) cubren los
   mismos papeles con habilidades propias.
 - **Erosión** [PROPIO]: desde el turno global 80, los cristales del jugador que empieza turno
   pierden vida creciente (100, 100, 200, 200, 300…). El original no tenía límite de turnos (las

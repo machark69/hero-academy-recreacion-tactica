@@ -60,10 +60,17 @@ imitan a otras (directriz 4.1 del App Store) o que usan marcas ajenas. Por eso:
   [EUIPO](https://euipo.europa.eu/eSearch/), [OEPM](https://consultas2.oepm.es/LocalizadorWeb/)
   y [USPTO](https://tmsearch.uspto.gov/). Usar en la tienda el nombre completo «Cristalia: Duelo
   Táctico» ayuda a distinguirlo.
-- **Música y arte hechos con ayuda de IA.** La partitura, los instrumentos y los dibujos son código
-  de este repositorio, sin muestras ni melodías ajenas, y su historial está en git. Aun así, en
-  muchos países no está claro quién tiene los derechos de lo que se crea con IA: pregúntalo en la
-  misma consulta y revisa si la tienda te pide declararlo.
+- **Arte y música hechos con IA.** Las 25 figuras y los 3 escenarios son imágenes generadas con IA
+  (encargos y condiciones, en [`arte-ia.md`](arte-ia.md)); la partitura, los instrumentos y el resto de
+  dibujos son código de este repositorio, sin muestras ni melodías ajenas. En muchos países no está claro
+  quién tiene los derechos de lo que se crea con IA: pregúntalo en la misma consulta. **Decláralo:**
+  Steam obliga a decir en la ficha qué contenido visible está hecho con IA
+  ([resumen](https://www.gamingonlinux.com/2026/01/valve-tweak-steam-ai-disclosure-form-for-developers-to-clarify-its-for-content-consumed-by-players/)).
+  En Google Play no se ha confirmado una obligación para este caso
+  ([política](https://support.google.com/googleplay/android-developer/answer/14094294)); revisa el
+  formulario el día que publiques. Texto listo para pegar: «Los personajes y los escenarios se crearon con
+  inteligencia artificial generativa a partir de encargos propios y se retocaron después. El juego no
+  genera contenido mientras se juega.» Hay público que rechaza este arte: cuenta con ello.
 - **No hay archivo de licencia.** Con el repositorio público, eso significa «todos los derechos
   reservados», pero cualquiera puede leer el código. Decide si lo haces privado antes de vender.
 - Si vas a cobrar o el juego crece, conviene que un abogado de propiedad intelectual lo revise.
@@ -222,7 +229,7 @@ No son obligatorias, pero ayudan a que la revisión no lo trate como «una web m
 | Anuncios | No contiene anuncios |
 | Acceso a la app | Toda la funcionalidad está disponible sin restricciones |
 | Seguridad de los datos | No recoge datos y no comparte datos |
-| Clasificación de contenido (cuestionario IARC) | Violencia fantástica leve (unidades derribadas, sin sangre). Sin interacción entre usuarios, sin compras, sin ubicación. La clasificación final la asigna el cuestionario |
+| Clasificación de contenido (cuestionario IARC) | Violencia fantástica: golpes, unidades derribadas y arañazos rojos en las figuras heridas, sin sangre que corra ni quede en el suelo. Contesta que hay heridas visibles. Sin interacción entre usuarios, sin compras, sin ubicación. La clasificación final la asigna el cuestionario |
 | Público objetivo | Si incluyes menores de 13 años, se aplica la política de Familias, que exige una revisión adicional. El juego la cumple: no tiene datos, ni anuncios, ni enlaces de pago. Para el primer lanzamiento es más sencillo elegir 13+ y ampliarlo después |
 
 ### Pasos
@@ -302,7 +309,7 @@ inglés de una app solo en español genera valoraciones negativas.
 - **Subtítulo** del App Store (29/30): Estrategia por turnos sin red
 - **Palabras clave** del App Store (≤100):
   `táctica,estrategia,turnos,tablero,offline,fantasía,cristal,facciones,ia,dos jugadores,local,héroes`
-- **Descripción corta** de Google Play (65/80): Duelo táctico por turnos: 5 acciones, 4
+- **Descripción corta** de Google Play (65/80): Duelo táctico por turnos: 5 acciones, 5
   facciones y sin conexión.
 - **Texto promocional** del App Store (159/170): Cinco acciones por turno, dos cristales que
   defender y una IA que no regala nada. Juega contra la máquina o con un amigo en el mismo
@@ -312,7 +319,7 @@ inglés de una app solo en español genera valoraciones negativas.
 ```
 Cristalia es un duelo táctico por turnos en un tablero de 9 × 5. Cada turno tienes 5 acciones para desplegar, mover, atacar, curar o usar objetos. Ganas si rompes los dos cristales del rival o lo dejas sin unidades.
 
-• Cuatro facciones con estilos muy distintos: la Orden del Alba (resistente y curativa), la Marea Abisal (control y drenaje), la Forja de Bronce (asedio y daño en área) y el Círculo de Espinas (movilidad y desgaste).
+• Cinco facciones con estilos muy distintos: la Orden del Alba (resistente y curativa), la Marea Abisal (control y drenaje), la Forja de Bronce (asedio y daño en área), el Círculo de Espinas (movilidad y desgaste) y el Teatro de Máscaras (trueques y golpes que crecen con cada caído).
 • Tres campos de batalla con casillas especiales que cambian cada partida: Fuerza, Bastión, Égida y Asedio.
 • Vista previa exacta antes de cada acción y deshacer dentro del turno: aquí gana la estrategia, no un toque mal dado.
 • Unidades derribadas: revívelas a tiempo o el rival las pisoteará para siempre.

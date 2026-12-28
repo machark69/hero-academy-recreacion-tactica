@@ -54,7 +54,7 @@ const STONE = ['#8a94a3', '#5a6677', '#d9dee5'];
 
 export class Fx {
   /** El golpe en curso: de qué casilla a cuál va y cuántos píxeles sacude el tablero al llegar. */
-  private blow: { from: P; to: P; px: number } | null = null;
+  private blow: { from: P; to: P; px: number; glow?: string } | null = null;
   /** Cuándo vuelve al reposo cada figura: una pose nueva anula el aviso de la anterior. */
   private rest = new Map<number, number>();
   /** La última cifra de daño de cada figura, para que la siga si sale empujada. */
@@ -244,8 +244,7 @@ export class Fx {
   }
 
   /**
-   * Recorre el camino casilla a casilla: el cuerpo se echa hacia donde va y pisa dos veces por losa, cargando el
-   * peso de un pie al otro. Un tramo de más de una casilla es un salto por encima de lo que haya: se agacha, vuela y encaja.
+   * Recorre el camino casilla a casilla: el cuerpo se echa hacia donde va, salta a la losa siguiente y se aplasta al caer. Un tramo de más de una casilla es un salto por encima de lo que haya: se agacha, vuela y encaja.
    */
   private async moveAlong(el: HTMLElement, path: { x: number; y: number }[]): Promise<void> {
     const body = el.querySelector<HTMLElement>('.body');
@@ -259,8 +258,15 @@ export class Fx {
       this.sfx('step');
       const jump = span > 1;
       const d = this.dir(a0, b0);
-      const dur = this.ms(jump ? 300 + span * 70 : 260);
-      let frames: Keyframe[] = [{ transform: from }, { transform: to }];
+      const dur = this.ms(jump ? 300 + span * 70 : 250);
+      // Anda a saltos cortos, figura y peana a una, como quien mueve una pieza.
+      const hop = `${this.st.stand((a0.x + b0.x) / 2, (a0.y + b0.y) / 2)} translateY(${-cell * 0.2}px)`;
+      let frames: Keyframe[] = [
+        { transform: from, easing: 'cubic-bezier(0.2, 0.6, 0.5, 1)' },
+        { transform: hop, offset: 0.45, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
+        { transform: to, offset: 0.85 },
+        { transform: to },
+      ];
       if (jump) {
         const lift = cell * (0.55 + span * 0.12);
         frames = [
@@ -279,11 +285,11 @@ export class Fx {
         body.animate(
           jump
             ? [foot(0, 0), { ...foot(0, 0, 1.08, 0.86), offset: 0.18 }, { ...foot(0, lean * 1.6, 0.94, 1.08), offset: 0.36 }, { ...foot(0, -lean * 0.5), offset: 0.7 }, { ...foot(0, 0, 1.1, 0.86), offset: 0.84 }, foot(0, 0)]
-            : [foot(0, first), { ...foot(0.19, lean + 7, 0.96, 1.05), offset: 0.25 }, { ...foot(0, lean, 1.07, 0.92), offset: 0.5 }, { ...foot(0.19, lean - 7, 0.96, 1.05), offset: 0.75 }, foot(0, last, 1, 1)],
+            : [{ ...foot(0, first, 1.05, 0.93) }, { ...foot(0, lean * 1.4, 0.95, 1.07), offset: 0.4 }, { ...foot(0, lean * 0.4), offset: 0.82 }, { ...foot(0, 0, 1.08, 0.89), offset: 0.92 }, foot(0, last)],
           { duration: dur, easing: jump ? 'linear' : 'ease-in-out' },
         );
       }
-      const a = this.anim(el, frames, { duration: dur, easing: jump ? 'linear' : path.length === 2 ? 'ease-in-out' : i === 1 ? 'ease-in' : i === path.length - 1 ? 'ease-out' : 'linear' }, 'move');
+      const a = this.anim(el, frames, { duration: dur }, 'move');
       if (!jump) this.dust(a0.x, a0.y, 0.6);
       this.st.setPos(el, b0.x, b0.y);
       await a.finished.catch(() => undefined);
@@ -345,11 +351,11 @@ export class Fx {
     if (this.calm) return;
     const c = this.chest(from);
     const el = h('div', { class: 'muzzle' });
-    el.style.left = `${c.x + d.x * this.st.cell * 0.55}px`;
-    el.style.top = `${c.y + d.y * this.st.cell * 0.55}px`;
+    el.style.left = `${c.x + d.x * this.st.cell * 0.4}px`;
+    el.style.top = `${c.y + d.y * this.st.cell * 0.4}px`;
     this.st.fxLayer.append(el);
     const turn = `rotate(${Math.atan2(d.y, d.x)}rad)`;
-    el.animate([{ transform: `${turn} scale(0.5)`, opacity: 1 }, { transform: `${turn} scale(1.5)`, opacity: 1, offset: 0.4 }, { transform: `${turn} scale(1.7)`, opacity: 0 }], { duration: this.ms(170) }).onfinish = () => el.remove();
+    el.animate([{ transform: `${turn} scale(0.5)`, opacity: 1 }, { transform: `${turn} scale(1.1)`, opacity: 1, offset: 0.4 }, { transform: `${turn} scale(1.2)`, opacity: 0 }], { duration: this.ms(170) }).onfinish = () => el.remove();
     this.dust(from.x + d.x * 0.5, from.y + d.y * 0.5 - 0.6, 0.9);
   }
 
@@ -359,8 +365,8 @@ export class Fx {
     const c = this.chest(from);
     const el = h('div', { class: 'charge' });
     el.style.setProperty('--glow', color);
-    el.style.left = `${c.x + d.x * this.st.cell * 0.2}px`;
-    el.style.top = `${c.y - this.st.cell * 0.1}px`;
+    el.style.left = `${c.x + d.x * this.st.cell * 0.45}px`;
+    el.style.top = `${c.y + (d.y * 0.45 - 0.1) * this.st.cell}px`;
     this.st.fxLayer.append(el);
     el.animate([{ transform: 'scale(0.1)', opacity: 0.3 }, { transform: 'scale(1.5)', opacity: 1 }], { duration: this.ms(REACH), easing: 'ease-in' }).onfinish = () => el.remove();
   }
@@ -403,9 +409,10 @@ export class Fx {
     el.style.left = `${c.x}px`;
     el.style.top = `${c.y}px`;
     this.st.fxLayer.append(el);
-    const at = (deg: number, k: number) => `translate(-50%, -50%) scaleX(${d.x < -0.2 ? -1 : 1}) rotate(${deg}deg) scale(${k})`;
+    // Nace del lado de quien pega y lo atraviesa.
+    const at = (deg: number, k: number, along: number) => `translate(-50%, -50%) translate(${d.x * along * this.st.cell}px, ${d.y * along * this.st.cell}px) scaleX(${d.x < -0.2 ? -1 : 1}) rotate(${deg}deg) scale(${k})`;
     el.animate(
-      [{ transform: at(-70, 0.7), opacity: 0 }, { transform: at(-10, 1.05), opacity: 1, offset: 0.35 }, { transform: at(10, 1.1), opacity: 1, offset: 0.6 }, { transform: at(35, 1.15), opacity: 0 }],
+      [{ transform: at(-70, 0.7, -0.6), opacity: 0 }, { transform: at(-10, 1.05, -0.15), opacity: 1, offset: 0.35 }, { transform: at(10, 1.1, 0.05), opacity: 1, offset: 0.6 }, { transform: at(35, 1.15, 0.2), opacity: 0 }],
       { duration: this.ms(260), easing: 'ease-out' },
     ).onfinish = () => el.remove();
   }
@@ -566,7 +573,7 @@ export class Fx {
         const melee = MELEE.includes(e.style);
         const k = st.cell;
         const d = this.dir(e.from, e.to);
-        this.blow = { from: e.from, to: e.to, px: heavy ? 4 : melee ? 3 : 2 };
+        this.blow = { from: e.from, to: e.to, px: heavy ? 4 : melee ? 3 : 2, glow: magic ? GLOW[e.style as keyof typeof GLOW] : undefined };
         if (e.style === 'quake') {
           // Se alza y descarga contra el suelo.
           await this.strike(el, { x: 0, y: -k * 0.16 }, { x: 0, y: k * 0.05 });
@@ -578,13 +585,13 @@ export class Fx {
           window.setTimeout(() => {
             this.sfx(e.style);
             this.trail(e.to, d, TRAIL[e.style as 'slash' | 'bite']);
-          }, this.ms(REACH - 60));
+          }, this.ms(REACH - 30));
           await this.strike(el, { x: -d.x * k * 0.32, y: -d.y * k * 0.32 }, { x: d.x * k * 0.55, y: d.y * k * 0.55 }, true);
         } else {
           // Afianza, suelta y encaja el culatazo.
           // O se alza y suelta el conjuro.
           if (magic) this.charge(e.from, d, mends ? '#7dffa8' : GLOW[e.style as keyof typeof GLOW]);
-          if (magic) await this.strike(el, { x: -d.x * k * 0.12, y: k * 0.04 }, { x: d.x * k * 0.14, y: -k * 0.2 });
+          if (magic) await this.strike(el, { x: -d.x * k * 0.12, y: k * 0.04 }, { x: d.x * k * 0.14, y: -k * 0.04 });
           else {
             const shot = this.strike(el, { x: d.x * k * 0.1, y: d.y * k * 0.1 }, { x: -d.x * k * 0.26, y: -d.y * k * 0.26 });
             if (e.style === 'bullet') window.setTimeout(() => this.muzzle(e.from, d), this.ms(REACH - 30));
@@ -602,7 +609,7 @@ export class Fx {
         // Sin golpe de por medio (veneno, erosión) solo acusa el peso.
         const d = this.away(e, { x: 0, y: 0.3 });
         this.recoil(el, d, isUnit ? 0.24 : 0.05);
-        this.spark(e.x, e.y, d, e.kind === 'mag' || e.kind === 'poison' ? '#d7b3ff' : '#ffffff', 1.7, isUnit ? el?.querySelector('.pup') : null);
+        this.spark(e.x, e.y, d, e.kind === 'poison' ? '#d7b3ff' : (this.blow?.glow ?? (e.kind === 'mag' ? '#d7b3ff' : '#ffffff')), 1.7, isUnit ? el?.querySelector('.pup') : null);
         if (this.blow?.px) {
           this.shake(isUnit ? this.blow.px : 4, d, 150, HOLD);
           this.chips(e.x, e.y, 5, STONE, 0.45, d);

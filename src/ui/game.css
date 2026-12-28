@@ -1146,7 +1146,7 @@
 }
 
 .muzzle {
-  clip-path: polygon(0 50%, 58% 30%, 92% 4%, 80% 36%, 100% 50%, 80% 64%, 92% 96%, 58% 70%);
+  clip-path: polygon(0 50%, 34% 38%, 30% 4%, 54% 32%, 82% 16%, 70% 42%, 100% 50%, 70% 58%, 82% 84%, 54% 68%, 30% 96%, 34% 62%);
   background: radial-gradient(circle at 20% 50%, #fff, #ffd95e 35%, #ff8a2b);
 }
 
@@ -1668,6 +1668,11 @@
 
 .game.landscape .info {
   grid-area: 1 / 2;
+}
+
+/* El panel ocupa el centro: la erosión se arrima al marcador rival. */
+.game.landscape .hud-mid {
+  justify-content: flex-end;
 }
 
 /* La hoja de números cuelga del panel en vez de subir. */

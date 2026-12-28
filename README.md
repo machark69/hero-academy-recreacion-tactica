@@ -97,7 +97,7 @@ juego (*Cómo se juega*).
 |---|---|
 | `npm test` | Tests del motor de reglas y de la IA (Vitest) |
 | `npm run coverage` | Tests con cobertura del motor y la IA |
-| `npm run simulate -- --games 1024 --diff medium` | Partidas IA contra IA en paralelo e informe de equilibrio (`--diff hard,medium` enfrenta niveles; `--report fichero.md` guarda el informe) |
+| `npm run simulate -- --games 1600 --diff medium` | Partidas IA contra IA en paralelo e informe de equilibrio (`--diff hard,medium` enfrenta niveles; `--report fichero.md` guarda el informe) |
 | `npm run e2e` | Prueba de interfaz con Playwright: pantallas, guardado, deshacer, modo sin conexión y partidas completas con toques/clics reales en móvil (390 × 844) y escritorio (1440 × 900). Guarda capturas en `screenshots/`. Necesita `npm run build` antes y Playwright con Chromium (`npm i -D playwright && npx playwright install chromium`). `E2E_ONLY=movil-vs-ia npm run e2e` ejecuta solo una prueba; `node scripts/e2e.mjs http://localhost:5173/` la lanza contra el servidor de desarrollo |
 | `npm run docs` | Regenera `docs/FACTIONS.md` desde los datos |
 | `npm run build:native` | Build para empaquetar con Capacitor (`dist-native/`, sin service worker) |

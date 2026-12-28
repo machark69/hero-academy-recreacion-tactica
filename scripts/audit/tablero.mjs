@@ -83,6 +83,16 @@ const run = async ([w, h, blue, red]) => {
       const at = touch((f.core.left + f.core.right) / 2, f.core.bottom - (f.core.bottom - f.core.top) * 0.15);
       if (at !== `${f.u.x},${f.u.y}`) out.push(`tocar el cuerpo de ${f.u.def} (${f.u.x},${f.u.y}) da en ${at}`);
     }
+    // Las cabezas del fondo asoman por encima del suelo: ahí no hay losa, y tocarlas también vale.
+    let heads = 0;
+    for (const f of figs) {
+      const [x, y] = [(f.face.left + f.face.right) / 2, (f.face.top + f.face.bottom) / 2];
+      if (document.elementFromPoint(x, y)?.closest('.cell')) continue;
+      heads++;
+      const at = touch(x, y);
+      if (at !== `${f.u.x},${f.u.y}`) out.push(`tocar la cara de ${f.u.def} (${f.u.x},${f.u.y}) da en ${at}`);
+    }
+    if (!heads) out.push('ninguna cara asoma por el fondo: la prueba no mira nada');
     const who = (f) => `${f.u.def} (${f.u.x},${f.u.y})`;
     for (const f of figs) {
       const cover = (o) => hit(f.face, o) / area(f.face);
@@ -105,6 +115,34 @@ const run = async ([w, h, blue, red]) => {
   await browser.close();
 };
 await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(jobs.shift()); }));
+
+// Con una figura elegida: tocar la cara de un enemigo a tiro es apuntarle, aunque detrás haya una losa a la que andar;
+// y la cifra del golpe sale sobre quien lo recibe hoy, no donde lo dejará el trueque.
+{
+  const save = full('teatro', 'espinas');
+  const s = save.state ?? save;
+  const at = (def, owner, x, y, hp) => ({ ...s.units[0], id: 900 + x, def, owner, x, y, hp });
+  s.units = [at('teatro_ilusionista', 0, 3, 3, 90), at('espinas_bestia', 1, 4, 3, 1000)];
+  const { browser, page, press } = await open(srv.url, { viewport: { width: 1280, height: 800 }, save });
+  await press('[data-act="continue"]');
+  await waitReady(page);
+  await settle(page);
+  const spot = (id, k) => page.evaluate(([id, k]) => { const b = document.querySelector(`.piece[data-uid="${id}"] image`).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * k]; }, [id, k]);
+  await page.mouse.click(...await spot(903, 0.8));
+  const [x, y] = await spot(904, 0.3);
+  const got = await page.evaluate(([x, y]) => ({ over: document.elementFromPoint(x, y).closest('.cell')?.dataset.y, free: window.__cristalia.targets().some((t) => t.key === '4,2'), touch: window.__cristalia.touch(x, y) }), [x, y]);
+  const bad = [];
+  if (got.over !== '2' || !got.free) bad.push(`el caso no se da: ${JSON.stringify(got)}`);
+  if (got.touch?.x !== 4 || got.touch?.y !== 3) bad.push(`tocar la cara del enemigo da en ${JSON.stringify(got.touch)}`);
+  await page.mouse.move(x, y);
+  const marks = await page.evaluate(() => [...document.querySelectorAll('.mark')].map((m) => { const b = m.getBoundingClientRect(); return { left: b.left + b.width / 2, text: m.textContent }; }).sort((a, b) => a.left - b.left));
+  if (marks.length !== 2 || Math.abs(marks[0].left - (await spot(903, 0.5))[0]) > 60) bad.push(`las cifras del trueque salen mal: ${JSON.stringify(marks)}`);
+  if (bad.length) fail++;
+  console.log(`${bad.length ? 'ERR' : 'ok '} apuntar a la cara y cifras del trueque (${marks.map((m) => m.text).join(' y ')})`);
+  for (const p of bad) console.log(`      ✗ ${p}`);
+  if (shots) await page.screenshot({ path: `${shots}/apuntar.png` });
+  await browser.close();
+}
 await srv.close();
 console.log(fail ? `${fail} tableros con problemas` : 'Tablero: todo bien');
 process.exit(fail ? 1 : 0);

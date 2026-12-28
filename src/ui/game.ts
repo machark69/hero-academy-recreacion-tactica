@@ -163,7 +163,10 @@ export class GameView implements Stage {
         overlay: () => this.overlayEl?.dataset.kind ?? null,
         plan: () => this.ai.plan(this.s, 'medium', this.s.turn * 31 + 7),
         guided: () => this.guided,
-        touch: (clientX: number, clientY: number) => this.touched({ clientX, clientY, target: document.elementFromPoint(clientX, clientY) } as unknown as MouseEvent),
+        touch: (clientX: number, clientY: number) => {
+          const target = document.elementFromPoint(clientX, clientY);
+          return this.wrapEl.contains(target) ? this.touched({ clientX, clientY, target } as unknown as MouseEvent) : null;
+        },
         targets: () => [...this.targets].map(([k, t]) => ({ key: k, kind: t.kind })),
       };
     }
@@ -205,19 +208,21 @@ export class GameView implements Stage {
       }
     }
 
-    this.boardEl.addEventListener('pointerdown', (e) => {
+    // Escucha el hueco del tablero y no el suelo: las cabezas de la fila del fondo se salen de él.
+    this.wrapEl.addEventListener('pointerdown', (e) => {
       this.lastPointer = e.pointerType || 'mouse';
     });
-    this.boardEl.addEventListener('click', (e) => {
+    this.wrapEl.addEventListener('click', (e) => {
       const at = this.touched(e);
       if (at) this.onCell(at.x, at.y);
     });
-    this.boardEl.addEventListener('pointerover', (e) => {
+    // Dentro de una misma losa se puede pasar de ella a la cabeza que la tapa: no basta con entrar y salir.
+    this.wrapEl.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
-      const at = this.touched(e);
-      if (at) this.onHover(at.x, at.y);
+      const at = this.touched(e) ?? { x: -1, y: -1 };
+      this.onHover(at.x, at.y);
     });
-    this.boardEl.addEventListener('pointerleave', () => this.onHover(-1, -1));
+    this.wrapEl.addEventListener('pointerleave', () => this.onHover(-1, -1));
     this.boardEl.setAttribute('role', 'group');
     this.boardEl.setAttribute('aria-label', 'Tablero. Usa las flechas para moverte por las casillas e Intro para elegir.');
     this.boardEl.addEventListener('keydown', this.onBoardKey);
@@ -239,20 +244,22 @@ export class GameView implements Stage {
 
   /**
    * Qué casilla se ha tocado. Las figuras son más altas que su losa y pisan la de detrás: tocar un cuerpo es tocar a su
-   * dueño, y la cabeza también, salvo que en la losa que tapa haya alguien o algo que hacer.
+   * dueño, y la cabeza también, salvo que en la losa que tapa haya alguien, algo que hacer o algo que consultar. Si a quien
+   * se toca se le puede pegar o curar, manda él: nadie apunta a una cara para andar hasta detrás de ella.
    */
   private touched(e: MouseEvent): { x: number; y: number } | null {
     const cell = (e.target as HTMLElement).closest<HTMLElement>('.cell');
     const under = cell && { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
     const r = this.boardEl.getBoundingClientRect();
-    const quiet = !under || !(unitAt(this.s, under.x, under.y) || crystalAt(this.s, under.x, under.y) || this.targets.has(key(under.x, under.y)));
+    const taken = !!under && !!(unitAt(this.s, under.x, under.y) || crystalAt(this.s, under.x, under.y));
+    const quiet = !under || !(taken || this.targets.has(key(under.x, under.y)) || !['plain', 'deploy'].includes(cellAt(this.s.mapId, under.x, under.y).kind));
     const hit = this.s.units
       .filter((u) => !u.ko)
       .map((u) => ({ u, p: this.project(u.x, u.y) }))
-      .filter(({ p }) => {
+      .filter(({ u, p }) => {
         const size = this.cell * p.k;
         const up = (p.y - (e.clientY - r.top)) / size;
-        return Math.abs(e.clientX - r.left - p.x) < size * 0.33 && up > 0 && up < (quiet ? 1.05 : 0.5);
+        return Math.abs(e.clientX - r.left - p.x) < size * 0.33 && up > 0 && up < (quiet || (!taken && this.targets.has(key(u.x, u.y))) ? 1.05 : 0.5);
       })
       .sort((a, b) => b.p.y - a.p.y)[0];
     return hit ? { x: hit.u.x, y: hit.u.y } : under;
@@ -1144,8 +1151,10 @@ export class GameView implements Stage {
     this.clearMarks();
     const agg = new Map<string, { x: number; y: number; dmg: number; heal: number; ko: boolean; crystal: boolean }>();
     for (const hit of pv.hits) {
-      const k = key(hit.x, hit.y);
-      const a = agg.get(k) ?? { x: hit.x, y: hit.y, dmg: 0, heal: 0, ko: false, crystal: hit.target.kind === 'crystal' };
+      // La cifra va donde está ahora cada uno: tras un trueque o un empujón, el golpe ya cuenta desde otra losa.
+      const k = `${hit.target.kind}${hit.target.id}`;
+      const { x, y } = (hit.target.kind === 'unit' && unitById(this.s, hit.target.id)) || hit;
+      const a = agg.get(k) ?? { x, y, dmg: 0, heal: 0, ko: false, crystal: hit.target.kind === 'crystal' };
       if (hit.heal) a.heal += hit.amount;
       else a.dmg += hit.amount;
       if (hit.ko) a.ko = true;

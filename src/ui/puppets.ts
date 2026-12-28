@@ -70,7 +70,7 @@ const claw = (x: number, y: number, dx: number, dy: number, gap: number): string
  * Heridas sobre un cuerpo de 100 de alto con los pies en el origen, y la tierra y el golpe que llevan alrededor. El primer
  * grupo sale con el primer rasguño; los otros, al bajar del 60 y del 30 % de vida.
  */
-const CUTS = [cut(5, -58, 7, 14, 2.6), claw(-17, -54, 7, 20, 6), claw(0, -34, -9, 19, 6) + cut(6, -87, 4, 13, 2.6)];
+const CUTS = [cut(3, -64, 10, 19, 2.6) + cut(11, -61, 7, 14, 2.4), claw(-17, -54, 7, 20, 6), claw(0, -34, -9, 19, 6) + cut(6, -87, 4, 13, 2.6)];
 const GRIME = [
   'M1 -58Q9 -66 16 -50Q12 -40 5 -46Z',
   'M-21 -54Q-10 -66 3 -58Q6 -40 -4 -34Q-16 -34 -21 -54Z',
