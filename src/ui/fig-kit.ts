@@ -3,11 +3,14 @@
 // Una figura es un objeto `Fig`: funciones que devuelven SVG hecho con P, F, L, C y ROD.
 //   · Lienzo 100 × 116, suelo en y = 104, mirando a la derecha (la hoja de estilos la voltea).
 //   · Esbelta (menú, hoja, álbum, retrato): cabeza de y 13 a 45 centrada en x 50, hombros 52, cintura 78.
-//   · Compacta (casilla): hombros 62, cintura 82. `body` y `back` se dibujan aparte; `head`, `hat`, `face` y `arm`
+//   · Compacta (casilla): adulto recio, no muñeco. Barbilla 52, hombros 57 (x de 20 a 80 con hombreras), torso de x 33 a 67,
+//     cintura 75, faldón hasta 84 y piernas a la vista hasta 104 (x 36–48 y 52–64, con hueco entre ellas); cabeza ×1,10–1,12.
+//     `body` y `back` se dibujan aparte; `head`, `hat`, `face` y `arm`
 //     se dibujan una sola vez, en medidas de la esbelta, y `chibi` dice dónde caen su cuello y su pivote y cuánto crecen.
 //   · El brazo del arma lleva todo lo que gira con ella (hombro, manos, arma); `pivot` es ese hombro.
 //   · Criaturas y máquinas: igual, con `neck` donde gire su cabeza y `flat` si al caer se aplastan en vez de tumbarse.
 //   · Lo que solo se aprecia en grande (remaches, costuras) va en `fine(...)`: en la compacta no sale.
+//   · Armas y astas van en `gear(...)`: el retrato las quita para que el marco no enseñe trozos cortados.
 export const LINE = '#161c26';
 /** Material: [brillo, base, sombra]. Si brillo y base coinciden, la pieza es mate. */
 export type Mat = readonly [light: string, base: string, shade: string];
@@ -27,8 +30,9 @@ export const M = {
 } satisfies Record<string, Mat>;
 
 // Estado del SVG que se está dibujando: ancho de línea, proporción y degradados usados.
-let W = 1.6;
+let W = 1.4;
 let slim = true;
+let bust = false;
 let used = new Map<Mat, string>();
 let uid = 0;
 const fill = (m: Mat | string): string => {
@@ -49,6 +53,8 @@ export const C = (x: number, y: number, r: number, m: Mat | string) => `<circle 
 export const ROD = (d: string, c: string, w: number, hi?: string) => L(d, LINE, w + W * 2) + L(d, c, w) + (hi ? L(d, hi, w * 0.35) : '');
 /** Detalle que solo se dibuja en la esbelta (o su versión simple para la compacta). */
 export const fine = (s: string, compact = '') => (slim ? s : compact);
+/** Arma u objeto que el retrato no enseña. */
+export const gear = (s: string) => (bust ? '' : s);
 /** Puño cerrado sobre un mango vertical que pasa por `x`. */
 export const FIST = (x: number, y: number, m: Mat) =>
   P(`M${x - 4.6} ${y - 3.6}L${x + 3} ${y - 4.4}L${x + 5} ${y - 2}V${y + 3}L${x + 2.6} ${y + 4.6}H${x - 3.6}L${x - 5} ${y + 2}Z`, m) + fine(L(`M${x} ${y - 1.4}H${x + 4.6}M${x} ${y + 1.6}H${x + 4.6}`, LINE, 1));
@@ -112,6 +118,8 @@ export interface Fig {
   /** Eje de giro de la cabeza (por defecto, 50 45) y del brazo (50 60). */
   neck?: [number, number];
   pivot?: [number, number];
+  /** Giro del brazo al caer (65°): el arma no debe tapar la cara. */
+  fall?: number;
   /** Compacta: dónde caen el cuello y el pivote, y cuánto crecen la cabeza y el arma. */
   chibi: { head: [x: number, y: number, k: number]; arm?: [x: number, y: number, k: number] };
   /** Recorte del retrato, sobre la esbelta. */
@@ -119,20 +127,21 @@ export interface Fig {
 }
 
 /** Contenido del `<svg>` de una figura, con sus degradados. Cada llamada usa `id` nuevos: una copia oculta no deja sin color a otra. */
-export function render(f: Fig, isSlim: boolean): string {
+export function render(f: Fig, isSlim: boolean, isBust = false): string {
   used = new Map();
   slim = isSlim;
-  const base = slim ? 1.6 : 2.3;
+  bust = isBust;
+  const base = slim ? 1.4 : 2;
   // Pieza compartida: en la compacta se recoloca y crece, y la línea se compensa para que mida lo mismo.
-  const place = (cls: string, [ox, oy]: [number, number], to: [number, number, number] | undefined, draw: () => string): string => {
+  const place = (cls: string, [ox, oy]: [number, number], to: [number, number, number] | undefined, draw: () => string, vars = ''): string => {
     const [x, y, k] = slim || !to ? [ox, oy, 1] : to;
     W = base / k;
-    const g = `<g class="${cls}" style="transform-origin:${ox}px ${oy}px">${draw()}</g>`;
+    const g = `<g class="${cls}" style="transform-origin:${ox}px ${oy}px${vars}">${draw()}</g>`;
     W = base;
     return slim ? g : `<g transform="translate(${x} ${y}) scale(${k}) translate(${-ox} ${-oy})">${g}</g>`;
   };
   W = base;
-  const arm = f.arm ? place('p-arm', f.pivot ?? [50, 60], f.chibi.arm, f.arm) : '';
+  const arm = f.arm ? place('p-arm', f.pivot ?? [50, 60], f.chibi.arm, f.arm, f.fall ? `;--fall:${f.fall}deg` : '') : '';
   const head = place('p-head', f.neck ?? [50, 45], f.chibi.head, () => f.head() + face(f.face) + (f.hat?.() ?? ''));
   const inner = `${f.back?.(slim) ?? ''}${f.armBehind ? arm : ''}<g class="p-body">${f.body(slim)}</g>${head}${f.armBehind ? '' : arm}`;
   const stop = (o: number, c: string) => `<stop offset="${o}" stop-color="${c}"/>`;

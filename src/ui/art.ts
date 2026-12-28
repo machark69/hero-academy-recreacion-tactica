@@ -45,13 +45,16 @@ const stoneDisc = (team: 0 | 1, y: number, rx: number, ry: number, h: number): s
   return `<path d="${side}" fill="#5a6677" ${o2}/><path d="${top}" fill="#98a3b3" ${o2}/>`;
 };
 
-/** Peana de la figura: piedra con esmalte del equipo encima, redonda para Azul y hexagonal para Rojo. */
+/** Peana de la figura: piedra mellada con esmalte del equipo encima, redonda para Azul y hexagonal para Rojo. */
 export function pedestalSVG(team: 0 | 1): string {
   const c = TEAM_COLORS[team];
   const d = TEAM_DARK[team];
-  const enamel = team === 0 ? 'M8 15.5 A42 11.6 0 1 1 92 15.5 A42 11.6 0 1 1 8 15.5 Z' : 'M8 15.5 L28.5 3.9 H71.5 L92 15.5 L71.5 27.1 H28.5 Z';
-  const inner = team === 0 ? 'M23 16 A27 6.4 0 1 1 77 16 A27 6.4 0 1 1 23 16 Z' : 'M23 16 L36.5 9.6 H63.5 L77 16 L63.5 22.4 H36.5 Z';
-  return `<svg viewBox="0 0 100 38" aria-hidden="true">${stoneDisc(team, 15.5, 47, 13.8, 7)}<path d="${enamel}" fill="${c}" ${o2}/><path d="${inner}" fill="${d}" opacity="0.45"/></svg>`;
+  // Esmalte: canto oscuro, campo del color del equipo y sombra bajo la figura.
+  const rim = team === 0 ? 'M8 15.5 A42 11.6 0 1 1 92 15.5 A42 11.6 0 1 1 8 15.5 Z' : 'M8 15.5 L28.5 3.9 H71.5 L92 15.5 L71.5 27.1 H28.5 Z';
+  const field = team === 0 ? 'M12.5 16.3 A37.5 9.2 0 1 1 87.5 16.3 A37.5 9.2 0 1 1 12.5 16.3 Z' : 'M13.5 16.3 L31 7 H69 L86.5 16.3 L69 25.4 H31 Z';
+  const inner = team === 0 ? 'M21 16.6 A29 6.6 0 1 1 79 16.6 A29 6.6 0 1 1 21 16.6 Z' : 'M21 16.6 L35.5 10 H64.5 L79 16.6 L64.5 23.2 H35.5 Z';
+  const worn = `<path d="M20 20.6 L30 22.4 M27 20.4 L34 21.7 M72 11.2 L79 13.4" stroke="${d}" stroke-width="1.3" stroke-linecap="round"/><path d="M31 27.6 V33 M58 28.6 L60 32 L58.5 35 M80 23.6 V27.4" fill="none" stroke="#343d4b" stroke-width="1.5" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 38" aria-hidden="true">${stoneDisc(team, 15.5, 47, 13.8, 7)}<path d="${rim}" fill="${d}" ${o2}/><path d="${field}" fill="${c}"/><path d="${inner}" fill="${d}" opacity="0.5"/>${worn}</svg>`;
 }
 
 /** Figura de cuerpo entero sobre su peana. Azul mira a la derecha y Rojo a la izquierda. */

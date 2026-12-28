@@ -97,7 +97,7 @@
   transform: translateX(-4px) scale(1.03, 0.93);
 }
 
-/* KO: tumbada de espaldas, con el arma encima. */
+/* KO: tumbada de espaldas, con el arma caída a un lado de la cara. */
 .st-ko .pup .p-fig {
   transform: translate(41px, -13px) rotate(-86deg) scale(0.86);
 }
@@ -107,7 +107,7 @@
 }
 
 .st-ko .pup .p-arm {
-  transform: translate(-12px, 2px) rotate(-5deg);
+  transform: rotate(var(--fall, 65deg));
 }
 
 .st-ko .pup.flat .p-fig {

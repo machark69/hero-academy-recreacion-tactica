@@ -543,7 +543,7 @@ export function puppetSVG(id: string, faction: string, o: { lod?: 0 | 1; bust?: 
   const fig = FIGS[id];
   if (fig) {
     const [x, y, side] = fig.bust;
-    return `<svg viewBox="${o.bust ? `${x} ${y} ${side} ${side}` : '0 0 100 116'}" class="pup${fig.flat ? ' flat' : ''}" data-pup="${id}" aria-hidden="true">${render(fig, lod === 1)}</svg>`;
+    return `<svg viewBox="${o.bust ? `${x} ${y} ${side} ${side}` : '0 0 100 116'}" class="pup${fig.flat ? ' flat' : ''}" data-pup="${id}" aria-hidden="true">${render(fig, lod === 1, o.bust)}</svg>`;
   }
   const p = LOOKS[faction];
   const parts = PUPPETS[id] ? PUPPETS[id].draw(p, lod) : dummy(p);
