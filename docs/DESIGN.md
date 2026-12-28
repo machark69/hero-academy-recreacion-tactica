@@ -301,7 +301,7 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 ## 9. Criterios de "terminado"
 
 - [x] `npm run build` y `npm run build:native` sin errores ni avisos de TypeScript.
-- [x] Tests en verde (254; motor: 100 % de líneas, ramas, funciones y sentencias).
+- [x] Tests en verde (280; motor: 100 % de líneas, ramas, funciones y sentencias).
 - [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (3200 partidas con cinco facciones, 46,1–53,0 %; ver `BALANCE.md`).
 - [x] Partidas completas jugadas con Playwright y toques reales, en móvil y escritorio, contra la IA y a dos jugadores (`npm run e2e`).
 - [x] Funciona sin conexión tras la primera carga y con la política de seguridad de `_headers`: partida entera, 0 bloqueos (`audit:sin-conexion`). Instalable (manifest + iconos).

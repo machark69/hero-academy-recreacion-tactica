@@ -5,6 +5,7 @@ import { audio, type Sfx } from './audio';
 import { IC, itemSVG, STATUS_ICONS, TEAM_COLORS } from './art';
 import { h, sleep } from './dom';
 import { reducedMotion } from './life';
+import { unhinge } from './puppets';
 
 export type Pose = 'attack' | 'hurt' | 'cheer' | 'cast';
 
@@ -246,11 +247,15 @@ export class Fx {
   }
 
   /**
-   * Recorre el camino casilla a casilla: el cuerpo se echa hacia donde va, salta a la losa siguiente y se aplasta al caer. Un tramo de más de una casilla es un salto por encima de lo que haya: se agacha, vuela y encaja.
+   * Recorre el camino casilla a casilla, un paso por losa: una pierna se adelanta en el aire, pisa a mitad de camino y la otra la alcanza.
+   * Un tramo de más de una casilla es un salto por encima de lo que haya: se agacha, vuela con las piernas abiertas y encaja.
    */
   private async moveAlong(el: HTMLElement, path: { x: number; y: number }[]): Promise<void> {
     const body = el.querySelector<HTMLElement>('.body');
+    const pup = el.querySelector<SVGSVGElement>('.pup');
     const cell = this.st.cell;
+    const walk = this.calm || !pup ? null : await unhinge(pup);
+    const step = (i: number) => i > 0 && i < path.length && Math.abs(path[i].x - path[i - 1].x) + Math.abs(path[i].y - path[i - 1].y) === 1;
     let from = el.style.transform;
     for (let i = 1; i < path.length; i++) {
       const a0 = path[i - 1];
@@ -258,17 +263,12 @@ export class Fx {
       const span = Math.abs(b0.x - a0.x) + Math.abs(b0.y - a0.y);
       const to = this.st.stand(b0.x, b0.y);
       this.sfx('step');
-      const jump = span > 1;
+      const jump = !step(i);
       const d = this.dir(a0, b0);
-      const dur = this.ms(jump ? 300 + span * 70 : 250);
-      // Anda a saltos cortos, figura y peana a una, como quien mueve una pieza.
-      const hop = `${this.st.stand((a0.x + b0.x) / 2, (a0.y + b0.y) / 2)} translateY(${-cell * 0.2}px)`;
-      let frames: Keyframe[] = [
-        { transform: from, easing: 'cubic-bezier(0.2, 0.6, 0.5, 1)' },
-        { transform: hop, offset: 0.45, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
-        { transform: to, offset: 0.85 },
-        { transform: to },
-      ];
+      const dur = this.ms(jump ? 300 + span * 70 : 300);
+      // Arranca y frena solo en los extremos: entre losa y losa no se para.
+      const easing = step(i - 1) ? (step(i + 1) ? 'linear' : 'cubic-bezier(0.3, 0.3, 0.6, 1)') : step(i + 1) ? 'cubic-bezier(0.4, 0, 0.7, 0.7)' : 'cubic-bezier(0.4, 0, 0.6, 1)';
+      let frames: Keyframe[] = [{ transform: from, easing }, { transform: to }];
       if (jump) {
         const lift = cell * (0.55 + span * 0.12);
         frames = [
@@ -279,17 +279,30 @@ export class Fx {
           { transform: to },
         ];
       }
-      if (body && !this.calm) {
+      if (walk && body && pup) {
         const lean = d.x * 9;
-        const foot = (up: number, deg: number, sx = 1, sy = 1): Keyframe => ({ transform: `translateY(${-up * cell}px) rotate(${deg}deg) scale(${sx}, ${sy})` });
-        const first = i === 1 ? 0 : lean;
-        const last = i === path.length - 1 ? 0 : lean;
-        body.animate(
-          jump
-            ? [foot(0, 0), { ...foot(0, 0, 1.08, 0.86), offset: 0.18 }, { ...foot(0, lean * 1.6, 0.94, 1.08), offset: 0.36 }, { ...foot(0, -lean * 0.5), offset: 0.7 }, { ...foot(0, 0, 1.1, 0.86), offset: 0.84 }, foot(0, 0)]
-            : [{ ...foot(0, first, 1.05, 0.93) }, { ...foot(0, lean * 1.4, 0.95, 1.07), offset: 0.4 }, { ...foot(0, lean * 0.4), offset: 0.82 }, { ...foot(0, 0, 1.08, 0.89), offset: 0.92 }, foot(0, last)],
-          { duration: dur, easing: jump ? 'linear' : 'ease-in-out' },
-        );
+        const foot = (deg: number, sx = 1, sy = 1): Keyframe => ({ transform: `rotate(${deg}deg) scale(${sx}, ${sy})` });
+        if (jump)
+          body.animate([foot(0), { ...foot(0, 1.08, 0.86), offset: 0.18 }, { ...foot(lean * 1.6, 0.94, 1.08), offset: 0.36 }, { ...foot(-lean * 0.5), offset: 0.7 }, { ...foot(0, 1.1, 0.86), offset: 0.84 }, foot(0)], { duration: dur });
+        else {
+          // El cuerpo baja al abrir el paso y sube al juntar los pies. La peana solo se desliza.
+          const fwd = (el.classList.contains('left') ? -d.x : d.x) * 5;
+          const sway = (deg: number, up: number): Keyframe => ({ transform: `translateY(${-up * cell}px) rotate(${deg}deg)` });
+          pup.animate([sway(step(i - 1) ? fwd : 0, 0), { ...sway(fwd, 0.05), offset: 0.25 }, { ...sway(fwd, -0.035), offset: 0.5 }, { ...sway(fwd, 0.05), offset: 0.78 }, sway(step(i + 1) ? fwd : 0, 0)], { duration: dur, easing: 'linear' });
+        }
+        walk.legs.forEach((leg, n) => {
+          // +1 la que da el paso, −1 la que empuja: se turnan en cada losa. Empieza la de delante, que abre más.
+          const side = (n + i) % 2 ? -1 : 1;
+          const swing = (k: number, up = 0): Keyframe => ({ transform: walk.legs.length === 1 ? `skewX(${side * k * 9}deg)` : `translateY(${-up}px) rotate(${-side * k * 21 * walk.open}deg)` });
+          leg.animate(
+            jump
+              ? [swing(0), { ...swing(0), offset: 0.18 }, { ...swing(1.4, 3), offset: 0.4 }, { ...swing(1.1, 2), offset: 0.7 }, { ...swing(0.3), offset: 0.84 }, swing(0)]
+              : side > 0
+                ? [swing(0), { ...swing(0.7, 5), offset: 0.25 }, { ...swing(1), offset: 0.5 }, swing(0)]
+                : [swing(0), { ...swing(1), offset: 0.5 }, { ...swing(0.7, 5), offset: 0.75 }, swing(0)],
+            { duration: dur },
+          );
+        });
       }
       const a = this.anim(el, frames, { duration: dur }, 'move');
       if (!jump) this.dust(a0.x, a0.y, 0.6);
@@ -301,6 +314,7 @@ export class Fx {
       }
       from = to;
     }
+    walk?.mend();
   }
 
   private async projectile(style: AttackStyle, from: P, to: P, mend = false): Promise<void> {

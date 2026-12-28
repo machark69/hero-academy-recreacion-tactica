@@ -1,6 +1,8 @@
 // Las figuras del juego: una imagen por personaje (hechas con IA; encargos en docs/arte-ia.md) y cómo se piden desde la interfaz.
 // Los estados (reposo, lista, ataca, recibe, KO, celebra) y las heridas se resuelven en puppets.css.
 
+import { GAITS } from './legs';
+
 interface Fig {
   /** Ancho de la imagen; todas miden 360 de alto y miran a la derecha. */
   w: number;
@@ -45,8 +47,8 @@ const FIGS: Record<string, Fig> = {
 };
 
 /** `<image>` con la figura a escala `k` y el punto (x, y) de la imagen en el origen del lienzo. */
-const image = (id: string, k: number, x: number, y: number): string =>
-  `<image href="${new URL(`./arte/${id}.webp`, import.meta.url).href}" x="${(-x * k).toFixed(2)}" y="${(-y * k).toFixed(2)}" width="${(FIGS[id].w * k).toFixed(2)}" height="${(360 * k).toFixed(2)}"/>`;
+const image = (id: string, k: number, x: number, y: number, attrs = ''): string =>
+  `<image${attrs} href="${new URL(`./arte/${id}.webp`, import.meta.url).href}" x="${(-x * k).toFixed(2)}" y="${(-y * k).toFixed(2)}" width="${(FIGS[id].w * k).toFixed(2)}" height="${(360 * k).toFixed(2)}"/>`;
 
 /** Busto ya encajado en un lienzo de 100 × 100 (para los retratos con marco). */
 export function puppetInner(id: string, flip = false): string {
@@ -93,4 +95,44 @@ export function puppetSVG(id: string): string {
   const side = id.length % 2 ? '-' : '';
   const hurt = CUTS.map((d, i) => `<g class="c${i + 1}"><path class="grime" d="${GRIME[i]}"/><path d="${d}"/></g>`).join('');
   return `<svg viewBox="0 0 100 116" class="pup" data-pup="${id}" aria-hidden="true"><g class="p-fig"><g transform="translate(50 104)">${art}<mask id="${m}" style="mask-type:alpha">${art}</mask><g class="cuts${HARD.has(id) ? ' hard' : ''}" mask="url(#${m})"><g transform="scale(${side}${size} ${size})">${hurt}</g></g></g></g></svg>`;
+}
+
+/**
+ * Desmonta la figura para andar: recorta las piernas de su imagen y pone detrás una copia de cada una, colgada de la cadera.
+ * Devuelve las piernas, listas para girarlas, y cómo volver a dejar la figura de una pieza. Solo mientras anda: quieta es una sola imagen.
+ */
+export async function unhinge(pup: SVGSVGElement): Promise<{ legs: SVGGElement[]; open: number; mend: () => void }> {
+  const id = pup.dataset.pup!;
+  const { x, top, tall } = FIGS[id];
+  const { legs, back } = GAITS[id];
+  const k = tall / (358 - top);
+  const n = `lg${++masks}`;
+  /** Contorno con el punto (ox, oy) de la imagen en el origen. */
+  const path = (o: string, ox: number, oy: number) => `M${o.split(' ').map((v, i) => ((+v - (i % 2 ? oy : ox)) * k).toFixed(1)).join(' ')}Z`;
+  const box = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  // La pierna sube un poco más de lo que asoma: al girar, la ropa la tapa en vez de dejar un hueco.
+  box.innerHTML =
+    `<clipPath id="${n}"><path clip-rule="evenodd" d="M-200 -200H200V200H-200Z${legs.map((l) => path(l[2], x, 358)).join('')}"/></clipPath>` +
+    (back ? `<path fill="${back[0]}" d="${path(back[1], x, 358)}"/>` : '') +
+    legs
+      .map(([hx, hy, o], i) => {
+        const d = path(o, hx, hy);
+        return `<clipPath id="${n}-${i}"><path d="${d}"/><path d="${d}" transform="translate(0 ${(-14 * k).toFixed(1)})"/></clipPath><g transform="translate(${((hx - x) * k).toFixed(2)} ${((hy - 358) * k).toFixed(2)})"><g class="leg">${image(id, k, hx, hy, ` clip-path="url(#${n}-${i})"`)}</g></g>`;
+      })
+      .join('');
+  // Las copias llegan ya descodificadas: si no, habría un instante sin piernas. (TypeScript aún no conoce este `decode`.)
+  const ready = [...box.querySelectorAll('image')].map((i) => (i as unknown as Partial<HTMLImageElement>).decode?.().catch(() => undefined));
+  await Promise.race([Promise.all(ready), new Promise((r) => setTimeout(r, 150))]);
+  const whole = pup.querySelectorAll('image');
+  whole[0].before(box);
+  whole.forEach((i) => i.setAttribute('clip-path', `url(#${n})`));
+  return {
+    legs: [...box.querySelectorAll<SVGGElement>('.leg')],
+    // Con túnica solo asoma el pie: da pasos más cortos.
+    open: Math.min(1, Math.max(0.45, (358 - Math.min(...legs[0][2].split(' ').filter((_, i) => i % 2).map(Number))) / 65)),
+    mend: () => {
+      whole.forEach((i) => i.removeAttribute('clip-path'));
+      box.remove();
+    },
+  };
 }

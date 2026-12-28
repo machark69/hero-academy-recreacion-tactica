@@ -52,12 +52,15 @@ El elenco está en [PERSONAJES.md](PERSONAJES.md).
 ## Movimiento y sonido
 
 - Tocar responde en 80–100 ms. Los cambios de pantalla duran 200–300 ms; las acciones, 250–450 ms.
-- Andar: un salto corto por losa, figura y peana a una, inclinada hacia donde va, y se aplasta al caer. Saltar: se agacha, vuela y encaja el golpe al caer.
+- Andar: un paso por losa. Una pierna se adelanta en el aire, pisa y la otra la alcanza; el cuerpo se inclina y sube y baja con el paso, y
+  la peana se desliza. El jabalí trota en diagonal, quien lleva túnica da pasos cortos y la sirena ondula la cola. Saltar: se agacha, vuela con
+  las piernas abiertas y encaja el golpe al caer.
 - Golpe: anticipación corta, impacto con pausa de 60–80 ms, retroceso y sacudida breve, con el rastro del filo o de las garras. Los
   disparos llevan fogonazo y culatazo; los conjuros se cargan en la mano y dan con su color; las curas suben en arco verde. El trueque
   es un segundo tiempo: uno salta por encima del otro.
 - En reposo cada figura respira y se mece, cada una a su ritmo.
-- Límite: se mueve la figura entera, no brazos y piernas por separado; cada imagen es una sola pieza.
+- Las piernas salen de la misma imagen: `src/ui/legs.ts` dice por dónde se cortan y sobre qué cadera giran, y solo se separan mientras la
+  figura anda. Una figura nueva, o una imagen cambiada, necesita ahí sus contornos. Límite: no doblan la rodilla, y los brazos no se mueven aparte.
 - Solo `transform` y `opacity`. Con la pestaña oculta los bucles se paran. Con «reducir movimiento», solo fundidos.
 - Efectos sintetizados, graves, secos y de cola corta.
 

@@ -3,7 +3,8 @@
 //   2. con la pestaña oculta no queda ninguna animación en marcha;
 //   3. con «reducir movimiento» no hay bucles ni animaciones de `transform`: solo fundidos;
 //   4. las pistas (la mano) aparecen cuando deben;
-//   5. la entrada animada no deja el arranque sin «primer pintado», ni a medias si la pestaña nace oculta.
+//   5. al andar se mueven las piernas y al llegar la figura vuelve a ser una pieza;
+//   6. la entrada animada no deja el arranque sin «primer pintado», ni a medias si la pestaña nace oculta.
 //
 //   node scripts/audit/movimiento.mjs [carpeta-construida=dist]
 import { chromium, FIRST_RUN, fixture, open, serve, settle, sleep, VIEWPORTS, waitReady } from './lib.mjs';
@@ -173,7 +174,35 @@ async function tour(page, press, each) {
   await browser.close();
 }
 
-// 5) Arranque: la entrada animada no puede dejar la primera pantalla sin «primer pintado».
+// 5) Andar: dos piernas que giran mientras dura el camino, y ni rastro al llegar. Con «reducir movimiento», nada.
+for (const reducedMotion of [false, true]) {
+  const { browser, page, press, errors } = await open(srv.url, { viewport: VIEWPORTS.escritorio, save: fixture('partida-media.json'), reducedMotion });
+  await press('[data-act="continue"]');
+  await waitReady(page);
+  await settle(page);
+  const middle = (key) => page.evaluate((k) => { const [x, y] = k.split(','); const b = document.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, key);
+  const mine = await page.evaluate(() => { const s = window.__cristalia.state(); return s.units.filter((u) => u.owner === s.current && !u.ko).map((u) => `${u.x},${u.y}`); });
+  let goal;
+  for (const k of mine) {
+    await page.mouse.click(...(await middle(k)));
+    goal = await page.evaluate(() => window.__cristalia.targets().find((t) => t.kind === 'move' && !window.__cristalia.state().units.some((u) => `${u.x - 1},${u.y}` === t.key || `${u.x},${u.y + 1}` === t.key))?.key);
+    if (goal) break;
+  }
+  await page.evaluate(() => {
+    window.__legs = new Set();
+    const look = () => { for (const l of document.querySelectorAll('.pup .leg')) if (getComputedStyle(l).transform !== 'none' && l.getAnimations().length) window.__legs.add(l); requestAnimationFrame(look); };
+    look();
+  });
+  await page.mouse.click(...(await middle(goal)));
+  await sleep(150);
+  await waitReady(page);
+  await settle(page);
+  const r = await page.evaluate((k) => ({ moved: window.__legs.size, left: document.querySelectorAll('.pup .leg, .pup image[clip-path]').length, there: window.__cristalia.state().units.some((u) => `${u.x},${u.y}` === k) }), goal);
+  note(r.there && r.left === 0 && (reducedMotion ? r.moved === 0 : r.moved >= 2) && !errors.length, `Andar${reducedMotion ? ' con movimiento reducido' : ''}: ${r.moved} piernas en marcha, ${r.left} restos al llegar${r.there ? '' : ' — no llegó'}${errors.length ? ` — ${errors[0]}` : ''}`);
+  await browser.close();
+}
+
+// 6) Arranque: la entrada animada no puede dejar la primera pantalla sin «primer pintado».
 //    (Si todo nace con opacidad 0 y después solo lo mueve el compositor, el navegador a veces no registra
 //    ningún pintado con contenido: Lighthouse da la carga por fallida y las métricas reales se quedan sin dato.)
 {

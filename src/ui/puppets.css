@@ -5,6 +5,8 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  /* Los pies, para inclinarse al andar. */
+  transform-origin: 50% 90%;
 }
 
 /* Aquí 1px es una unidad del lienzo (100 × 116), no un píxel de pantalla. El eje está en los pies. */
