@@ -1642,9 +1642,11 @@ export class GameView implements Stage {
     const r = el.getBoundingClientRect();
     const g = this.root.getBoundingClientRect();
     // La punta toca el borde y no tapa lo que señala: desde abajo en el tablero y el panel; desde arriba en la barra y la mano.
-    const down = this.barEl.contains(el) || this.handEl.contains(el);
+    // Sobre una ficha la mano entra un poco más: entre la ficha y la barra no hay sitio y taparía «Terminar».
+    const inHand = this.handEl.contains(el);
+    const down = inHand || this.barEl.contains(el);
     this.pointerEl.classList.toggle('down', down);
-    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round((down ? r.top : r.bottom) - g.top)}px)`;
+    this.pointerEl.style.transform = `translate(${Math.round(r.left - g.left + r.width / 2)}px, ${Math.round((down ? r.top : r.bottom) - g.top + (inHand ? r.height * 0.4 : 0))}px)`;
     this.pointerEl.classList.add('on');
     // Una sola pista a la vez: mientras la mano señala, la píldora de dibujos calla.
     this.root.classList.add('pointing');
