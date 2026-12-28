@@ -1278,11 +1278,11 @@ export class GameView implements Stage {
 
   // ───────────── Registro de jugadas ─────────────
 
-  /** Registro de jugadas, la más reciente primero. */
-  private log: { turn: number; p: PlayerId; html: string; sys?: boolean }[] = [];
+  /** Registro de jugadas, la más reciente primero. No se guarda: `App` lo conserva mientras se leen las reglas. */
+  log: { turn: number; p: PlayerId; html: string; sys?: boolean }[] = [];
 
   private who(p: PlayerId): string {
-    return `<b style="color:${TEAM_COLORS[p]}">${this.playerLabel(p).short}</b>`;
+    return `<b class="p${p}">${this.playerLabel(p).short}</b>`;
   }
 
   private addLog(before: GameState, a: Action, events: GameEvent[]): void {

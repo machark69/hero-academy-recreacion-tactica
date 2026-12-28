@@ -148,7 +148,7 @@ export function menuScreen(o: {
  * Elegir equipo es tocar a una de las cuatro capitanas. La elegida sale al frente y dice su frase;
  * «Jugar» empieza. El resto de opciones queda detrás del icono de «más opciones».
  */
-export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; onGo: (faction: string) => void; onMore: Click; onBack: Click }): HTMLElement {
+export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; onGo: (faction: string) => void; onMore: (faction: string) => void; onBack: Click }): HTMLElement {
   let cur = FACTIONS.some((f) => f.id === o.initial) ? o.initial! : FACTIONS[0].id;
   const stage = h('div', { class: 'pstage' });
   const picks = h('div', { class: 'picks', role: 'group', 'aria-label': `Equipo ${TEAM_NAMES[o.team].toLowerCase()}: elige capitana` });
@@ -187,7 +187,7 @@ export function pickScreen(o: { team: 0 | 1; initial?: string; first?: boolean; 
   const root = h(
     'div',
     { class: `screen pick p${o.team}`, 'data-screen': 'pick', style: { '--team': TEAM_COLORS[o.team] } },
-    topbar(`Equipo ${TEAM_NAMES[o.team].toLowerCase()}`, o.onBack, iconButton('more', IC.sliders, 'Más opciones', tap(o.onMore)), true),
+    topbar(`Equipo ${TEAM_NAMES[o.team].toLowerCase()}`, o.onBack, iconButton('more', IC.sliders, 'Más opciones', tap(() => o.onMore(cur))), true),
     stage,
     picks,
     h('div', { class: 'cta' }, button('primary', 'go', IC.play, 'Jugar', tap(() => o.onGo(cur), 'turn'), 'giant')),

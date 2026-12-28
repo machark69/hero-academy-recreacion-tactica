@@ -177,9 +177,18 @@ for (const [label, viewport] of [['móvil', VIEWPORTS.movil], ['escritorio', VIE
     }
     await press('[data-hand="0"]');
     await scan(page, at('ficha de la mano elegida'));
+    // Una jugada propia y un turno del rival, para que el registro tenga líneas de los dos.
+    await press('[data-act="discard"]');
+    await waitReady(page);
+    await press('[data-act="end"]');
+    await sleep(550);
+    await press('[data-act="end"]');
+    await page.waitForFunction((t) => window.__cristalia.state().turn > t + 1 && window.__cristalia.ready(), s.turn, { timeout: 60_000 });
     await press('[data-act="menu"]');
     await page.waitForSelector('.overlay[data-kind="pause"]');
     await scan(page, at('pausa'));
+    await press('[data-act="log"]');
+    await scan(page, at('pausa con el registro'));
     await press('[data-act="surrender"]');
     await settle(page, 500);
     await scan(page, at('pausa: ¿rendirse?'));

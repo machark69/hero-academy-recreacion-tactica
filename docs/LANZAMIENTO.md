@@ -150,8 +150,9 @@ npx cap add ios          # solo en un Mac
   en los cuatro lados.
 - **Botón Atrás de Android:**
   - Capacitor retrocede en el historial de la página cuando puede.
-  - El juego usa ese historial para cerrar paneles, la pausa y los diálogos.
-  - Desde el menú principal, Atrás cierra la app.
+  - El juego usa ese historial para cerrar paneles, la pausa y los diálogos; sin nada abierto, Atrás
+    hace lo mismo que «Volver».
+  - En el menú principal no queda historial del juego: Atrás cierra la app a la primera.
   - Compruébalo en un móvil real.
 
 ### Cada versión

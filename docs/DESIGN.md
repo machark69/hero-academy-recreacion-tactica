@@ -260,12 +260,15 @@ De abrir el juego a estar jugando hay dos toques: «Jugar» y otra vez «Jugar»
 9. **Ajustes**: sonido, volumen, pistas, rápido, ver peligro, girar tablero, acciones del primer
    turno y borrar la partida guardada. *Acerca de*: versión, privacidad y licencias.
 
-Diálogos: empezar una partida nueva con otra guardada pide confirmación; si la IA no se puede
+Diálogos: empezar una partida nueva con otra guardada y borrar la guardada piden confirmación; si la IA no se puede
 cargar aparece «La IA no ha podido jugar» con *Reintentar*, *Recargar* y *Salir al menú*.
 
-Botón Atrás del sistema (Android, gesto o navegador): cada pantalla deja una entrada en el
-historial. Atrás cierra la hoja de detalles, deselecciona, abre o cierra la pausa, vuelve de
-reglas, ajustes y preparación al menú, y desde el menú sale de la app.
+Botón Atrás del sistema (Android, gesto o navegador): fuera del menú hay siempre una entrada de más
+en el historial, que se quita al volver a él. En la partida, Atrás cierra la hoja de detalles,
+deselecciona y abre o cierra la pausa. Fuera de ella cierra el diálogo abierto (reglas completas,
+licencias, una pregunta) y, si no hay ninguno, hace lo mismo que «Volver»: de «Más opciones» a elegir
+equipo, de la elección de Rojo a la de Azul, de las reglas a la partida en pausa o al menú. Desde el
+menú sale de la app a la primera.
 
 Actualizaciones (web): el service worker nuevo se instala y **espera**; la página abierta sigue
 con sus archivos (también los de la IA) y el menú ofrece «Actualizar». Al aceptar, el worker

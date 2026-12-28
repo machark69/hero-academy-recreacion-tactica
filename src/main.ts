@@ -29,10 +29,11 @@ class App implements AppApi {
   private root = document.getElementById('app')!;
   private game: GameView | null = null;
   private lastSetup: Partial<SetupChoice> = {};
-  private returnToGame = false;
+  /** Registro de la partida que espera mientras se leen las reglas; `null` si no hay ninguna a la que volver. */
+  private pausedLog: GameView['log'] | null = null;
   private screen: ScreenName = 'menu';
-  /** Hay una entrada extra en el historial para atrapar el botón «atrás» del sistema fuera del menú. */
-  private trapped = false;
+  /** El «atrás» en camino lo ha pedido `trap`, no el jugador. */
+  private untrapping = false;
   private updateReady: (() => void) | null = null;
   /** Hay que avisar de una partida apartada: dura hasta que el jugador cambie de pantalla. */
   private unreadable = false;
@@ -69,10 +70,8 @@ class App implements AppApi {
     if (this.root.querySelector('.splash')) el.classList.add('boot');
     this.root.replaceChildren(el);
     this.screen = screen;
-    if (screen !== 'menu') {
-      this.unreadable = false;
-      this.trap();
-    }
+    if (screen !== 'menu') this.unreadable = false;
+    this.trap();
     // Quien navega con el teclado sigue en el botón principal de la pantalla nueva.
     this.fresh = !this.byKeyboard;
     if (this.byKeyboard) this.primary()?.focus({ preventScroll: true });
@@ -105,33 +104,32 @@ class App implements AppApi {
     this.byKeyboard = false;
   };
 
-  /** Deja una entrada en el historial: el botón «atrás» (Android, gesto, navegador) vuelve dentro del juego. */
+  /**
+   * Fuera del menú hay siempre una entrada de más en el historial, para que el botón «atrás» (Android, gesto, navegador)
+   * vuelva dentro del juego. En el menú se quita: ahí «atrás» sale.
+   */
   private trap(): void {
-    if (this.trapped) return;
+    const trapped = !!history.state?.cristalia;
+    if (trapped === (this.screen !== 'menu') || this.untrapping) return;
     try {
-      history.pushState({ cristalia: true }, '');
-      this.trapped = true;
+      if (trapped) {
+        this.untrapping = true;
+        history.back();
+      } else history.pushState({ cristalia: true }, '');
     } catch {
       /* historial no disponible (p. ej. un iframe restringido) */
     }
   }
 
   onBack = (): void => {
-    this.trapped = false;
-    switch (this.screen) {
-      case 'menu':
-        return;
-      case 'game':
-        this.game?.back();
-        break;
-      case 'rules':
-        this.leaveRules();
-        break;
-      default:
-        this.goMenu();
+    if (this.untrapping) this.untrapping = false;
+    else if (this.screen === 'game') this.game?.back();
+    else {
+      const dialog = this.root.querySelector('.overlay');
+      if (dialog) dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      else this.root.querySelector<HTMLElement>('[data-act="back"]')?.click();
     }
-    // La acción anterior puede haber cambiado de pantalla (p. ej. de las reglas al menú).
-    if ((this.screen as ScreenName) !== 'menu') this.trap();
+    this.trap();
   };
 
   offerUpdate(apply: () => void): void {
@@ -140,7 +138,7 @@ class App implements AppApi {
   }
 
   goMenu = (): void => {
-    this.returnToGame = false;
+    this.pausedLog = null;
     const save = loadGame();
     if (takeUnreadableNotice()) this.unreadable = true;
     this.show(
@@ -185,7 +183,10 @@ class App implements AppApi {
           };
           void this.start(quick, 'pick');
         },
-        onMore: () => this.setup(mode),
+        onMore: (faction) => {
+          this.lastSetup = { ...this.lastSetup, factions: blue ? [blue, faction] : [faction, this.lastSetup.factions?.[1] ?? 'random'] };
+          this.setup(mode);
+        },
         onBack: () => (blue ? this.pick(mode) : this.goMenu()),
       }),
       'pick',
@@ -245,13 +246,14 @@ class App implements AppApi {
     this.play(g, false);
   }
 
-  private play(g: SavedGame, resumed: boolean): void {
+  private play(g: SavedGame, resumed: boolean, log: GameView['log'] = []): void {
     this.show(document.createElement('div'), 'game');
     this.root.replaceChildren();
     try {
       // Hasta terminar la primera batalla, la mano señala qué tocar.
       const view = new GameView(this, g, g.mode === 'ai' && !this.settings.guideDone);
       this.game = view;
+      view.log = log;
       view.mount(this.root);
     } catch (e) {
       // Una partida guardada que no se puede abrir no debe dejar la pantalla en blanco.
@@ -269,15 +271,15 @@ class App implements AppApi {
    * Reanuda la partida guardada. Desde el menú, en pasar-y-jugar, vuelve a mostrar la cortina: quien abre el juego
    * puede no ser el jugador del turno. Al volver de las reglas a mitad de turno no hace falta.
    */
-  private continueGame(fromMenu: boolean): void {
+  private continueGame(fromMenu: boolean, log?: GameView['log']): void {
     const g = loadGame();
     if (!g) return this.goMenu();
     if (fromMenu && g.mode === 'local') g.revealed = false;
-    this.play(g, true);
+    this.play(g, true, log);
   }
 
   private leaveRules(): void {
-    if (this.returnToGame) this.continueGame(false);
+    if (this.pausedLog) this.continueGame(false, this.pausedLog);
     else this.goMenu();
   }
 
@@ -287,7 +289,7 @@ class App implements AppApi {
   };
 
   openRules = (): void => {
-    this.returnToGame = !!this.game;
+    this.pausedLog = this.game?.log ?? null;
     this.show(rulesScreen(() => this.leaveRules()), 'rules');
   };
 
