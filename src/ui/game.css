@@ -1873,12 +1873,17 @@
   transform: scaleX(-1);
 }
 
+/* Lo justo para que los seis botones de icono quepan en una fila. */
+.modal.pause {
+  width: min(100%, 25rem);
+}
+
 .pause .row .btn.icon {
   width: 3.25rem;
   height: 3.25rem;
 }
 
-/* Los tres interruptores van juntos en su bandeja; aparte, lo que abre otra pantalla. */
+/* Los interruptores van juntos en su bandeja; aparte, lo que abre otra pantalla. */
 .pause .togs {
   display: flex;
   gap: 0.375rem;
