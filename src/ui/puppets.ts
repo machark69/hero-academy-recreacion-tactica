@@ -66,9 +66,12 @@ const cut = (x: number, y: number, dx: number, dy: number, w: number): string =>
 
 /** Heridas sobre un cuerpo de 100 de alto con los pies en el origen: las primeras al bajar del 60 % de vida; el resto, del 30 %. */
 const CUTS = [
-  [cut(-19, -58, 33, 17, 5), cut(3, -24, 13, 13, 4), cut(-20, -30, 11, 9, 3.5)],
-  [cut(-10, -40, 28, -21, 5.5), cut(-20, -45, 17, 15, 4), cut(4, -84, 11, 14, 3.5), cut(-15, -16, 14, 9, 4), cut(8, -52, 13, 11, 3.5)],
+  [cut(-17, -57, 19, 14, 3.4), cut(-13, -61, 17, 12, 2.8), cut(6, -27, 9, 12, 3.4), cut(-20, -31, 8, 7, 2.8)],
+  [cut(-4, -42, 17, -15, 3.6), cut(1, -39, 13, -11, 2.8), cut(5, -85, 7, 10, 2.8), cut(-16, -18, 11, 7, 3.4), cut(12, -60, 9, 9, 3.1), cut(-23, -46, 10, 10, 2.8)],
 ].map((l) => l.join(''));
+
+/** Manchas de tierra y golpe alrededor de los cortes. */
+const GRIME = ['M-24 -56Q-12 -70 4 -52Q8 -38 -8 -40Q-22 -40 -24 -56ZM2 -28Q12 -34 18 -18Q12 -6 3 -14Z', 'M-6 -44Q8 -64 20 -56Q22 -36 6 -30Q-6 -30 -6 -44ZM-20 -20Q-8 -26 0 -10Q-8 -2 -18 -8ZM2 -88Q12 -92 14 -78Q8 -70 3 -76Z'];
 
 /** Cuánto se le nota el castigo a una figura: nada, tocada (`w1`) o malherida (`w2`). Los mismos cortes que la barra de vida. */
 export const wound = (frac: number): '' | 'w1' | 'w2' => (frac > 0.6 ? '' : frac > 0.3 ? 'w1' : 'w2');
@@ -81,6 +84,9 @@ export function puppetSVG(id: string): string {
   const k = tall / (358 - top);
   const art = image(id, k, x, 358);
   const m = `wm${++masks}`;
-  const hurt = CUTS.map((d, i) => `<path class="c${i + 1}" d="${d}"/>`).join('');
-  return `<svg viewBox="0 0 100 116" class="pup" data-pup="${id}" aria-hidden="true"><g class="p-fig"><g transform="translate(50 104)">${art}<mask id="${m}" style="mask-type:alpha">${art}</mask><g class="cuts${HARD.has(id) ? ' hard' : ''}" mask="url(#${m})"><g transform="scale(${(tall / 100).toFixed(2)})">${hurt}</g></g></g></g></svg>`;
+  const size = (tall / 100).toFixed(2);
+  // La mitad los lleva al otro lado: dos vecinas no enseñan la misma herida.
+  const side = id.length % 2 ? '-' : '';
+  const hurt = CUTS.map((d, i) => `<g class="c${i + 1}"><path class="grime" d="${GRIME[i]}"/><path d="${d}"/></g>`).join('');
+  return `<svg viewBox="0 0 100 116" class="pup" data-pup="${id}" aria-hidden="true"><g class="p-fig"><g transform="translate(50 104)">${art}<mask id="${m}" style="mask-type:alpha">${art}</mask><g class="cuts${HARD.has(id) ? ' hard' : ''}" mask="url(#${m})"><g transform="scale(${side}${size} ${size})">${hurt}</g></g></g></g></svg>`;
 }

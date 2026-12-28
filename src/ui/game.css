@@ -705,7 +705,8 @@
 
 /* La mitad que una figura. */
 .piece.crystal .cry {
-  transform: scale(0.6, 0.55);
+  /* Un poco alto: la punta asoma sobre quien se ponga delante. */
+  transform: translateY(-7%) scale(0.6, 0.55);
   transform-origin: 50% 90%;
 }
 
