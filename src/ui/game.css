@@ -18,11 +18,11 @@
 }
 
 .game.landscape {
-  grid-template-columns: minmax(0, 1fr) clamp(13.75rem, 23vw, 19.375rem);
+  grid-template-columns: 1fr minmax(0, 25rem) 1fr;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'hud hud' 'board info' 'hand bar';
-  gap: 0.75rem 1rem;
-  padding: calc(0.625rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(0.875rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
+  grid-template-areas: 'hud hud hud' 'board board board' 'hand hand hand';
+  gap: 0.5rem 0;
+  padding: calc(0.5rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(0.75rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
 }
 
 /* ───────── Marcador ───────── */
@@ -122,8 +122,15 @@
   touch-action: manipulation;
 }
 
+/* El suelo, inclinado: losas y marcas. Lo demás se coloca de pie encima (`project` en game.ts hace esta misma cuenta). */
+.ground {
+  position: absolute;
+  inset: 0;
+  transform: perspective(calc(var(--th) * 22)) rotateX(26deg);
+}
+
 /* La bandeja de piedra: sobresale un poco de las losas y tiene canto. */
-.board::before {
+.ground::before {
   content: '';
   position: absolute;
   inset: calc(var(--cell) * -0.09);
@@ -246,8 +253,8 @@
 
 .cell {
   position: absolute;
-  width: var(--cell);
-  height: var(--cell);
+  width: var(--tw);
+  height: var(--th);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -284,8 +291,8 @@
 
 .cell .ticon {
   position: relative;
-  width: 74%;
-  height: 74%;
+  height: 78%;
+  aspect-ratio: 1;
 }
 
 .cell .ticon svg {
@@ -336,7 +343,7 @@
   position: absolute;
   left: 12%;
   width: 76%;
-  bottom: 10%;
+  bottom: 21%;
 }
 
 .piece .ped svg {
@@ -348,7 +355,7 @@
   position: absolute;
   left: 6%;
   width: 88%;
-  top: -19.5%;
+  top: -30.5%;
   height: 102%;
   transform-origin: 50% 90%;
 }
@@ -383,25 +390,36 @@
   opacity: 0.45;
 }
 
-/* La vida es una barra: verde, amarilla, roja. Va en su capa y se coloca con el mismo `transform` que la ficha. */
+/*
+ * La vida es una barra: verde, amarilla, roja. Va de pie al borde de la losa y a la espalda de la figura: a los pies
+ * taparía la cara de la fila de delante. Está en su capa y se coloca con el mismo `transform` que la ficha.
+ */
+.game {
+  --edge: calc((var(--cell) - var(--tw)) / 2);
+  --bh: max(0.375rem, calc(var(--cell) * 0.105));
+}
+
 .hp {
-  --bh: max(0.4375rem, calc(var(--cell) * 0.12));
   position: absolute;
-  left: calc(var(--cell) * 0.15);
-  top: calc(var(--cell) * 0.99 - var(--bh));
-  width: calc(var(--cell) * 0.7);
-  height: var(--bh);
+  left: calc(var(--edge) + 0.0625rem);
+  top: calc(var(--cell) * 0.24);
+  width: var(--bh);
+  height: calc(var(--cell) * 0.6);
   border: var(--bw) solid var(--ink);
   border-radius: 6.1875rem;
   background: var(--ink);
   overflow: hidden;
 }
 
+.hp.left {
+  left: calc(var(--cell) - var(--edge) - var(--bh) - 0.0625rem);
+}
+
 .hp i,
 .hp b {
   position: absolute;
   inset: 0;
-  transform-origin: 0 50%;
+  transform-origin: 50% 100%;
 }
 
 .hp i {
@@ -452,7 +470,7 @@
  * faltan, «+N». Los estados van encima, en el mismo lado, y si los hay quitan sitio al equipo.
  */
 .piece .gear {
-  left: -1%;
+  left: calc(var(--edge) + var(--bh) + 0.125rem);
   bottom: 14%;
   display: flex;
   flex-direction: column-reverse;
@@ -462,7 +480,7 @@
 
 .piece.left .gear {
   left: auto;
-  right: -1%;
+  right: calc(var(--edge) + var(--bh) + 0.125rem);
 }
 
 /* Caída, la cabeza queda abajo y de ese lado: los medallones suben. */
@@ -490,7 +508,7 @@
 }
 
 .piece .status {
-  left: -1%;
+  left: calc(var(--edge) + var(--bh) + 0.125rem);
   top: -2%;
   display: flex;
   flex-direction: column;
@@ -501,12 +519,12 @@
 .piece.left .status,
 .piece.ko:not(.left) .status {
   left: auto;
-  right: -1%;
+  right: calc(var(--edge) + var(--bh) + 0.125rem);
 }
 
 /* Caída: el equipo ocupa la esquina de la espalda; el estado, la de enfrente. */
 .piece.left.ko .status {
-  left: -1%;
+  left: calc(var(--edge) + var(--bh) + 0.125rem);
   right: auto;
 }
 
@@ -689,6 +707,11 @@
 .htag,
 .tring {
   position: absolute;
+  width: var(--tw);
+  height: var(--th);
+}
+
+.htag {
   width: var(--cell);
   height: var(--cell);
 }
@@ -1201,64 +1224,8 @@
 }
 
 /* En vertical mide siempre lo mismo, con figura, objeto, vista previa o nada: el tablero no se mueve al tocar. */
-.game:not(.landscape) .info {
+.game .info {
   height: 4.625rem;
-}
-
-.game.landscape .info {
-  align-self: end;
-  max-height: 100%;
-  justify-content: flex-start;
-  padding: 0.8475rem;
-  overflow-y: auto;
-}
-
-/* En apaisado la tarjeta mide siempre lo mismo; el decorado se apoya encima. */
-.game.landscape:not(.short) {
-  --card-h: 16rem;
-}
-
-.game.landscape:not(.short) .info {
-  min-height: var(--card-h);
-}
-
-.game.landscape:not(.short) .info:not(.expanded) {
-  justify-content: center;
-}
-
-/* Sin nada elegido no hay caja: los tres dibujos, grandes, sobre el suelo del mapa. */
-.game.landscape:not(.short) .info.is-idle {
-  border-color: transparent;
-  background: none;
-  box-shadow: none;
-}
-
-.game.landscape:not(.short) .idle {
-  gap: 1.125rem;
-}
-
-.game.landscape:not(.short) .idle > .tk {
-  width: 5rem;
-  height: 5rem;
-}
-
-.game.landscape:not(.short) .idle .cue.tap {
-  width: 3.75rem;
-  height: 3.75rem;
-}
-
-.game.landscape:not(.short) .idle .cue.fig {
-  width: 4.75rem;
-}
-
-.game.landscape:not(.short) .idle .cue.tile {
-  width: 4rem;
-  height: 4rem;
-}
-
-.game.landscape:not(.short) .idle .cue.go {
-  width: 3.5rem;
-  height: 3.5rem;
 }
 
 .game.landscape:not(.short) .hud .face {
@@ -1275,57 +1242,6 @@
   flex: none;
 }
 
-/* En apaisado hay sitio: la ficha elegida se presenta como una carta de personaje. */
-.game.landscape:not(.short) .info .ihead {
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.game.landscape:not(.short) .info .ihead > .tk {
-  flex-basis: 100%;
-  width: 6.25rem;
-  height: 6.25rem;
-  display: flex;
-  justify-content: center;
-}
-
-.game.landscape:not(.short) .info .ihead > .tk svg {
-  width: 6.25rem;
-}
-
-.game.landscape:not(.short) .info .ihead > .tk.item,
-.game.landscape:not(.short) .info .ihead > .tk.tileicon {
-  flex: 0 0 6rem;
-  width: 6rem;
-  height: 6rem;
-  margin: 0 30%;
-}
-
-.game.landscape:not(.short) .info .ihead > .tk.item svg,
-.game.landscape:not(.short) .info .ihead > .tk.tileicon svg {
-  width: 100%;
-}
-
-.game.landscape:not(.short) .info .ihead .t {
-  flex-basis: 100%;
-  align-items: center;
-  text-align: center;
-}
-
-.game.landscape:not(.short) .info .ihead .kit i {
-  width: 2rem;
-  height: 2rem;
-}
-
-.game.landscape:not(.short) .info .ihead .t b {
-  font-size: 1.3rem;
-  white-space: normal;
-}
-
-.game.landscape:not(.short) .info .ihead .t small {
-  font-size: 0.95rem;
-}
-
 /* La hoja con los números se abre sobre el tablero. */
 .imore {
   display: none;
@@ -1337,7 +1253,7 @@
   display: flex;
 }
 
-.game:not(.landscape) .imore {
+.imore {
   position: absolute;
   left: calc(var(--bw) * -1);
   right: calc(var(--bw) * -1);
@@ -1413,7 +1329,7 @@
 }
 
 /* Sin nada elegido el panel no es una barra vacía: queda una placa que abraza los dibujos. */
-.game:not(.landscape) .info.is-idle {
+.game .info.is-idle {
   justify-self: center;
   min-width: 11.5rem;
   padding: 0.4725rem 1.5975rem;
@@ -1519,53 +1435,15 @@
   font-size: 1.15rem;
 }
 
-.game.landscape .confirm {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.game.landscape .confirm .what {
-  flex-basis: 100%;
-  flex-wrap: wrap;
-}
-
-/* En la tarjeta de apaisado la vista previa se lee de lejos: retratos y cifra grandes y centrados. */
-.game.landscape:not(.short) .confirm {
-  justify-content: center;
-  row-gap: 0.875rem;
-}
-
-.game.landscape:not(.short) .confirm .what {
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.game.landscape:not(.short) .confirm .pv {
-  width: 4.5rem;
-  height: 4.5rem;
-}
-
-.game.landscape:not(.short) .confirm .pv-arrow {
-  width: 2rem;
-  height: 2rem;
-}
-
-.game.landscape:not(.short) .confirm .pv-nums {
-  flex-basis: 100%;
-  justify-content: center;
-  margin: 0.25rem 0 0;
-  font-size: 1.75rem;
-}
-
 /*
  * En vertical caben a quién le toca, la cifra y los dos botones. Quién actúa ya se ve en el tablero, así que
  * su retrato no se repite; los iconos de derribo y victoria bajan a una segunda línea.
  */
-.game:not(.landscape) .confirm .what:has(.pv ~ .pv) > .pv:first-child {
+.confirm .what:has(.pv ~ .pv) > .pv:first-child {
   display: none;
 }
 
-.game:not(.landscape) .confirm .pv-nums {
+.confirm .pv-nums {
   flex-wrap: wrap;
   gap: 0 0.25rem;
   max-width: 4.5rem;
@@ -1573,33 +1451,33 @@
 }
 
 @media (max-width: 480px) {
-  .game:not(.landscape) .confirm .pv {
+  .confirm .pv {
     width: 2.5rem;
     height: 2.5rem;
   }
-  .game:not(.landscape) .confirm .pv-arrow {
+  .confirm .pv-arrow {
     width: 1.25rem;
     height: 1.25rem;
   }
-  .game:not(.landscape) .confirm .pv-nums {
+  .confirm .pv-nums {
     max-width: 3.75rem;
     font-size: 1.15rem;
   }
-  .game:not(.landscape) .confirm .pv-nums .k,
-  .game:not(.landscape) .confirm .pv-nums .w {
+  .confirm .pv-nums .k,
+  .confirm .pv-nums .w {
     width: 1.125rem;
     height: 1.125rem;
   }
 }
 
 @media (max-width: 350px) {
-  .game:not(.landscape) .confirm {
+  .confirm {
     gap: 0.375rem;
   }
-  .game:not(.landscape) .confirm .pv-arrow {
+  .confirm .pv-arrow {
     display: none;
   }
-  .game:not(.landscape) .confirm .btn.primary {
+  .confirm .btn.primary {
     padding: 0 0.75rem;
   }
 }
@@ -1688,32 +1566,33 @@
   color: #fff;
 }
 
+/* En apaisado, mano y barra comparten la fila de abajo; el panel sube al hueco del marcador y el tablero se queda todo el ancho. */
+.game.landscape .hand,
 .game.landscape .bar {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-content: flex-end;
+  grid-area: hand;
+  align-self: end;
+}
+
+.game.landscape .bar {
+  justify-self: end;
 }
 
 .game.landscape .bar .spacer {
   display: none;
 }
 
-.game.landscape .bar .ap {
-  flex-basis: 100%;
-  justify-content: center;
+.game.landscape .hud {
+  align-self: start;
 }
 
-.game.landscape:not(.short) .bar .ap {
-  gap: 0.25rem;
-  padding: 0.4725rem 0.5975rem;
+.game.landscape .info {
+  grid-area: 1 / 2;
 }
 
-.game.landscape:not(.short) .bar .ap i {
-  flex-basis: 2.5rem;
-}
-
-.game.landscape .bar .end {
-  flex: 1;
+/* La hoja de números cuelga del panel en vez de subir. */
+.game.landscape .imore {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
 }
 
 /* ───────── Mano ───────── */
@@ -1730,8 +1609,8 @@
 
 /* En apaisado las fichas van juntas, del tamaño de su alto, y la bolsa a continuación. */
 .game.landscape .hand {
-  grid-template-columns: repeat(6, minmax(0, 5.75rem)) auto;
-  justify-content: center;
+  justify-self: start;
+  grid-template-columns: repeat(6, 5.25rem) auto;
   gap: 0.5rem;
 }
 
@@ -2145,8 +2024,7 @@
 }
 
 .game.short {
-  grid-template-columns: minmax(0, 1fr) clamp(11.875rem, 26vw, 15.625rem);
-  gap: 0.375rem 0.75rem;
+  gap: 0.25rem 0;
   padding-top: calc(0.375rem + var(--safe-top));
   padding-bottom: calc(0.5rem + var(--safe-bottom));
 }
@@ -2167,39 +2045,6 @@
   min-height: 2.75rem;
 }
 
-.game.short .info {
-  padding: 0.5975rem;
-}
-
-/* Columna estrecha: retrato y nombre arriba; la frase y los botones, debajo. */
-.game.short .info .ihead {
-  flex-wrap: wrap;
-  gap: 0.25rem 0.375rem;
-}
-
-.game.short .info .ihead > .tk {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-
-.game.short .info .ihead .t {
-  display: contents;
-}
-
-.game.short .info .ihead .t b {
-  flex: 1 1 calc(100% - 3rem);
-  min-width: 0;
-  white-space: normal;
-  font-size: 1rem;
-  line-height: 1.1;
-}
-
-.game.short .info .ihead .t small {
-  flex: 1 1 4rem;
-  min-width: 0;
-  font-size: 0.82rem;
-}
-
 .game.short .bar {
   gap: 0.375rem;
 }
@@ -2209,7 +2054,13 @@
 }
 
 .game.short .hand {
-  max-width: 27.5rem;
+  grid-template-columns: repeat(6, 3.25rem) auto;
+  gap: 0.3125rem;
+}
+
+.game.short .info {
+  height: 3.5rem;
+  min-height: 0;
 }
 
 .game.short .bar .ap i {
@@ -2217,8 +2068,7 @@
 }
 
 .game.short .bar .end {
-  min-width: 0;
-  min-height: 3.5rem;
+  min-height: 3.25rem;
   padding: 0 0.5rem;
 }
 

@@ -19,7 +19,7 @@ import { puppetSVG } from './puppets';
 import { clearGame, saveGame, type SavedGame, type Settings } from './storage';
 import { abilityBlock, crystalHeader, itemBlock, itemHeader, tileBlock, unitHeader, unitStatsGrid, unitTags } from './text';
 import { ROLE_NAMES } from './art';
-import { sceneHTML, sideSceneHTML } from './world';
+import { sceneHTML } from './world';
 
 export interface AppApi {
   settings: Settings;
@@ -51,6 +51,15 @@ const HINT_AFTER_MS = 6000;
 
 /** Icono de cada tipo de casilla resaltada. */
 const HL_ICON: Record<string, string> = { move: IC.step, attack: IC.sword, heal: IC.heart, deploy: IC.drop, item: IC.spark, nolos: IC.noeye };
+
+/** La cámara: cuánto se inclina el suelo y a cuántas losas de distancia mira. Los mismos números, en `.ground` (game.css). */
+const TILT = (26 * Math.PI) / 180;
+const DEPTH = 22;
+/** Aire sobre la fila del fondo, en losas: ahí asoman sus cabezas. */
+const HEAD = 0.42;
+/** Cuánto más ancha que honda puede ser una losa para que el tablero llene el ancho, y cuánto mide una figura en losas de hondo. */
+const WIDE = 1.5;
+const TALL = 1.12;
 
 export class GameView implements Stage {
   readonly root: HTMLElement;
@@ -100,6 +109,9 @@ export class GameView implements Stage {
 
   // Geometría
   cell = 64;
+  /** La losa sin inclinar: ancho y hondo. */
+  private tileW = 64;
+  private tileH = 64;
   private portrait = true;
   private viewer: PlayerId = 0;
 
@@ -171,15 +183,13 @@ export class GameView implements Stage {
     this.fxLayer = h('div', { class: 'layer fx' });
     this.marksEl = h('div', { class: 'layer marks' });
     this.tagsEl = h('div', { class: 'layer tags' });
-    this.boardEl = h('div', { class: 'board', 'data-map': this.s.mapId }, this.cellsEl, this.hlEl, this.piecesEl, this.barsEl, this.tagsEl, this.fxLayer, this.marksEl);
+    this.boardEl = h('div', { class: 'board', 'data-map': this.s.mapId }, h('div', { class: 'ground' }, this.cellsEl, this.hlEl), this.piecesEl, this.barsEl, this.tagsEl, this.fxLayer, this.marksEl);
     this.wrapEl = h('div', { class: 'board-wrap' }, this.boardEl);
     this.infoEl = h('div', { class: 'info' });
     this.barEl = h('div', { class: 'bar' });
     this.handEl = h('div', { class: 'hand' });
     this.root.innerHTML = sceneHTML(this.s.mapId);
-    // En apaisado el decorado vive en la columna derecha, apoyado sobre la tarjeta: nunca queda cortado por ella.
-    const sideEl = h('div', { class: 'side-scene', 'aria-hidden': 'true', html: sideSceneHTML(this.s.mapId) });
-    this.root.append(this.hudEl, this.wrapEl, sideEl, this.infoEl, this.barEl, this.handEl);
+    this.root.append(this.hudEl, this.wrapEl, this.infoEl, this.barEl, this.handEl);
 
     for (let x = 0; x < W; x++) {
       for (let y = 0; y < H; y++) {
@@ -332,19 +342,38 @@ export class GameView implements Stage {
     return flip ? { c: W - 1 - x, r: H - 1 - y } : { c: x, r: y };
   }
 
-  center(x: number, y: number): { x: number; y: number } {
+  /**
+   * El centro de una casilla visto por la cámara. Hace la misma cuenta que el `transform` de `.ground`:
+   * el suelo se inclina y lo lejano mengua; lo que va encima se coloca de pie en el punto que devuelve.
+   */
+  private project(x: number, y: number): { x: number; y: number; k: number } {
     const { c, r } = this.toScreen(x, y);
-    return { x: (c + 0.5) * this.cell, y: (r + 0.5) * this.cell };
+    const cols = this.portrait ? H : W;
+    const rows = this.portrait ? W : H;
+    const dy = r + 0.5 - rows / 2;
+    const k = DEPTH / (DEPTH - dy * Math.sin(TILT));
+    return { x: (cols / 2 + (c + 0.5 - cols / 2) * k) * this.tileW, y: (rows / 2 + dy * Math.cos(TILT) * k) * this.tileH, k };
   }
 
+  center(x: number, y: number): { x: number; y: number } {
+    return this.project(x, y);
+  }
+
+  /** Casilla sobre el suelo, antes de inclinarlo. */
   private tl(x: number, y: number): string {
     const { c, r } = this.toScreen(x, y);
-    return `translate(${c * this.cell}px, ${r * this.cell}px)`;
+    return `translate(${c * this.tileW}px, ${r * this.tileH}px)`;
+  }
+
+  /** Lo que está de pie en una casilla: sin inclinar, y menor cuanto más lejos. */
+  stand(x: number, y: number): string {
+    const p = this.project(x, y);
+    return `translate(${p.x - this.cell / 2}px, ${p.y - this.cell / 2}px) scale(${p.k.toFixed(4)})`;
   }
 
   /** Coloca una ficha. Las filas de abajo se pintan encima: las figuras sobresalen de su casilla. */
   setPos(el: HTMLElement, x: number, y: number): void {
-    el.style.transform = this.tl(x, y);
+    el.style.transform = this.stand(x, y);
     el.style.zIndex = String(10 + this.toScreen(x, y).r);
     const bar = this.bars.get(Number(el.dataset.uid));
     if (!bar) return;
@@ -387,7 +416,10 @@ export class GameView implements Stage {
     }
     // Con el rival arriba o abajo, cada equipo mira hacia un lado distinto.
     const side = Math.abs(dx) > 0.15;
-    el.classList.toggle('left', side ? dx < 0 : owner === 1);
+    const left = side ? dx < 0 : owner === 1;
+    el.classList.toggle('left', left);
+    // Su barra de vida va a la espalda y no cambia de lado aunque se gire a pegar.
+    if (!to) this.bars.get(Number(el.dataset.uid))?.classList.toggle('left', left);
     el.style.setProperty('--lx', (side ? Math.abs(dx) * 1.3 : 0.5).toFixed(2));
     el.style.setProperty('--ly', (dy * 1.7).toFixed(2));
   }
@@ -413,15 +445,26 @@ export class GameView implements Stage {
     const cols = this.portrait ? H : W;
     const rows = this.portrait ? W : H;
     // Mínimo de 20 px: en pantallas diminutas es preferible un tablero pequeño a uno que se salga de su sitio.
-    const cell = Math.max(20, Math.floor(Math.min(rect.width / cols, rect.height / rows, 132)));
+    // Lo que ocupa el suelo ya inclinado: de ancho manda la fila más cercana; de alto, además, asoman las figuras del fondo.
+    const near = DEPTH / (DEPTH - (rows / 2) * Math.sin(TILT));
+    const far = DEPTH / (DEPTH + (rows / 2) * Math.sin(TILT));
+    const tall = (rows / 2) * Math.cos(TILT) * (near + far) + HEAD;
+    const tileH = Math.max(20, Math.floor(Math.min((rect.width / (cols * near)) * 1.08, rect.height / tall, 150)));
+    const tileW = Math.floor(Math.min(rect.width / (cols * near), tileH * WIDE));
+    const cell = Math.round(Math.min(tileW, tileH * TALL));
     // Cuántas pegatinas de equipo caben junto a una figura depende del tamaño de la losa.
     this.root.dataset.cells = cell < 50 ? 's' : cell < 80 ? 'm' : 'l';
-    if (!force && cell === this.cell && this.boardEl.dataset.o === `${this.portrait}${this.viewer}`) return;
+    const shape = `${this.portrait}${this.viewer}${tileW}x${tileH}`;
+    if (!force && this.boardEl.dataset.o === shape) return;
     this.cell = cell;
-    this.boardEl.dataset.o = `${this.portrait}${this.viewer}`;
-    this.boardEl.style.width = `${cols * cell}px`;
-    this.boardEl.style.height = `${rows * cell}px`;
-    this.root.style.setProperty('--cell', `${cell}px`);
+    this.tileW = tileW;
+    this.tileH = tileH;
+    this.boardEl.dataset.o = shape;
+    this.boardEl.style.width = `${cols * tileW}px`;
+    this.boardEl.style.height = `${rows * tileH}px`;
+    // El centro del suelo inclinado no es el de su caja: se baja o sube lo justo para que quepa.
+    this.boardEl.style.top = `${((rows / 2) * Math.cos(TILT) * (far - near) + HEAD) * 0.5 * tileH}px`;
+    for (const [k, v] of [['cell', cell], ['tw', tileW], ['th', tileH]]) this.root.style.setProperty(`--${k}`, `${v}px`);
     for (const [k, el] of this.cellEls) {
       const [x, y] = k.split(',').map(Number);
       el.style.transform = this.tl(x, y);
@@ -541,7 +584,7 @@ export class GameView implements Stage {
     const bar = this.bars.get(id)!;
     const fill = bar.querySelector('i')!;
     const f = Math.max(0, Math.min(1, hp / maxHp));
-    fill.style.transform = `scaleX(${f.toFixed(3)})`;
+    fill.style.transform = `scaleY(${f.toFixed(3)})`;
     fill.className = f > 0.6 ? '' : f > 0.3 ? 'mid' : 'low';
     bar.classList.toggle('out', f === 0);
   }
@@ -1107,7 +1150,7 @@ export class GameView implements Stage {
       const ghost = u && a.dmg > 0 ? this.bars.get(u.id)?.querySelector('b') : null;
       if (u && ghost) {
         const lost = Math.min(u.hp, a.dmg);
-        ghost.style.transform = `translateX(${(((u.hp - lost) / u.maxHp) * 100).toFixed(1)}%) scaleX(${(lost / u.maxHp).toFixed(3)})`;
+        ghost.style.transform = `translateY(${((lost - u.hp) / u.maxHp * 100).toFixed(1)}%) scaleY(${(lost / u.maxHp).toFixed(3)})`;
         ghost.classList.add('on');
       }
     }
@@ -1121,7 +1164,7 @@ export class GameView implements Stage {
     // Atacar, curar, usar un objeto o no tener visión recae sobre una ficha: la insignia va por encima para que no la tape.
     if (['attack', 'heal', 'item', 'nolos'].includes(kind)) {
       const tag = h('div', { class: `htag ${kind}`, html: HL_ICON[kind] });
-      tag.style.transform = this.tl(x, y);
+      tag.style.transform = this.stand(x, y);
       this.tagsEl.append(tag);
     }
   }

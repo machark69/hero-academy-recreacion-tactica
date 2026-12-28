@@ -21,6 +21,8 @@ export interface Stage {
   updateUnit(id: number, patch: { hp?: number; maxHp?: number; ko?: boolean }): void;
   updateCrystal(id: number, hp: number, maxHp: number): void;
   setPos(el: HTMLElement, x: number, y: number): void;
+  /** El `transform` de una ficha puesta en esa casilla. */
+  stand(x: number, y: number): string;
   refreshDecor(id: number): void;
   removeUnitEl(id: number): void;
   /** Pone una expresión y postura a la figura (o la devuelve al reposo). */
@@ -98,12 +100,6 @@ export class Fx {
 
   private sfx(name: Sfx): void {
     audio.play(name);
-  }
-
-  private translateFor(x: number, y: number): string {
-    const c = this.st.center(x, y);
-    const half = this.st.cell / 2;
-    return `translate(${c.x - half}px, ${c.y - half}px)`;
   }
 
   /** Dirección en pantalla de una casilla a otra (vector unidad). */
@@ -236,21 +232,18 @@ export class Fx {
   /** Recorre el camino casilla a casilla; un tramo de más de una casilla es un salto por encima de lo que haya. */
   private async moveAlong(el: HTMLElement, path: { x: number; y: number }[]): Promise<void> {
     let from = el.style.transform;
-    const half = this.st.cell / 2;
     for (let i = 1; i < path.length; i++) {
       const a0 = path[i - 1];
       const b0 = path[i];
       const span = Math.abs(b0.x - a0.x) + Math.abs(b0.y - a0.y);
-      const to = this.translateFor(b0.x, b0.y);
+      const to = this.st.stand(b0.x, b0.y);
       this.sfx('step');
       let frames: Keyframe[];
       if (span > 1) {
-        const ca = this.st.center(a0.x, a0.y);
-        const cb = this.st.center(b0.x, b0.y);
         const lift = this.st.cell * (0.45 + span * 0.12);
         frames = [
           { transform: from },
-          { transform: `translate(${(ca.x + cb.x) / 2 - half}px, ${(ca.y + cb.y) / 2 - half - lift}px)`, offset: 0.5 },
+          { transform: `${this.st.stand((a0.x + b0.x) / 2, (a0.y + b0.y) / 2)} translateY(${-lift}px)`, offset: 0.5 },
           { transform: to },
         ];
       } else {
@@ -566,7 +559,7 @@ export class Fx {
         const el = st.unitEl(e.unit);
         this.sfx('push');
         if (el) {
-          const to = this.translateFor(e.to.x, e.to.y);
+          const to = this.st.stand(e.to.x, e.to.y);
           const from = el.style.transform;
           const slide = { duration: this.ms(170), easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
           this.anim(el, [{ transform: from }, { transform: to }], slide, 'move');
