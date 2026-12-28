@@ -58,7 +58,7 @@ const isOld = (page) => page.evaluate(() => !!document.querySelector('[data-act=
   await page.waitForSelector('.overlay[data-kind="pause"]');
   await measure(page, 'pausa');
   await press('[data-act="surrender"]');
-  await sleep(200);
+  await sleep(500);
   await press('[data-act="surrender"]');
   await page.waitForSelector('.overlay[data-kind="result"]');
   await measure(page, 'resultado');

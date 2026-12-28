@@ -113,7 +113,7 @@ export function menuScreen(o: {
   onSettings: Click;
   /** Hay una versión nueva descargada: al aceptarla se recarga el juego. */
   onUpdate?: Click;
-  /** Aviso de una sola vez (p. ej. una partida guardada que no se pudo abrir). */
+  /** Aviso hasta cambiar de pantalla (p. ej. una partida guardada que no se pudo abrir). */
   notice?: string;
   /** Primera vez: el botón de jugar late para que se vea dónde tocar. */
   first?: boolean;
@@ -131,7 +131,8 @@ export function menuScreen(o: {
     'div',
     { class: 'screen menu', 'data-screen': 'menu' },
     h('div', { class: 'corner' }, iconButton('rules', IC.book, 'Cómo se juega', tap(o.onRules)), iconButton('settings', IC.gear, 'Ajustes', tap(o.onSettings))),
-    o.onUpdate ? h('div', { class: 'notice update', role: 'status' }, h('span', null, 'Hay una versión nueva.'), button('second', 'update', IC.turn, 'Actualizar', tap(o.onUpdate), 'small')) : null,
+    // De uno en uno, que comparten sitio: el de la partida apartada va primero y se va al cambiar de pantalla.
+    o.onUpdate && !o.notice ? h('div', { class: 'notice update', role: 'status' }, h('span', null, 'Hay una versión nueva.'), button('second', 'update', IC.turn, 'Actualizar', tap(o.onUpdate), 'small')) : null,
     o.notice ? h('div', { class: 'notice', role: 'status' }, o.notice) : null,
     h('div', { class: 'logo' }, svgEl(logoSVG()), h('h1', null, 'Cristalia')),
     hill,
@@ -571,7 +572,8 @@ export function settingsScreen(st: Settings, save: Click, onClearSave: Click | n
   };
   renderSeg();
   const clearBtn: HTMLButtonElement | null = onClearSave
-    ? iconButton('clear-save', IC.trash, 'Borrar la partida guardada', () => {
+    ? iconButton('clear-save', IC.trash, 'Borrar la partida guardada', async () => {
+        if (!(await confirmDialog(host(root), { title: '¿Borrar la partida?', text: 'No se puede recuperar.', ok: 'Borrar' }))) return;
         onClearSave();
         clearBtn?.closest('.setting')?.remove();
       }, 'danger-ic')

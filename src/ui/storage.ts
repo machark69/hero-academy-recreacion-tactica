@@ -190,6 +190,15 @@ export function takeUnreadableNotice(): boolean {
   return u;
 }
 
+/** Quita la partida guardada dejando la copia. Primero libera su sitio: con el almacén lleno no caben las dos. */
+export function setAsideGame(): void {
+  const raw = safeGet(SAVE_KEY);
+  if (!raw) return;
+  safeSet(SAVE_KEY, null);
+  safeSet(RESCUE_KEY, raw);
+  unreadable = true;
+}
+
 export function loadGame(): SavedGame | null {
   const raw = safeGet(SAVE_KEY);
   if (!raw) return null;
@@ -200,9 +209,7 @@ export function loadGame(): SavedGame | null {
     g = null;
   }
   if (!validSave(g)) {
-    safeSet(RESCUE_KEY, raw);
-    safeSet(SAVE_KEY, null);
-    unreadable = true;
+    setAsideGame();
     return null;
   }
   if (g.state.winner !== null) {

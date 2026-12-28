@@ -86,7 +86,7 @@ await game('escritorio', 'escritorio-partida', { preview: true });
   const { browser, page, press } = await session('movil');
   await press('[data-act="local"]');
   await press('[data-act="go"]');
-  await settle(page);
+  await settle(page, 500);
   await press('[data-act="go"]');
   await press('[data-act="reveal"]');
   await waitReady(page);

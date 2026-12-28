@@ -10,7 +10,7 @@ import { DIFFICULTIES } from '../ai/levels';
 import { audio } from './audio';
 import { IC, STATUS_ICONS, TILE_INFO, crystalPhase, crystalSVG, figureHTML, itemSVG, pedestalSVG, portraitSVG, TEAM_COLORS, TEAM_NAMES, tileIcon, tileSVG } from './art';
 import { CAST, itemShort, leaderOf } from './cast';
-import { clear, h, sleep, tk } from './dom';
+import { clear, h, sleep, tk, tooSoon } from './dom';
 import { Fx, type Pose, type Stage } from './fx';
 import { HANDS_OFF_TURNS, hintSeed, quietTurns, rivalSeed } from './guide';
 import { enliven } from './life';
@@ -73,7 +73,8 @@ export class GameView implements Stage {
   /** Cambia al cerrar la partida o rendirse: las tareas asíncronas de una época anterior se abandonan. */
   private epoch = 0;
   private resultShown = false;
-  private endArmedAt = 0;
+  /** Cuándo se pidió confirmar algo (terminar, rendirse, atacar…). */
+  private armedAt = 0;
   private thinkEl: HTMLElement | null = null;
   private overlayReturn: HTMLElement | null = null;
   /** Último control con foco (para devolverlo tras redibujar). */
@@ -697,6 +698,8 @@ export class GameView implements Stage {
         return;
       }
       if (this.pending && this.pending.key === k) {
+        // Más corto que en los botones: aquí el segundo toque es la forma normal de confirmar.
+        if (tooSoon(this.armedAt, 250)) return;
         void this.commit(this.pending.target.action);
         return;
       }
@@ -707,6 +710,7 @@ export class GameView implements Stage {
       const preview = previewAction(this.s, t.action);
       if (!preview) return;
       this.pending = { key: k, target: t, preview };
+      this.armedAt = performance.now();
       audio.play('select');
       this.renderHighlights();
       this.renderInfo();
@@ -850,7 +854,7 @@ export class GameView implements Stage {
     audio.unlock();
     if (this.s.ap > 0 && !this.endConfirm) {
       this.endConfirm = true;
-      this.endArmedAt = performance.now();
+      this.armedAt = performance.now();
       audio.play('click');
       this.renderBar();
       clearTimeout(this.endTimer);
@@ -861,7 +865,7 @@ export class GameView implements Stage {
       return;
     }
     // Un doble toque accidental no debe confirmar: la confirmación exige un segundo toque deliberado.
-    if (this.endConfirm && performance.now() - this.endArmedAt < 450) return;
+    if (this.endConfirm && tooSoon(this.armedAt)) return;
     clearTimeout(this.endTimer);
     void this.commit({ type: 'end' });
   }
@@ -1756,12 +1760,13 @@ export class GameView implements Stage {
     const hints = toggle('hints', 'Pistas', () => st.hints, () => { st.hints = !st.hints; this.quiet = [0, 0]; }, IC.bulb);
     const surrender = h('button', { class: 'btn danger', 'data-act': 'surrender' }, tk(IC.flag, 'ic'), h('span', null, 'Rendirse'));
     surrender.onclick = () => {
-      if (surrender.dataset.sure) {
-        this.closeOverlay();
-        this.surrender();
-      } else {
+      if (!surrender.dataset.sure) {
         surrender.dataset.sure = '1';
         surrender.querySelector('span')!.textContent = '¿Seguro?';
+        this.armedAt = performance.now();
+      } else if (!tooSoon(this.armedAt)) {
+        this.closeOverlay();
+        this.surrender();
       }
     };
     const logBox = this.logBlock();

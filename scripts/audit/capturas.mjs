@@ -66,7 +66,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     await page.waitForSelector('.overlay[data-kind="pause"]');
     await shot(page, 'pausa');
     await press('[data-act="surrender"]');
-    await sleep(200);
+    await sleep(500);
     await press('[data-act="surrender"]');
     await page.waitForSelector('.overlay[data-kind="result"]');
     await sleep(900);

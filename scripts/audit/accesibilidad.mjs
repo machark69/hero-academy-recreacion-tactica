@@ -75,7 +75,7 @@ for (const [label, viewport] of [['móvil', VIEWPORTS.movil], ['escritorio', VIE
     await page.waitForSelector('[data-screen="pick"]');
     await scan(page, at('dos jugadores: elige Azul'));
     await press('[data-act="go"]');
-    await settle(page);
+    await settle(page, 500);
     await press('[data-act="go"]');
     await page.waitForSelector('.overlay[data-kind="curtain"]');
     await scan(page, at('pasa el dispositivo'));
@@ -110,6 +110,10 @@ for (const [label, viewport] of [['móvil', VIEWPORTS.movil], ['escritorio', VIE
     await press('[data-act="settings"]');
     await page.waitForSelector('[data-screen="settings"]');
     await scan(page, at('ajustes'));
+    await press('[data-act="clear-save"]');
+    await page.waitForSelector('.overlay[data-kind="confirm"]');
+    await scan(page, at('aviso: borrar la partida'));
+    await press('[data-act="dlg-cancel"]');
     await press('[data-act="licenses"]');
     await page.waitForFunction(() => (document.querySelector('.overlay pre')?.textContent ?? '').length > 200);
     await scan(page, at('licencias'));

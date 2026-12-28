@@ -46,6 +46,9 @@ export const tk = (markup: string, cls = 'tk'): HTMLElement => {
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** ¿Han pasado menos de `ms` desde `t`? Para que un doble toque nervioso no cuente como un segundo toque deliberado. */
+export const tooSoon = (t: number, ms = 450): boolean => performance.now() - t < ms;
+
 export function clear(el: Element): void {
   while (el.firstChild) el.removeChild(el.firstChild);
 }

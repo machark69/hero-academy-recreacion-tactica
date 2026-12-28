@@ -10,12 +10,13 @@ import { MAPS, FACTIONS, newGame } from './engine';
 import { DIFFICULTIES } from './ai/levels';
 import type { PlayerId } from './engine';
 import { audio } from './ui/audio';
+import { tooSoon } from './ui/dom';
 import { GameView, type AppApi } from './ui/game';
 import { guideGame } from './ui/guide';
 import { confirmDialog, menuScreen, pickScreen, rulesScreen, settingsScreen, setupScreen, type SetupChoice } from './ui/screens';
 import { watchVisibility } from './ui/world';
 import {
-  clearGame, getItem, loadGame, loadSettings, saveGame, saveSettings, setItem, SAVE_VERSION, takeUnreadableNotice, type Mode, type SavedGame, type Settings,
+  clearGame, getItem, loadGame, loadSettings, saveGame, saveSettings, setAsideGame, setItem, SAVE_VERSION, takeUnreadableNotice, type Mode, type SavedGame, type Settings,
 } from './ui/storage';
 
 type ScreenName = 'menu' | 'pick' | 'setup' | 'rules' | 'settings' | 'game';
@@ -33,6 +34,8 @@ class App implements AppApi {
   /** Hay una entrada extra en el historial para atrapar el botón «atrás» del sistema fuera del menú. */
   private trapped = false;
   private updateReady: (() => void) | null = null;
+  /** Hay que avisar de una partida apartada: dura hasta que el jugador cambie de pantalla. */
+  private unreadable = false;
   /** El último gesto fue una tecla: al cambiar de pantalla, el foco se lleva al botón principal. */
   private byKeyboard = false;
   /** Aún no se ha llevado el foco al botón principal de esta pantalla: solo se hace una vez, o Tab nunca pasaría de él. */
@@ -66,7 +69,10 @@ class App implements AppApi {
     if (this.root.querySelector('.splash')) el.classList.add('boot');
     this.root.replaceChildren(el);
     this.screen = screen;
-    if (screen !== 'menu') this.trap();
+    if (screen !== 'menu') {
+      this.unreadable = false;
+      this.trap();
+    }
     // Quien navega con el teclado sigue en el botón principal de la pantalla nueva.
     this.fresh = !this.byKeyboard;
     if (this.byKeyboard) this.primary()?.focus({ preventScroll: true });
@@ -136,13 +142,13 @@ class App implements AppApi {
   goMenu = (): void => {
     this.returnToGame = false;
     const save = loadGame();
-    const unreadable = takeUnreadableNotice();
+    if (takeUnreadableNotice()) this.unreadable = true;
     this.show(
       menuScreen({
         hasSave: !!save,
         first: !this.settings.guideDone,
         onUpdate: this.updateReady ?? undefined,
-        notice: unreadable ? 'La partida guardada no se pudo abrir en esta versión y se ha apartado. Puedes empezar una nueva.' : undefined,
+        notice: this.unreadable ? 'La partida guardada no se pudo abrir en esta versión y se ha apartado. Puedes empezar una nueva.' : undefined,
         onContinue: () => this.continueGame(true),
         onPlay: () => this.pick('ai'),
         onLocal: () => this.pick('local'),
@@ -160,12 +166,15 @@ class App implements AppApi {
   private pick(mode: Mode, blue?: string): void {
     const team = blue ? 1 : 0;
     const last = this.lastSetup.factions?.[team];
+    const shownAt = performance.now();
     this.show(
       pickScreen({
         team,
         first: mode === 'ai' && !this.settings.guideDone,
         initial: last && last !== 'random' && last !== blue ? last : FACTIONS.find((f) => f.id !== blue)!.id,
         onGo: (faction) => {
+          // El «Jugar» de Rojo está donde el de Azul: un doble toque elegiría por él.
+          if (blue && tooSoon(shownAt)) return;
           if (mode === 'local' && !blue) return this.pick(mode, faction);
           const quick: SetupChoice = {
             mode,
@@ -233,10 +242,10 @@ class App implements AppApi {
 
   private begin(g: SavedGame): void {
     saveGame(g);
-    this.play(g);
+    this.play(g, false);
   }
 
-  private play(g: SavedGame): void {
+  private play(g: SavedGame, resumed: boolean): void {
     this.show(document.createElement('div'), 'game');
     this.root.replaceChildren();
     try {
@@ -249,7 +258,9 @@ class App implements AppApi {
       console.error(e);
       this.game?.dispose();
       this.game = null;
-      clearGame();
+      // Una partida empezada se aparta con aviso; una nueva no tiene nada que salvar y pisaría la copia anterior.
+      if (resumed) setAsideGame();
+      else clearGame();
       this.goMenu();
     }
   }
@@ -262,7 +273,7 @@ class App implements AppApi {
     const g = loadGame();
     if (!g) return this.goMenu();
     if (fromMenu && g.mode === 'local') g.revealed = false;
-    this.play(g);
+    this.play(g, true);
   }
 
   private leaveRules(): void {
