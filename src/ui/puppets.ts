@@ -4,10 +4,11 @@
 // Lienzo: 100 × 116. Los pies pisan en y = 104. La figura mira a la derecha; para mirar a la izquierda se voltea el envoltorio.
 // Las figuras de `FIGS` ya usan el kit (fig-kit.ts); las de `PUPPETS` son el dibujo antiguo, que sale con cada equipo migrado.
 import { ALBA } from './fig-alba';
+import { ESPINAS } from './fig-espinas';
 import { type Fig, type Gesture, LINE as INK, render } from './fig-kit';
 
 export { INK };
-export const FIGS: Record<string, Fig> = { ...ALBA };
+export const FIGS: Record<string, Fig> = { ...ALBA, ...ESPINAS };
 
 export interface Look {
   skin: string;
@@ -25,7 +26,6 @@ export interface Look {
 export const LOOKS: Record<string, Look> = {
   marea: { skin: '#9fe6d2', hair: '#1c6f8c', main: '#18a999', light: '#e9fff8', accent: '#ff9a5c', shade: '#0f6f73' },
   forja: { skin: '#f0b98a', hair: '#5a3a28', main: '#c9773f', light: '#ffe2b8', accent: '#ffb52e', shade: '#8a4a26' },
-  espinas: { skin: '#cfe58f', hair: '#6a4a2a', main: '#5fae4a', light: '#f1ffd6', accent: '#a56cf0', shade: '#3a7a35' },
 };
 
 const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -42,16 +42,6 @@ const L = (d: string, c = INK, w = 2.4) => `<path d="${d}" ${LINE(c, w)}/>`;
 const R = (x: number, y: number, w: number, h: number, rx: number, fill: string, thin = false) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${thin ? S2 : S}/>`;
 /** Palo con contorno: mango, cañón, mástil. */
 const ROD = (d: string, fill: string, w = 4) => L(d, INK, w + 3.4) + L(d, fill, w);
-/** Bola de púas. */
-function spiky(cx: number, cy: number, n: number, r1: number, r2: number, fill: string): string {
-  let d = '';
-  for (let i = 0; i < n * 2; i++) {
-    const a = (Math.PI * i) / n - Math.PI / 2;
-    const r = i % 2 ? r1 : r2;
-    d += `${i ? 'L' : 'M'}${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
-  }
-  return P(`${d}Z`, fill);
-}
 const STEEL = '#9fb0c0';
 const IRON = '#5b6b7c';
 const WOOD = '#b97a45';
@@ -393,123 +383,6 @@ const PUPPETS: Record<string, Puppet> = {
       pivot: [79, 56],
       neck: [50, 98],
       bust: [10, 8, 80],
-    }),
-  },
-
-  // ───────────── Círculo de Espinas ─────────────
-  espinas_bestia: {
-    size: 1.04,
-    flat: true,
-    gesture: { kind: 'rot', amount: 24, ms: 520 },
-    draw: (p, lod) => ({
-      body: E(38, 101, 9, 5, '#5a3a22') + E(62, 101, 9, 5, '#5a3a22'),
-      head:
-        spiky(50, 64, 15, 29, 38, p.shade) +
-        C(50, 65, 25, p.main, false) +
-        (lod ? F('M29 66 Q28 50 42 43 Q34 54 34 70 Z', '#fff', 0.28) : '') +
-        `<ellipse cx="50" cy="69" rx="17" ry="14.5" fill="#bfe58a"/>` +
-        G(
-          C(50, 17, 5.4, p.accent) + C(41.5, 23, 5.4, p.accent) + C(58.5, 23, 5.4, p.accent) + C(45, 32, 5.4, p.accent) + C(55, 32, 5.4, p.accent) + C(50, 25, 4.4, '#ffd23f'),
-          50, 34, 'g1',
-        ),
-      face: { y: 65, dx: 8.5, eye: 'eye', k: 0.95, brow: 'angry', mouth: 'grump', my: 77, mw: 4.5, blush: '#ff8fb0' },
-      arm: E(84, 80, 8, 7, p.shade, false) + P('M88 76 l7 -3 l-3 6 Z M89 82 l7 2 l-6 3 Z', '#fff5e0', true),
-      pivot: [76, 78],
-      neck: [50, 100],
-      bust: [10, 10, 80],
-    }),
-  },
-  espinas_cazadora: {
-    gesture: { kind: 'rot', amount: -20, ms: 420 },
-    draw: (p, lod) => ({
-      back: P('M38 90 Q14 96 9 74 Q7 60 20 54 Q18 68 30 73 Q39 78 41 86 Z', '#e07b2e') + F('M12 66 Q11 58 19 56 Q17 63 20 68 Z', '#fff5e0'),
-      body: boots('#5a3a22', 42, 58) + P('M38 70 Q50 63 62 70 L64 95 Q50 100 36 95 Z', p.main) + L('M37 83 Q50 87 63 83', '#8a5730', 3.2),
-      head:
-        P('M35 35 L27 9 L47 26 Z', '#e07b2e') + (lod ? F('M35 30 L31 17 L41 26 Z', '#fff5e0') : '') +
-        G(P('M65 35 L73 9 L53 26 Z', '#e07b2e') + (lod ? F('M65 30 L69 17 L59 26 Z', '#fff5e0') : ''), 60, 32, 'g1') +
-        C(50, 47, 16, '#e07b2e', false) +
-        F('M36 52 Q50 44 64 52 Q62 61 50 62.5 Q38 61 36 52 Z', '#fff5e0') +
-        P('M33 44 Q34 27 50 26 Q66 27 67 44 Q50 33 33 44 Z', p.main) +
-        `<ellipse cx="50" cy="53.5" rx="2.4" ry="1.8" fill="${INK}"/>`,
-      face: { y: 46, dx: 7.5, eye: 'dot', k: 0.95, brow: 'angry', mouth: 'smirk', my: 58, mw: 3.4 },
-      arm:
-        L('M72 17 Q95 60 72 103', INK, 6.6) + L('M72 17 Q95 60 72 103', '#8a5730', 3.2) +
-        L('M72 18 L72 102', '#fff', 1.3) +
-        ROD('M56 61 L90 61', '#e8d8b0', 1.8) + P('M89 56 L99 61 L89 66 Z', '#e8eef5', true) +
-        C(73, 61, 4.2, '#e07b2e'),
-      pivot: [72, 62],
-      bust: [12, 0, 76],
-    }),
-  },
-  espinas_druida: {
-    gesture: { kind: 'pulse', amount: 1.5, ms: 900 },
-    draw: (p, lod) => ({
-      body: P('M50 60 Q66 62 72 100 Q50 106 28 100 Q34 62 50 60 Z', p.main) + P('M29.5 93 Q50 100 70.5 93 L72 100 Q50 106 28 100 Z', p.shade, true),
-      head:
-        ROD('M39 33 Q30 24 28 8 M32 21 Q24 19 19 10', '#8a5730', 3.2) +
-        ROD('M61 33 Q70 24 72 8 M68 21 Q76 19 81 10', '#8a5730', 3.2) +
-        E(28, 7, 4.2, 3, p.main) + E(18, 9, 4.2, 3, p.main) + E(72, 7, 4.2, 3, p.main) + E(82, 9, 4.2, 3, p.main) +
-        C(50, 46, 16, p.skin, false) +
-        P('M33 44 Q33 28 50 28 Q67 28 67 44 Q58 36 50 37 Q42 36 33 44 Z', '#f2ead8'),
-      face: { y: 47, dx: 7.5, eye: 'dot', k: 0.85, mouth: 'none' },
-      hat:
-        P('M34 52 Q30 82 44 101 Q50 105 56 101 Q70 82 66 52 Q58 60 50 57 Q42 60 34 52 Z', '#f2ead8') +
-        (lod ? L('M44 70 q-1 12 3 22 M56 70 q1 12 -3 22', '#cfc4ac', 1.6) : '') +
-        L('M39 40.5 q4 -3 8 0 M53 40.5 q4 -3 8 0', '#f2ead8', 3.4),
-      arm:
-        L('M81 104 L81 32 Q81 14 92 17 Q99 21 93 29', INK, 7) + L('M81 104 L81 32 Q81 14 92 17 Q99 21 93 29', '#8a5730', 3.4) +
-        G(C(92, 26, 3.6, p.accent) + C(86.5, 30, 3.6, p.accent) + C(97.5, 30, 3.6, p.accent) + C(92, 34, 3.6, p.accent) + C(92, 30, 2.6, '#ffd23f'), 92, 30, 'g1') +
-        C(80, 76, 4.2, p.skin),
-      pivot: [81, 86],
-      bust: [10, 0, 80],
-    }),
-  },
-  espinas_micomante: {
-    size: 0.96,
-    flat: true,
-    gesture: { kind: 'bob', amount: -5, ms: 620 },
-    draw: (p, lod) => ({
-      body: boots('#8a5730', 43, 57) + P('M40 72 Q50 67 60 72 L63 96 Q50 101 37 96 Z', '#fff5e0'),
-      head: E(50, 60, 14.5, 13.5, '#fff5e0', false),
-      face: { y: 61, dx: 6.5, eye: 'dot', k: 0.95, mouth: 'smile', my: 68.5, mw: 2.8, blush: '#ff8fb0' },
-      hat: G(
-        P('M6 51 Q8 13 50 11 Q92 13 94 51 Q72 59 50 56 Q28 59 6 51 Z', p.accent) +
-          (lod ? F('M12 46 Q14 22 36 16 Q22 28 20 48 Z', '#fff', 0.3) : '') +
-          C(29, 31, 6.5, '#fff') + C(58, 24, 5.4, '#fff') + C(76, 38, 4.8, '#fff') + C(46, 43, 3.2, '#fff'),
-        50, 56, 'g1',
-      ),
-      arm:
-        ROD('M61 82 L76 71', '#8a5730', 2.4) + C(79, 68, 5, p.main) +
-        G(C(86, 58, 2.6, p.main) + C(79, 52, 2, p.main) + C(90, 49, 1.8, p.main), 84, 56, 'p-puff') +
-        C(62, 82, 3.6, '#fff5e0'),
-      pivot: [61, 82],
-      neck: [50, 72],
-      bust: [6, 8, 88],
-    }),
-  },
-  espinas_fiera: {
-    size: 1.1,
-    flat: true,
-    gesture: { kind: 'rot', amount: 22, ms: 380 },
-    draw: (p, lod) => ({
-      back:
-        G(P('M22 72 Q3 66 6 43 Q17 50 27 62 Z', p.shade), 23, 70, 'g1') +
-        R(20, 82, 10, 21, 4.5, '#2f6a2f') + R(60, 82, 10, 21, 4.5, '#2f6a2f'),
-      body:
-        P('M15 74 Q15 56 38 56 L64 58 Q78 62 77 78 Q75 91 60 91 L28 91 Q15 89 15 74 Z', p.shade) +
-        F('M26 87 Q44 93 62 87 Q60 90 28 90 Z', p.light, 0.5) +
-        R(31, 83, 10, 21, 4.5, p.shade),
-      head:
-        P('M52 44 L44 37 L52 36 L47 27 L56 30 L56 20 L63 28 L60 60 L52 66 L48 58 L54 54 L45 50 Z', p.main) +
-        P('M60 33 L57 12 L70 26 Z', p.shade) + P('M73 30 L79 11 L86 31 Z', p.shade) +
-        P('M57 44 Q57 28 70 28 L80 30 Q94 36 98 49 Q99 56 90 57 L74 61 Q58 60 57 44 Z', p.shade) +
-        (lod ? F('M61 44 Q61 33 70 31 Q65 38 65 46 Z', '#fff', 0.25) : '') +
-        `<ellipse cx="96" cy="48.5" rx="2.8" ry="2.2" fill="${INK}"/>`,
-      face: { x: 75, y: 42, dx: 6, eye: 'eye', k: 0.78, brow: 'angry', mouth: 'fang', mx: 85, my: 54, mw: 4.2 },
-      arm: R(69, 82, 10, 22, 4.5, p.shade) + (lod ? L('M72 100 v3 M76 100 v3', INK, 1.4) : ''),
-      pivot: [74, 84],
-      neck: [66, 62],
-      bust: [42, 6, 60],
     }),
   },
 };
