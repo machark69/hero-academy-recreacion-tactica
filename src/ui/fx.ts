@@ -2,7 +2,7 @@
 import type { AttackStyle, GameEvent } from '../engine';
 import { itemDef } from '../engine';
 import { audio, type Sfx } from './audio';
-import { IC, itemSVG, TEAM_COLORS } from './art';
+import { IC, itemSVG, STATUS_ICONS, TEAM_COLORS } from './art';
 import { h, sleep } from './dom';
 
 export type Pose = 'attack' | 'hurt' | 'cheer';
@@ -31,14 +31,6 @@ export interface Stage {
 }
 
 const MELEE: AttackStyle[] = ['slash', 'bite', 'quake'];
-
-/** Los estados se anuncian con un dibujo, no con una palabra. */
-const STATUS_ICON = {
-  weak: '<svg viewBox="0 0 24 24"><path d="M12 4 V17 M6.5 12 L12 18 L17.5 12" fill="none" stroke="#e5483f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  poison: '<svg viewBox="0 0 24 24"><path d="M12 3 Q19 12 19 15.5 A7 7 0 0 1 5 15.5 Q5 12 12 3Z" fill="#7bd36b" stroke="#161c26" stroke-width="2"/></svg>',
-  shell: '<svg viewBox="0 0 24 24"><path d="M12 20 L3.5 10 Q12 1.5 20.5 10Z" fill="#ffd6e0" stroke="#161c26" stroke-width="2" stroke-linejoin="round"/></svg>',
-  scroll: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2.5" fill="#eef0f2" stroke="#161c26" stroke-width="2"/><path d="M9 9H15M9 13H15" stroke="#5b6678" stroke-width="2"/></svg>',
-} as const;
 
 /** Preferencia del sistema «reducir movimiento»: sin sacudidas ni lluvias de partículas. */
 const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -562,7 +554,7 @@ export class Fx {
         break;
       }
       case 'status':
-        this.float(e.x, e.y, '', 'info', 200, this.st.cell * 0.3, STATUS_ICON[e.status]);
+        this.float(e.x, e.y, '', 'info', 200, this.st.cell * 0.3, STATUS_ICONS[e.status]);
         this.sfx('status');
         st.refreshDecor(e.unit);
         await this.wait(120);

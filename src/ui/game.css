@@ -506,9 +506,26 @@
   width: 27%;
 }
 
-.piece.left .status {
+.piece.left .status,
+.piece.ko:not(.left) .status {
   left: auto;
   right: -1%;
+}
+
+/* Caída: el equipo ocupa la esquina de la espalda; el estado, la de enfrente. */
+.piece.left.ko .status {
+  left: -1%;
+  right: auto;
+}
+
+/* Cuando la columna se llena, mandan los estados. */
+.piece:has(.status i + i + i) .gear,
+.game[data-cells='s'] .piece:has(.status i + i) .gear {
+  display: none;
+}
+
+.piece .status:has(i + i + i + i) {
+  width: 21%;
 }
 
 .piece .gear i,
@@ -919,6 +936,11 @@
   stroke: var(--ink);
   stroke-width: 0.0938rem;
   paint-order: stroke;
+}
+
+/* Los dibujos a dos tonos ya traen su línea. */
+.float .itm {
+  stroke: none;
 }
 
 .sparkfx {

@@ -164,6 +164,15 @@ export function itemSVG(itemId: string): string {
   return `<svg viewBox="0 0 64 64" class="itm" aria-hidden="true">${ITEM_ART[itemId]}</svg>`;
 }
 
+/** Estados: el mismo dibujo flota al aplicarse y queda de medallón junto a la figura. */
+export const STATUS_ICONS = {
+  poison: '<svg viewBox="0 0 20 20" class="itm"><path d="M10 1.5 Q16.5 9 16.5 12.6 A6.5 6 0 0 1 3.5 12.6 Q3.5 9 10 1.5Z" fill="#8fe36b" stroke="#161c26"/><path d="M10 1.5 Q16.5 9 16.5 12.6 A6.5 6 0 0 1 10 18.6 Z" fill="#4f9a35"/></svg>',
+  // Espada rota y flecha hacia abajo.
+  weak: '<svg viewBox="0 0 20 20" class="itm"><g stroke="#161c26" stroke-width=".9" stroke-linejoin="round"><path d="M4.4 11 V5.4 L6.4 7 L8.6 3 V11 H11 V13.4 H8 V18 H5 V13.4 H2 V11 Z" fill="#e4eaf0"/><path d="M12.6 3 H16.4 V10 H19 L14.5 16.4 L10 10 H12.6 Z" fill="#ff7d72"/></g></svg>',
+  shell: itemSVG('marea_concha'),
+  scroll: itemSVG('alba_pergamino'),
+};
+
 /** Imagen de una ficha de la mano: retrato si es unidad, dibujo si es un objeto. */
 export function tileSVG(defId: string, team: 0 | 1 | null = null): string {
   return defId.includes('_') && isUnit(defId) ? portraitSVG(defId, team) : itemSVG(defId);

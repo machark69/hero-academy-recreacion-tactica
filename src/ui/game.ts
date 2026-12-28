@@ -8,7 +8,7 @@ import type { Action, GameEvent, GameState, PlayerId, Preview, UnitState } from 
 import { AiClient } from '../ai/client';
 import { DIFFICULTIES } from '../ai/levels';
 import { audio } from './audio';
-import { IC, TILE_INFO, crystalPhase, crystalSVG, figureHTML, itemSVG, pedestalSVG, portraitSVG, TEAM_COLORS, TEAM_NAMES, tileIcon, tileSVG } from './art';
+import { IC, STATUS_ICONS, TILE_INFO, crystalPhase, crystalSVG, figureHTML, itemSVG, pedestalSVG, portraitSVG, TEAM_COLORS, TEAM_NAMES, tileIcon, tileSVG } from './art';
 import { CAST, itemShort, leaderOf } from './cast';
 import { clear, h, sleep, tk } from './dom';
 import { Fx, type Pose, type Stage } from './fx';
@@ -44,14 +44,6 @@ interface Pending {
 }
 
 const key = (x: number, y: number) => `${x},${y}`;
-
-const STATUS_ICONS = {
-  poison: '<svg viewBox="0 0 20 20"><path d="M10 1.5 Q16.5 9 16.5 12.6 A6.5 6 0 0 1 3.5 12.6 Q3.5 9 10 1.5Z" fill="#8fe36b" stroke="#161c26"/><path d="M10 1.5 Q16.5 9 16.5 12.6 A6.5 6 0 0 1 10 18.6 Z" fill="#4f9a35"/></svg>',
-  // Espada rota y flecha hacia abajo.
-  weak: '<svg viewBox="0 0 20 20" stroke="#161c26" stroke-width=".9" stroke-linejoin="round"><path d="M4.4 11 V5.4 L6.4 7 L8.6 3 V11 H11 V13.4 H8 V18 H5 V13.4 H2 V11 Z" fill="#e4eaf0"/><path d="M12.6 3 H16.4 V10 H19 L14.5 16.4 L10 10 H12.6 Z" fill="#ff7d72"/></svg>',
-  shell: itemSVG('marea_concha'),
-  scroll: itemSVG('alba_pergamino'),
-};
 
 /** Con las pistas activas, cuánto se espera sin tocar nada antes de sugerir una jugada. */
 const HINT_AFTER_MS = 6000;
@@ -277,6 +269,7 @@ export class GameView implements Stage {
       const parts = [`${'ABCDEFGHI'[x]}${y + 1}`];
       const u = unitAt(this.s, x, y);
       const c = crystalAt(this.s, x, y);
+      el.classList.toggle('busy', !!u);
       if (u) parts.push(`${unitDef(u.def).name} ${TEAM_NAMES[u.owner].toLowerCase()}${u.ko ? ', derribado' : `, ${u.hp} de ${u.maxHp} de vida`}`);
       else if (c) parts.push(`cristal ${TEAM_NAMES[c.owner].toLowerCase()}, ${c.hp > 0 ? `${c.hp} de vida` : 'roto'}`);
       else parts.push('vacía');
@@ -603,10 +596,6 @@ export class GameView implements Stage {
         el.remove();
         this.unitEls.delete(id);
       }
-    }
-    for (const [k, el] of this.cellEls) {
-      const [x, y] = k.split(',').map(Number);
-      el.classList.toggle('busy', !!unitAt(this.s, x, y));
     }
     for (const c of this.s.crystals) {
       let el = this.crystalEls.get(c.id);
@@ -1006,6 +995,7 @@ export class GameView implements Stage {
       this.renderBar(this.s.ap + (act.type === 'end' ? 0 : 1));
       this.renderHand();
       this.clearMarks();
+      this.labelCells();
       await this.fx.play(res.events);
       if (!live()) return;
       this.syncAll();
