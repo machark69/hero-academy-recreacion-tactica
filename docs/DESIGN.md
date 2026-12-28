@@ -296,14 +296,14 @@ texto que el rediseño quitó de la vista sigue en el `aria-label` de su element
 ## 9. Criterios de "terminado"
 
 - [x] `npm run build` y `npm run build:native` sin errores ni avisos de TypeScript.
-- [x] Tests en verde (138; motor: 100 % de líneas, ramas, funciones y sentencias).
+- [x] Tests en verde (274; motor: 100 % de líneas, ramas, funciones y sentencias).
 - [x] ≥ 500 partidas IA vs IA sin cuelgues ni partidas bloqueadas; cada facción entre 40 % y 60 % (1024 partidas, 47,7–52,1 %; ver `BALANCE.md`). El rediseño no toca motor ni IA: `git diff main -- src/engine src/ai` sale vacío.
 - [x] Partidas completas jugadas con Playwright y toques reales, en móvil y escritorio, contra la IA y a dos jugadores (`npm run e2e`).
 - [x] Funciona sin conexión tras la primera carga y con la política de seguridad de `_headers`: partida entera, 0 bloqueos (`audit:sin-conexion`). Instalable (manifest + iconos).
 - [x] Guardado automático: recargar la página permite continuar la partida (`npm run e2e`).
-- [x] Accesibilidad: axe-core sin infracciones en 78 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil 100 en rendimiento, accesibilidad, buenas prácticas y SEO.
+- [x] Accesibilidad: axe-core sin infracciones en 87 comprobaciones de pantallas, diálogos y estados (móvil y escritorio) y teclado correcto. Lighthouse móvil 100 en rendimiento, accesibilidad, buenas prácticas y SEO.
 - [x] De 320 × 568 a 2560 × 1440 y girando: 18 tamaños, 252 comprobaciones, nada se corta ni se sale.
-- [x] Peso: JS inicial 59,9 kB gzip (tope 80), CSS 13,9 kB gzip (tope 20), `dist/` 875 kB (tope 1,5 MB).
+- [x] Peso: JS inicial 76,6 kB gzip (tope 80), CSS 14,4 kB gzip (tope 20), `dist/` 888 kB (tope 1,5 MB).
 - [x] Motor de Safari (WebKitGTK): partida completa, recarga a mitad de turno, sin conexión y actualización de versión (medido en la v1.0; no repetido tras el rediseño).
 - [x] Preparado para publicar: política de privacidad, licencias, cabeceras de seguridad, build nativo y recursos de tienda (ver `LANZAMIENTO.md`).
 
@@ -311,12 +311,13 @@ Criterios propios de la interfaz («arena de piedra» y «sin leer»):
 
 | Criterio | Resultado |
 |---|---|
-| Palabras visibles | Menú 3 (tope 12); partida en reposo 1 (tope 15); recorrido menú → elegir → batalla → resultado, 19 frente a 420: un 95,5 % menos (objetivo, 60 %). Ningún párrafo pasa de 12 palabras. |
+| Palabras visibles | Menú 3 (tope 12); partida en reposo 1 (tope 15); recorrido menú → elegir → batalla → resultado, 18 frente a 420: un 95,7 % menos (objetivo, 60 %). Ningún párrafo pasa de 12 palabras. |
 | Jerarquía | 22 pantallas y estados con exactamente 1 botón principal, de 56 px o más. En partida, sin nada que confirmar y con acciones por gastar, no hay principal: lo que toca es el tablero. |
 | «Solo toco lo que late» | Un bot que solo toca el elemento `data-next` termina la primera batalla: 157 toques, gana en el turno 25. |
-| «Sin leer» | Con el texto oculto, un revisor sin contexto dijo qué tocaría en 10 momentos: 10 de 10 (dos pasadas, la segunda sobre la versión final). |
+| «Sin leer» | Con el texto oculto, un revisor sin contexto dijo qué tocaría en 10 momentos: 10 de 10. |
 | Siluetas | Lámina de las 20 fichas a 36 px en gris: un revisor sin contexto emparejó 20 de 20 con sus retratos. |
-| Director de arte | Dos rondas a ciegas con capturas de antes y después en móvil, tableta y escritorio: 14 y 12 hallazgos, todos atendidos. No hubo tercera ronda (el tope eran dos). |
+| Edad aparente | Diez revisores a ciegas, solo con capturas: edad típica del jugador, mediana 18,5 y mínimo 13 (objetivo: mediana ≥ 12 y ninguna < 9). La edad más baja a la que lo ofrecerían va de 8 a 12. Los revisores son modelos de IA, no personas. |
+| Daltonismo | Simulación de protanopia, deuteranopia y tritanopia: los colores de los bandos siguen muy lejos (ΔE 77,6, 101,3 y 122,1) y la peana cambia además de forma. |
 | Movimiento | Solo `transform` y `opacity`; con la pestaña oculta no queda nada en marcha; con «reducir movimiento», 0 bucles y solo fundidos. |
 
 ## 10. Decisiones de la interfaz

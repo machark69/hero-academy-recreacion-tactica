@@ -6,8 +6,8 @@ se reconoce a 36 px y en gris, y un gesto propio cuando espera. Los nombres y la
 
 Cada figura se dibuja en dos proporciones: **esbelta** (unas tres cabezas; menú, panel, álbum y retrato) y **compacta** (casilla),
 con el cuerpo dibujado aparte. Las dos comparten cabeza, brazo y arma, y tienen seis estados: **reposo** (respira, parpadea y hace
-su gesto), **listo** (elegida: se yergue), **ataca**, **recibe**, **KO** y **celebra**. Los ojos son rendijas o luces y cambian de
-forma con el estado. Miran hacia el rival y, al apuntar, hacia su objetivo.
+su gesto), **listo** (elegida: se yergue), **ataca**, **recibe**, **KO** y **celebra**. Los ojos son rendijas o luces (los humanos, abiertos
+y firmes) y cambian de forma con el estado. Miran hacia el rival y, al apuntar, hacia su objetivo.
 
 ## Orden del Alba — acero, oro y granate
 

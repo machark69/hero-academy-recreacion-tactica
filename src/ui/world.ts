@@ -85,7 +85,7 @@ const TOWER = `<i class="amb a-beam"></i>${svg(
   240,
   `<path fill="#1b2740" d="M0 240L10 214H34L40 200H72L80 218H100L110 240Z"/><path fill="#2c3b58" d="M30 206L38 74H72L80 206Z"/><path fill="#3b4d6e" d="M38 74H52L48 206H30Z"/>` +
     `<path fill="none" stroke="#1f2c47" stroke-width="2" d="M36 104H74M35 132H76M33 160H77M32 186H79"/><path fill="#131d31" d="M52 118h7v16h-7ZM51 168h8v18h-8Z"/>` +
-    `<path fill="#3b4d6e" d="M30 66H80V74H30ZM34 74h6l3 8h-5ZM70 74h6l-4 8h-5Z"/><path fill="#5a6f94" d="M30 64H80V67H30Z"/><path fill="#dfeaf5" d="M43 40H67V64H43Z"/><path fill="#2c3b58" d="M40 40h5v24h-5ZM53 40h4v24h-4ZM65 40h5v24h-5Z"/>` +
+    `<path fill="#3b4d6e" d="M30 66H80V74H30ZM34 74h6l3 8h-5ZM70 74h6l-4 8h-5Z"/><path fill="#5a6f94" d="M30 64H80V67H30Z"/><path fill="#6f87ad" d="M43 40H67V64H43Z"/><path fill="#eaf2fa" d="M55 43L62 52L55 61L48 52Z"/><path fill="none" stroke="#2c3b58" stroke-width="1.6" d="M43 40L67 64M67 40L43 64"/><path fill="#2c3b58" d="M40 40h5v24h-5ZM65 40h5v24h-5Z"/>` +
     `<path fill="#3b4d6e" d="M36 40L55 18L74 40Z"/><path fill="#5a6f94" d="M36 40L55 18L51 40ZM54 6h2v14h-2Z"/>`,
 )}`;
 
